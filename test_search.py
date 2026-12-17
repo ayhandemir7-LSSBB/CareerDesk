@@ -45,6 +45,19 @@ class DiscoveryTests(unittest.TestCase):
         self.assertTrue(d.identities(vacancy(company='Examplelinkedin')).intersection(d.identities(vacancy(3,company='Example'))))
         self.assertGreater(d.match(vacancy(title='Senior AI Adoption Consultant'),f)['rank'], d.match(vacancy(title='Finance Manager AI'),f)['rank'])
         self.assertGreater(d.match(vacancy(title='Process Excellence Lead'),f)['rank'], d.match(vacancy(title='Head of People Operations'),f)['rank'])
+    def test_focus_groups(self):
+        for label,title,body in [
+            ('Operational excellence','OpEx Manager','Lead operational excellence for a German team'),
+            ('Continuous improvement','KVP Manager','Kontinuierliche Verbesserung der Betriebsabläufe'),
+            ('Lean Six Sigma','LSSBB Lead','Lean Six Sigma Green Belt preferred')]:
+            self.assertIn(label,d.DEFAULT['focus'])
+            f=d.options({'focus':[label]})
+            self.assertEqual(d.match(vacancy(title=title),f)['tags'],[label])
+            self.assertEqual(d.match(vacancy(title='Performance Manager',description=body),f)['tags'],[label])
+            self.assertFalse(d.match(vacancy(title='Operations Manager'),f))
+        self.assertFalse(d.match(vacancy(title='Automation Lead'),d.options({'focus':['Operational excellence']})))
+        self.s.change(d.options({'focus':['Lean Six Sigma']}),True,'08:00')
+        self.assertEqual(Search(self.root,board,True).data['prefs']['filters']['focus'],['Lean Six Sigma'])
     def test_sources(self):
         with patch.object(d,'get',return_value={'jobs':[dict(jobUrl='https://jobs.ashbyhq.com/n8n/12',title='AI Lead',location='Berlin',descriptionPlain='Build workflows'),dict(title='Private',isListed=False)]}):
             self.assertEqual(len(list(d.feed('n8n'))),1)

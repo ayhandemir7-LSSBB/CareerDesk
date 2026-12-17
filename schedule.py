@@ -56,6 +56,13 @@ class Search:
         self.error=''
         self.data=self.read('history',dict(prefs=dict(filters=d.DEFAULT,enabled=hosted,time='08:00'),seen={},last='',manualSeen={}))
         self.reports={k:self.read(k,None) for k in ('manual','daily')}
+        if not self.data.get('expandedFocus'):
+            self.data['prefs']['filters']=d.options(self.data['prefs']['filters'])
+            self.data['prefs']['filters']['focus']=list(dict.fromkeys([*self.data['prefs']['filters']['focus'],*d.SPECIAL]))
+            if set(self.data['prefs']['filters']['focus'])==set(d.DEFAULT['focus']):
+                self.data['prefs']['filters']['focus']=d.DEFAULT['focus'][:]
+            self.data['expandedFocus']=True
+            if (self.path/'history.json').exists():self.write('history',self.data)
     def read(self,name,default):
         file=self.path/(name+'.json')
         return json.loads(file.read_bytes()) if file.exists() else default
@@ -98,11 +105,11 @@ class Search:
                 baseline=bool(self.data.get(key+'Success'))
                 first=self.reports.get(kind)
                 if (kind=='daily' and first and not first['baseline'] and first['at'][:10]==stamp[:10]
-                        and not first.get('version')):
+                        and first.get('version',0)<3):
                     if not report['checked']:return
                     seen={}
                     baseline=False
-                report.update(kind=kind,at=stamp,filters=config,baseline=baseline,version=2)
+                report.update(kind=kind,at=stamp,filters=config,baseline=baseline,version=3)
                 for j in report['jobs']:
                     keys={d.stable(k) for k in d.identities(j)}
                     prior=[seen[k] for k in keys if k in seen]
@@ -130,7 +137,7 @@ class Search:
     def loop(self):
         # Refresh an unsent first report after a feed migration, preserving subsequent histories.
         prior=self.reports.get('daily')
-        if (prior and not prior.get('baseline') and not prior.get('version') and self.data['prefs']['enabled']
+        if (prior and not prior.get('baseline') and prior.get('version',0)<3 and self.data['prefs']['enabled']
                 and prior['at'][:10]==clock().date().isoformat()
                 and self.read('delivery',{}).get('delivered')!=prior['at'][:10]):
             self.start('daily',sync=True)

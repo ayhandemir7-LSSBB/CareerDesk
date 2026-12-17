@@ -37,7 +37,10 @@ BOARDS = {
 }
 REGIONAL = ('Arbeitnow', 'Berlin Startup Jobs', 'Remotive')
 FOCUS = {
-    'Process excellence':r'process|operational excellence|operations excellence|continuous improvement|business excellence|lean (?:six|manager|lead|expert|management)|six sigma|kaizen|prozess\w*|verbesserung\w*',
+    'Process excellence':r'process(?:es)?|business excellence|prozess\w*',
+    'Operational excellence':r'(?:operational|operations|ops) excellence|operationalexcellence|op ex|opex|operative exzellenz|operationale exzellenz|betriebliche exzellenz',
+    'Continuous improvement':r'continuous (?:process )?improvement\w*|continual improvement|kontinuierlich\w* verbesser\w*|verbesserungsprozess\w*|kaizen|kvp|ci (?:manager|lead|specialist)',
+    'Lean Six Sigma':r'lean (?:six|6) sigma|six sigma|6 sigma|sixsigma|lean ?management|lean (?:lead|coach|manager|consultant|expert|transformation|excellence|manufacturing)|lss(?:bb|gb|mbb)?|(?:black|green) belt|leanmanager\w*',
     'AI transformation':r'ai|genai|generative ai|artificial intelligence|ki|kunstliche intelligenz|agentic|automation|automatisierung\w*|n8n',
     'Strategy & operations':r'operations?|ops|business strategy|strategy execution|strategic (?:initiatives|planning|projects)|business planning|business steering|geschaftsprozess\w*|betriebsleiter\w*',
     'Customer experience':r'customer (?:experience|support|care|journey|service|operations)|cx|service (?:quality|delivery|excellence)|contact cent(?:er|re)|partner support|kundenservice\w*|kundenerlebnis\w*',
@@ -50,7 +53,8 @@ TITLES = {'Lead':r'lead|leader|leitung|leiter\w*|teamlead','Manager':r'\w*manage
           'Principal':r'principal','Product owner':r'product owner|product manager|produktmanager\w*',
           'Senior':r'senior|sr|expert\w*'}
 PLACES = ['Berlin area','Germany','Remote in Europe','DACH']
-DEFAULT = {'focus':list(FOCUS)[:6], 'titles':[], 'companies':[], 'keywords':'',
+SPECIAL = ('Operational excellence','Continuous improvement','Lean Six Sigma')
+DEFAULT = {'focus':[name for name in FOCUS if name!='Quality & risk'], 'titles':[], 'companies':[], 'keywords':'',
            'places':['Berlin area','Remote in Europe'],'excludeJunior':True}
 AI_TRACK = r'\b(?:developer|entwickler\w*|engineer|scientist|architect|designer|sales representative|account executive|recruiter|internship)\b'
 JUNIOR = r'\b(?:junior|jr|trainee|student\w*|werkstudent\w*|interns?|internship|ausbildung\w*|praktik\w*|apprentice\w*)\b'
@@ -125,20 +129,27 @@ def match(j, filters):
     text=title+' '+norm(j['company'])
     if phrases and not any(' '+k+' ' in ' '+text+' ' for k in phrases): return
     tags=[k for k in filters['focus'] if re.search(r'\b(?:'+FOCUS[k]+r')\b',title)]
+    direct_special=any(k in SPECIAL for k in tags)
+    # Secondary matches require explicit language in the description and a relevant job family.
+    if j.get('description') and (tags or re.search(r'\b(?:performance|quality|transformation|business|program\w*|operati\w*|excellence|improvement|delivery|manufacturing|consult\w*|production|logistics|supply chain|lean|optim\w*|efficiency|service|betrieb\w*|produktion\w*|qualitat\w*|projekt\w*)\b',title)):
+        body=norm(j['description'][:18000])
+        tags.extend(k for k in SPECIAL if k in filters['focus'] and k not in tags and
+                    re.search(r'\b(?:'+FOCUS[k]+r')\b',body) and not
+                    (k=='Operational excellence' and 'capex' in body and 'operational excellence' not in body))
     if not tags and filters['focus']: return
     profile=bool(filters['focus']) and not phrases
     off_track=re.search(r'\b(software engineering|machine learning engineer|sales manager|growth marketing|marketing manager|online marketing|ad ops|programmatic operations|account manager|geo ai search|front end|back end)\b',title)
     if profile and (re.search(AI_TRACK,title) or off_track):return
     senior=bool(re.search(r'\b(?:sr|senior|manager|head|lead|principal|expert|consultant|owner|leiter\w*)\b',title))
     # Equally reward a direct AI-delivery or process-excellence remit, independent of employer.
-    direct=re.search(r'\b(?:(?:ai|ki|genai|automation) (?:adoption|integration|enablement|consult\w*|operations|governance|lead|strategy|transform\w*|program\w*|product|implement\w*|solutions)|(?:process|operation\w*|business|service) (?:excellence|improvement|optim\w*|management|design|manager|transform\w*)|continuous improvement|prozess\w*|lean six sigma)\b',title)
+    direct=re.search(r'\b(?:(?:ai|ki|genai|automation) (?:adoption|integration|enablement|consult\w*|operations|governance|lead|strategy|transform\w*|program\w*|product|implement\w*|solutions)|(?:process|operation\w*|business|service) (?:excellence|improvement|optim\w*|transform\w*)|process (?:manager|design|management)|ai automation|operations ai|continuous improvement|prozess\w*|lean six sigma)\b',title)
     related=re.search(r'\b(?:strategy (?:and )?operations|operations (?:and )?strategy|strategic operations|business operations|customer (?:experience|care|operations)|product operations|strategic initiatives|transformation|change management|project and process)\b',title)
     evidence=sum(bool(re.search(p,j.get('description',''),re.I)) for p in (
         r'lean six sigma|continuous improvement|process (?:improvement|excellence|optimi)|operational excellence',
         r'ai (?:adoption|transformation|solution|enablement|integration)|workflow automation|n8n|generative ai',
         r'customer (?:service|experience|operations|support)|contact cent(?:er|re)',
         r'change management|operating model|root cause|cross.functional|transformation program'))
-    score=5*int(PLACES[0] in regions)+4*int(senior)+10*int(bool(direct))+6*int(bool(related))+min(len(tags),3)+evidence
+    score=5*int(PLACES[0] in regions)+4*int(senior)+10*int(bool(direct) or direct_special)+3*int(any(k in SPECIAL for k in tags) and not direct_special)+6*int(bool(related))+min(len(tags),3)+evidence
     if re.search(r'\b(?:director|vice president|assistant|associate|coordinator|representative|agent)\b',title):score-=4
     if re.search(r'\b(?:sales|revenue|marketing|finance|tax|people|hr|legal|ta|counsel|investments|accounting|trading|auditor|payroll|security|recruiting|talent acquisition|seo|banking)\b',title):score-=9
     if re.search(r'(?:fluent|native|c1|c2|b2).{0,18}german|german.{0,18}(?:required|c1|c2|b2)|verhandlungssicher\w* deutsch',j.get('description',''),re.I):score-=4

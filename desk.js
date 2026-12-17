@@ -241,7 +241,7 @@ function boardLinks(){
  const f=searchFilters;
  const terms={'Process excellence':'process excellence','AI transformation':'AI transformation','Strategy & operations':'strategy operations','Customer experience':'customer experience','Transformation & change':'transformation','Program management':'program manager','Quality & risk':'quality manager'};
  const values=f.keywords.split(',').map(s=>s.trim()).filter(Boolean);
- const picks=values.length?values:f.focus.map(s=>terms[s]);
+ const picks=values.length?values:f.focus.map(s=>terms[s]||s);
  const choices=picks.length?picks:['operations'];
  const options=choices.map(x=>'<option>'+e(x)+'</option>').join('');
  return '<div class="webrow"><div><strong>Search other sites</strong><small>These open separately. Their listings are outside the automatic scan.</small></div><select aria-label="Keyword for external sites" id="webterm">'+options+'</select></div><div class="outside" id="outside"></div>';
@@ -290,7 +290,7 @@ function drawSearch(){
  chips('focus',c.focus,f.focus)+'<div class="hintline">'+(f.focus.length?'Matches any selected area. '+btn('clearAreas','Clear areas','quiet'):'All areas included. Choose one to narrow the results.')+'</div>'+
  '<div class="scopeRow"><strong>Where?</strong>'+chips('places',c.places,f.places)+'</div>'+
  '<details class="narrow" '+(filterOpen?'open':'')+'><summary>Titles, companies & keywords'+(custom?' · '+custom+' active':'')+'</summary>'+
- '<strong>Job titles</strong>'+chips('titles',c.titles,f.titles)+'<div class="hintline">Leave all titles off to include other senior roles.</div>'+
+ '<strong>Job titles</strong>'+chips('titles',c.titles,f.titles)+'<div class="hintline">Leave titles off to include all titles. The three improvement labels also check available descriptions for relevant roles.</div>'+
  '<div class="fields"><label>Company<select id="companyChoice"><option value="">'+(n?'Add another company':'All companies')+'</option>'+names+'</select></label>'+
  input('words','Title or company contains',f.keywords,'e.g. automation, lean, Google')+'</div>'+chips('companies',f.companies,f.companies)+
  '<p>Use commas for alternatives. Clear the role areas for a keyword-only search.</p><label class="tick"><input type="checkbox" id="hideJunior" '+(f.excludeJunior?'checked':'')+'>Hide internships, student and junior roles</label></details>'+
