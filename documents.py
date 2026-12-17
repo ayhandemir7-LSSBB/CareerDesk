@@ -106,17 +106,13 @@ def _render(rows, pages, rules):
     return out.getvalue()
 
 
-# Agency log exports deliberately use a small allow-list. A discovery source
-# such as Greenhouse does not tell us how an application was submitted.
-METHODS = {
-    "": ("Keine Angabe", "Not recorded"),
-    "online": ("Online", "Online"),
-    "email": ("E-Mail", "Email"),
-    "post": ("Post", "Post"),
-    "phone": ("Telefonisch", "Phone"),
-    "person": ("Persönlich", "In person"),
-    "other": ("Sonstige", "Other"),
-}
+# Only the caseworker's four fields can leave the private workspace.
+def named_role(title):
+    value = " ".join(title.casefold().split())
+    return value not in {"", "position not named in email", "unknown", "unknown role",
+                         "title unknown", "role unknown", "position unknown", "n/a", "tbd"}
+
+
 RESULTS = {
     "applied": ("Beworben", "Applied"),
     "interview": ("Gespräch", "Interview"),
@@ -150,10 +146,10 @@ def log_export(state, request):
         except (ValueError,TypeError):
             raise ValueError("Check the application dates before exporting.") from None
         if not (start <= d <= min(end,now) and job["stage"] in RESULTS
-                and job["title"].strip() and job["company"].strip()):
+                and named_role(job["title"]) and job["company"].strip()):
             raise ValueError("Only dated applications in the selected period can be exported.")
         rows.append((d,job["company"].strip(),job["title"].strip(),
-                     METHODS[job.get("method","")],RESULTS[job["stage"]]))
+                     RESULTS[job["stage"]]))
     rows.sort(key=lambda x:(x[0],x[1].casefold(),x[2].casefold()))
     if request["format"] == "csv":
         def cell(v):
@@ -162,17 +158,17 @@ def log_export(state, request):
         data=StringIO(newline="")
         writer=csv.writer(data,delimiter=";",lineterminator="\r\n")
         writer.writerow(["Datum / Date","Arbeitgeber / Employer","Tätigkeit / Role",
-                         "Art der Bewerbung / Method","Stand / Status"])
-        for d,firm,role,method,result in rows:
+                         "Stand / Status"])
+        for d,firm,role,result in rows:
             writer.writerow([d.isoformat(),cell(firm),cell(role),
-                             " / ".join(dict.fromkeys(method))," / ".join(result)])
+                             " / ".join(result)])
         return data.getvalue().encode("utf-8-sig")
     if request["format"] not in ("pdf","log_pdf"):
         raise ValueError("Choose PDF or CSV.")
     set_ids = set(ids)
     filtered = any(j["id"] not in set_ids and j["stage"] in RESULTS
                    and start.isoformat() <= j["date"] <= end.isoformat()
-                   and j["title"].strip() and j["company"].strip() for j in by_id.values())
+                   and named_role(j["title"]) and j["company"].strip() for j in by_id.values())
     with LOCK:
         return _log_pdf(state["profile"]["head"][0],start,end,rows,now,
                         request["format"]=="pdf",filtered)
@@ -308,8 +304,8 @@ def _log_pdf(name,start,end,rows,now,summary,filtered):
     pdf.setTitle("Nachweis der Bewerbungen / Application log")
     pdf.setAuthor(name)
     labels=[("Datum","Date"),("Arbeitgeber","Employer"),("Tätigkeit","Role"),
-            ("Bewerbungsart","Method"),("Stand","Status")]
-    widths=[83,186,w-2*margin-83-186-108-107,108,107]
+            ("Stand","Status")]
+    widths=[88,217,w-2*margin-88-217-121,121]
     rows_top=h-132
     date_text=lambda d:d.strftime("%d.%m.%Y")
 
@@ -326,9 +322,9 @@ def _log_pdf(name,start,end,rows,now,summary,filtered):
     # Measure before painting. Never split one application between pages.
     pages=[[]]
     remaining=rows_top-48
-    for d,firm,role,method,result in rows:
+    for d,firm,role,result in rows:
         cells=[]
-        for i,v in enumerate([(date_text(d),),(firm,),(role,),method,result]):
+        for i,v in enumerate([(date_text(d),),(firm,),(role,),result]):
             cells.append([paragraph(t,widths[i],i==1,j==1)
                           for j,t in enumerate(dict.fromkeys(v))])
         row_h=max(sum(p.height for p in cell) for cell in cells)+12

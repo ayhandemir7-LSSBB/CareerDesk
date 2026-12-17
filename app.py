@@ -14,7 +14,7 @@ from time import monotonic
 from collections import deque
 from threading import RLock
 import gradio as gr
-from documents import render, log_export, METHODS
+from documents import render, log_export
 from jobs import read_board, resolve_public
 from schedule import Search
 from discovery import rate
@@ -28,6 +28,34 @@ CLOUD = any(os.getenv(k) for k in ("DESK_CLOUD", "RENDER", "RENDER_SERVICE_ID"))
 STAGES = {"new", "shortlisted", "applied", "interview", "offer", "withdrawn", "rejected", "dismissed"}
 
 
+def remove_legacy_method(job):
+    """Clean old backups and change summaries without touching other history."""
+    job.pop("method", None)
+    if "logChanges" not in job:
+        return
+    kept = []
+    for entry in job["logChanges"]:
+        parts = entry["summary"].split(" · ")
+        if "Method updated" in parts:
+            parts = [part for part in parts if part != "Method updated"]
+            if not parts:
+                continue
+            entry = dict(entry, summary=" · ".join(parts))
+        kept.append(entry)
+    job["logChanges"] = kept
+
+
+def migrate_workspace():
+    # One atomic revision before accepting edits. An old open tab must reload.
+    with LOCK:
+        if not STATE.exists():
+            return
+        original = json.loads(STATE.read_text(encoding="utf-8"))
+        clean = read()
+        if clean["jobs"] != original["jobs"]:
+            store(clean, original["revision"])
+
+
 def validate(state):
     if (not isinstance(state, dict) or state.get("version") != 1
             or not isinstance(state.get("jobs"), list) or not isinstance(state.get("profile"), dict)):
@@ -39,7 +67,8 @@ def validate(state):
     if len({r["id"] for r in state["jobs"]}) != len(state["jobs"]):
         raise ValueError("Duplicate record IDs found. Keep the existing file.")
     for row in state["jobs"]:
-        if row["stage"] not in STAGES or row.get("method","") not in METHODS or not all(isinstance(row[k], str) for k in
+        remove_legacy_method(row)
+        if row["stage"] not in STAGES or not all(isinstance(row[k], str) for k in
                 ("id", "company", "title", "location", "description", "note", "url", "source", "date")):
             raise ValueError("Invalid job entry. Check the backup file.")
     return state
@@ -215,6 +244,7 @@ if __name__ == "__main__":
     if not CLOUD and not os.getenv("DESK_USER") and not (DATA / "login.json").exists():
         setup()
     auth = access()
+    migrate_workspace()
     demo = make_app()
     search.launch()
     demo.launch(app_kwargs={"routes":[mail.route()]},css=(ROOT / "style.css").read_text(), server_name="0.0.0.0" if CLOUD else "127.0.0.1",

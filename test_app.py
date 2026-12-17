@@ -130,6 +130,27 @@ class TestCareerDesk(unittest.TestCase):
             self.assertEqual(items[-1][1],2)
             self.assertIn(0,[v for _,v in items])
 
+    def test_cleanup_once(self):
+        sample = dict(revision=2, version=1, boards="", profile=dict(head=[1]*4, points=[1]*4,
+                      sections=[1]*20, intro="x", rules={"x":1}, example="x", themes=[1]*6),
+                      jobs=[dict(id="1",company="A",title="B",date="2025-03-08",location="",note="keep",
+                                 description="",url="",source="",stage="applied",method="online",fit=75,
+                                 logChanges=[dict(summary="Method updated"),
+                                             dict(summary="Applied · Method updated · Date recorded")])])
+        app.STATE.write_text(json.dumps(sample))
+        app.migrate_workspace()
+        app.migrate_workspace()
+        saved=json.loads(app.STATE.read_text())
+        self.assertEqual(saved["revision"],3)
+        self.assertEqual(saved["jobs"][0]["logChanges"],[dict(summary="Applied · Date recorded")])
+        self.assertNotIn("method",saved["jobs"][0])
+        self.assertEqual(saved["jobs"][0]["note"],"keep")
+        self.assertEqual(saved["jobs"][0]["fit"],75)
+        with self.assertRaises(ValueError):
+            app.store(sample,2)
+        app.store(sample,3)
+        self.assertNotIn("method",json.loads(app.STATE.read_text())["jobs"][0])
+
     def test_application_log(self):
         import csv
         sample={"profile":{"head":["Example User"]},"revision":5,"jobs":[
@@ -146,6 +167,8 @@ class TestCareerDesk(unittest.TestCase):
             self.assertEqual(text.count('Sales & Ops'),32)
             self.assertNotIn("Private secret",text)
             self.assertIn("Absage",text)
+            for k in ["Online","Bewerbungsart","Method"]:
+                self.assertNotIn(k,text)
             cover=doc.pages[0].extract_text()
             for item in ["Bewerbungen pro Woche","Cumulative applications","Current status","Wochen mit Bewerbungen"]:
                 self.assertIn(item,cover)
@@ -160,11 +183,14 @@ class TestCareerDesk(unittest.TestCase):
             csvfile=base64.b64decode(app.command(dict(req,format="csv"))["bytes"]).decode("utf-8-sig")
             rows=list(csv.reader(io.StringIO(csvfile),delimiter=";"))
             self.assertEqual(len(rows),33)
+            self.assertTrue(all(len(r)==4 for r in rows))
+            self.assertNotIn("Method",csvfile)
+            self.assertNotIn("Online",csvfile)
             self.assertEqual(rows[1][1],"'=test; sample")
             self.assertNotIn("Private secret",csvfile)
             for rev in [dict(revision=3),dict(ids=[]),dict(ids=['1','1']),dict(start="2025-03-09")]:
                 self.assertIn("error",app.command(dict(req,**rev)))
-            for invalid in [dict(stage="dismissed"),dict(stage="new"),dict(date=""),dict(date="2099-01-01")]:
+            for invalid in [dict(title="Position not named in email"),dict(stage="dismissed"),dict(stage="new"),dict(date=""),dict(date="2099-01-01")]:
                 with patch.dict(sample["jobs"][0],invalid):
                     self.assertIn("error",app.command(req))
 

@@ -41,7 +41,6 @@ async function saveJob(job){
  }
  if(previous?.stage!==job.stage)changes.push((previous?stages[previous.stage]+' → ':'')+stages[job.stage]);
  if((previous?.date||'')!==(job.date||''))changes.push(job.date?'Applied on '+when(job.date):'Application date removed');
- if((previous?.method||'')!==(job.method||''))changes.push('Method updated');
  if(changes.length&&(job.date||previous?.date||submitted(job)||closed.includes(job.stage))){
    job={...job,logChanges:[...(previous?.logChanges||[]),{on:today(),summary:changes.join(' · ')}]};
  }
@@ -243,7 +242,7 @@ function role(){
  const write=ready(j)?btn('draft',j.draft?'Open drafts':'Prepare application','primary'):btn('edit','Add description','primary');
  const stageActions=done?'':ahead?(due(j)?btn('later','Review in 7 days','outline'):''):write+(j.stage==='new'?btn('shortlist','Shortlist','outline'):'');
  const career='<details class="fold" '+(!ahead&&!done&&ready(j)&&!j.draft?'open':'')+'><summary>Match &amp; project evidence</summary>'+match(j)+'</details>';
- const tracking='<details class="fold" '+(ahead||done?'open':'')+'><summary>'+(done?'Update status':ahead?'Status &amp; notes':'Record application or change stage')+'</summary><div class="fields"><label>Stage<select id="stage">'+opts(stages,j.stage)+'</select></label>'+input('date','Applied on',j.date,'',0,'date')+analysis.details(j)+input('next','Next review',j.next,'',0,'date')+'</div>'+input('note','Notes',j.note,'Contact, next action or interview notes',3)+'<p class="hint">Only choose Applied after submitting on the employer’s website.</p>'+btn('track','Save tracking','primary')+'</details>';
+ const tracking='<details class="fold" '+(ahead||done?'open':'')+'><summary>'+(done?'Update status':ahead?'Status &amp; notes':'Record application or change stage')+'</summary><div class="fields"><label>Stage<select id="stage">'+opts(stages,j.stage)+'</select></label>'+input('date','Applied on',j.date,'',0,'date')+analysis.progressField(j)+input('next','Next review',j.next,'',0,'date')+'</div>'+analysis.details(j)+input('note','Notes',j.note,'Contact, next action or interview notes',3)+'<p class="hint">Only choose Applied after submitting on the employer’s website.</p>'+btn('track','Save tracking','primary')+'</details>';
  q('#canvas').innerHTML='<div class="editor" id="detail">'+goBack('Back to '+title[view])+
  '<div class="between roleHeading"><div class="company">'+avatar(j)+'<strong>'+e(j.company)+'</strong><span class="badge">'+stages[j.stage]+'</span></div>'+btn('edit','Edit posting','quiet')+'</div><h2>'+e(j.title)+'</h2><p>'+e(j.location||'Location unconfirmed')+' · '+e(j.source)+(j.date?' · Applied '+when(j.date):'')+'</p>'+
  '<div class="roleScores">'+scoreStrip(j)+scoreHelp(j)+'</div><section class="next"><h3>'+titleText+'</h3><p>'+note+'</p><div class="actions">'+stageActions+profileLink(j)+'</div></section>'+
@@ -473,13 +472,13 @@ function allow(){return !dirty||confirm('Leave without saving these changes?')}
 // discovery results, drafts, saved roles, reminders or estimated scores.
 const analysis = (()=>{
  const outcomes={applied:'Applied',interview:'Interview',offer:'Offer',rejected:'Rejected',withdrawn:'Withdrawn'};
- const methods={'':'Not recorded',online:'Online',email:'Email',post:'Post',person:'In person',phone:'Phone',other:'Other'};
  const groups={'':'All statuses',open:'Open applications',...outcomes,closed:'Closed applications'};
  const periods={all:'All time',seven:'Last 7 days',thirty:'Last 30 days',month:'This month',previous:'Last month',recent:'Last 90 days',custom:'Custom dates'};
- const initial=()=>({period:'all',from:'',to:'',stage:'',text:'',part:null,limit:12,review:false,grain:'',running:false,metric:'fit',reach:'',band:'',firm:'',allFirms:false});
+ const initial=()=>({period:'all',from:'',to:'',stage:'',text:'',part:null,limit:12,review:false,grain:'',running:false,metric:'fit',reach:'',band:'',firm:'',label:'',allFirms:false});
  let f=initial(),editing=null,preview=false;
  const dateOK=s=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s&&s<=today();
- const reportable=j=>dateOK(j.date)&&j.company.trim()&&j.title.trim();
+ const named=j=>!['','position not named in email','unknown','unknown role','title unknown','role unknown','position unknown','n/a','tbd'].includes(j.title.trim().toLowerCase().replace(/\s+/g,' '));
+ const reportable=j=>dateOK(j.date)&&j.company.trim()&&named(j);
  const match=j=>Desk.norm(j.company+' '+j.title+' '+j.location).includes(Desk.norm(f.text));
  const applicable=()=>state.jobs.filter(j=>Object.hasOwn(outcomes,j.stage));
  // Pull only known analysis fields from a matching private board snapshot.
@@ -492,7 +491,7 @@ const analysis = (()=>{
  const progressField=j=>'<label>Furthest stage reached<select id="furthest"><option value="">Unknown</option>'+
    opts(rounds,String(milestone(j)||''))+'</select></label>';
  let planned=null;
- const historyPanel=()=>'<section><h3>Import application history</h3><p>Choose your old Job Match Board backup. Only matching dated applications can gain a missing stage, role category or discipline rating. Existing fields stay as they are.</p>'+
+ const historyPanel=()=>'<section><h3>Import application history</h3><p>Choose a Job Match Board backup or a reviewed classification file. Only empty fields on matching records can be filled. Interview history requires a matching application date.</p>'+
     '<input aria-label="Job Match Board backup" type="file" id="oldBoard" accept=".json,application/json"><div class="actions">'+btn('previewHistory','Check history')+'</div><div id="historyCheck" role="status"></div></section>';
  async function historyAction(a){
   const box=q('#historyCheck');
@@ -502,31 +501,79 @@ const analysis = (()=>{
    if(!file||file.size>24000000)throw Error('Choose a Job Match Board JSON backup under 24 MB.');
    const old=JSON.parse(await file.text());
    if(!Array.isArray(old.jobs))throw Error('Choose a Job Match Board backup.');
+   const labelsOnly=old.kind==='reviewed-roles-v1';
    const byId=new Map(old.jobs.map(j=>[j.id,j]));
    if(byId.size!==old.jobs.length)throw Error('The old board contains duplicate IDs.');
    let count=0,stages=0,roles=0,fits=0;
    const jobs=state.jobs.map(j=>{
     const src=byId.get(j.id);
-    if(!src||!Object.hasOwn(outcomes,j.stage)||!reportable(j)||j.date!==src.appliedOn||
+    if(!src||!named(j)||(!labelsOnly&&(!Object.hasOwn(outcomes,j.stage)||!reportable(j)))||j.date!==src.appliedOn||
      j.company.trim()!==String(src.company).trim()||j.title.trim()!==String(src.title).trim())return j;
     const patch={},code=String(src.ai?.pillar||'').split(' ')[0];
-    if(!j.furthest&&Number.isInteger(src.furthest)&&Object.hasOwn(rounds,src.furthest)&&src.furthest>=milestone(j)){patch.furthest=src.furthest;stages++}
+    if(!labelsOnly&&!j.furthest&&Number.isInteger(src.furthest)&&Object.hasOwn(rounds,src.furthest)&&src.furthest>=milestone(j)){patch.furthest=src.furthest;stages++}
     if(!j.pillar&&Object.hasOwn(pillars,code)){patch.pillar=code;roles++}
     if(!j.discipline&&typeof src.ai?.disciplineFit==='string'&&Object.hasOwn(discipline,src.ai.disciplineFit)){patch.discipline=src.ai.disciplineFit;fits++}
     if(!Object.keys(patch).length)return j;
+    if(labelsOnly)for(const key of ['pillar','discipline']){
+     if(patch[key]&&['board','title','posting'].includes(src[key+'Source']))patch[key+'Source']=src[key+'Source'];
+    }
     count++;return {...j,...patch};
    });
    if(!count){box.textContent='No missing fields on matching applications.';return}
    planned={jobs,count,revision:state.revision};
-   box.innerHTML='<p>'+count+' matching applications · '+stages+' stages · '+roles+' role categories · '+fits+' discipline ratings. Dates, statuses and scores stay unchanged.</p>'+btn('applyHistory','Add verified history','primary');
+   box.innerHTML='<p>'+count+(labelsOnly?' matching roles':' matching applications')+' · '+stages+' stages · '+roles+' role categories · '+fits+' discipline ratings. Dates, statuses and scores stay unchanged.</p>'+btn('applyHistory',labelsOnly?'Save reviewed labels':'Add verified history','primary');
    return;
   }
   if(!planned||planned.revision!==state.revision)throw Error('Check the backup again before adding history.');
   const {jobs,count}=planned;
   await save({...state,jobs});planned=null;
-  view='analysis';f=initial();render();notice('Added missing history to '+count+' applications.');
+  view='analysis';f=initial();render();notice('Updated '+count+' matching records.');
  }
- const details=(j)=>'<label>Application method<select id="method">'+opts(methods,j.method||'')+'</select></label>'+progressField(j);
+ // Suggestions are derived from the work, never from a score, employer or outcome.
+ function suggest(j){
+  if(!named(j))return {};
+  const title=Desk.norm(j.title),body=Desk.norm(j.description);
+  function identify(t){
+   if(/\b(software engineer\w*|engineering manager|machine learning engineer|data scientist|entwickler\w*)\b/.test(t))return ['P4','mismatch'];
+   if(/\b(ai|ki|genai|artificial intelligence|machine learning|automation|automatisierung|digital transformation)\b/.test(t)){
+    const direct=/\b(enablement|adoption|transformation|consultant|governance|automation|integration|operations)\b/.test(t);
+    return ['P4',direct?'strong':'adjacent'];
+   }
+   if(/\b(lean|six sigma|kaizen|opex|continuous improvement|process|prozess\w*|operati\w+ excellence|quality management|customer (excellence|journey))\b/.test(t))return ['P3','strong'];
+   if(/\b(people|culture|talent|human resources|organi[sz]ational development|personalentwicklung|learning development)\b/.test(t))return ['P5','adjacent'];
+   if(/\b(program(me)?s?|pmo|project\w*|projekt\w*|portfolio|delivery lead|engagement manager)\b/.test(t))return ['P2','strong'];
+   if(/\b(customer service|customer support|customer experience|customer operations|contact cent(?:er|re)|kundenservice)\b/.test(t))return [/\b(head|director|vp)\b/.test(t)?'P1':'P3','strong'];
+   if(/\b(strateg\w*|business operations|operating model|business transformation|operations|geschaeftsfuehrung)\b/.test(t))return ['P1','adjacent'];
+   return null;
+  }
+  const found=identify(title);
+  const [pillar,discipline]=found||identify(body)||['',''];
+  return {pillar,discipline,source:found?'title':'posting'};
+ }
+ const groupsByKey={pillar:pillars,discipline};
+ const valueFor=(j,key)=>Object.hasOwn(groupsByKey[key],j[key])?j[key]:suggest(j)[key]||'';
+ const matchesLabel=(j,id)=>{const [key,k]=id.split('|');return valueFor(j,key)===k};
+ const labelText=id=>{const [key,k]=id.split('|');return groupsByKey[key][k]||'Needs review'};
+ function details(j){
+  const guess=suggest(j);
+  const text=(key)=>groupsByKey[key][valueFor(j,key)]||'Needs review';
+  const field=(key,label)=>{
+   const source={board:'Original board',title:'Reviewed by title',posting:'Reviewed with posting notes',manual:'Your choice'};
+   const saved=Object.hasOwn(groupsByKey[key],j[key]);
+   const why=saved?(source[j[key+'Source']]||'Original board'):guess[key]?'Suggested from '+guess.source:'More information needed';
+   const auto=groupsByKey[key][guess[key]];
+   return '<label>'+label+'<select id="label-'+key+'">'+opts({'':auto?'Auto · '+auto:'Review later',...groupsByKey[key]},saved?j[key]:'')+'</select><small>'+e(why)+'</small></label>';
+  };
+  return '<details class="classify"><summary>'+e(text('pillar'))+' · '+e(text('discipline'))+' discipline fit</summary><div class="fields">'+field('pillar','Role category')+field('discipline','Discipline fit')+'</div><p>Strong means direct experience, adjacent means transferable experience and mismatch means a different discipline. These private labels do not change your scores.</p></details>';
+ }
+ function saveLabels(j){
+  for(const key of Object.keys(groupsByKey)){
+   const value=val('label-'+key);
+   if(!value){delete j[key];delete j[key+'Source']}
+   else if(value!==j[key]){j[key]=value;j[key+'Source']='manual'}
+  }
+ }
+
  const day=n=>new Date(n).toISOString().slice(0,10);
  const time=s=>Date.parse(s+'T00:00:00Z'),unit=86400000;
  const short=s=>new Date(time(s)).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
@@ -546,7 +593,7 @@ const analysis = (()=>{
   const period=bounds(valid);
   const invalid=!dateOK(period.start)||!dateOK(period.end)||period.start>period.end||time(period.end)-time(period.start)>366*35*unit;
   const dated=invalid?[]:valid.filter(j=>inside(j,period));
-  const base=(f.review?missing:dated).filter(match).filter(j=>f.review||(inBand(j)&&(!f.firm||j.company.trim().toLowerCase()===f.firm.trim().toLowerCase())&&(!f.reach||milestone(j)>=Number(f.reach))));
+  const base=(f.review?missing:dated).filter(match).filter(j=>f.review||(inBand(j)&&(!f.label||matchesLabel(j,f.label))&&(!f.firm||j.company.trim().toLowerCase()===f.firm.trim().toLowerCase())&&(!f.reach||milestone(j)>=Number(f.reach))));
   const filtered=base.filter(j=>!f.stage||(f.stage==='open'?submitted(j):f.stage==='closed'?closed.includes(j.stage):j.stage===f.stage));
   const range=f.part||period;
   const rows=filtered.filter(j=>f.review||inside(j,range)).sort((a,b)=>b.date.localeCompare(a.date)||a.company.localeCompare(b.company));
@@ -716,8 +763,8 @@ const analysis = (()=>{
    bars+'<p>'+v.length+' scored · '+(rows.length-v.length)+' unavailable. Original ratings take priority. Career Desk estimates the rest from the posting.</p></section>';
  }
  function dimensions(rows){
-  const make=(key,choices)=>Object.entries({...choices,'':'Unclassified'}).map(([k,t])=>[t,rows.filter(j=>(j[key]||'')===k).length])
-    .filter(([,n])=>n).sort((a,b)=>b[1]-a[1]).map(([t,n])=>meter(t,n,rows.length,t==='Unclassified'?'#9caeae':'#386da3')).join('');
+  const make=(key,choices)=>Object.entries({...choices,'':'Needs review'}).map(([k,t])=>[t,rows.filter(j=>valueFor(j,key)===k).length,k])
+    .filter(([,n])=>n).sort((a,b)=>b[1]-a[1]).map(([t,n,k])=>meter(t,n,rows.length,k?'#386da3':'#aa6a1e','anLabel',key+'|'+k)).join('');
   const firms=employers(rows);
   const byCompany=firms.slice(0,f.allFirms?firms.length:6).map(group=>{
    const name=group[0].company;
@@ -728,18 +775,18 @@ const analysis = (()=>{
   return '<div class="anCharts axEqual"><section id="axEmployers"><div class="between"><h3>Employers</h3><small>Average scores</small></div>'+
    '<div class="axFirm"><span>Employer</span><span>Sent</span><span>Match</span><span>Fit</span><span>Win</span></div>'+byCompany+
    (firms.length>6?btn('anFirms',f.allFirms?'Show fewer':'Show all '+firms.length+' employers','quiet'):'')+'<p>Select a company to filter the dashboard.</p></section>'+
-   '<section class="axRoles"><div class="between"><h3>Role categories</h3><small>Recorded on the board</small></div>'+make('pillar',pillars)+'<h3>Discipline fit</h3>'+make('discipline',discipline)+'</section></div>'+
+   '<section class="axRoles"><div class="between"><h3>Role categories</h3><small>Select a bar to see roles</small></div>'+make('pillar',pillars)+'<h3>Discipline fit</h3>'+make('discipline',discipline)+'<p>Discipline fit compares the work with your experience. Open a row to check or change its labels. Scores stay separate.</p></section></div>'+
    '<section class="axWeek"><h3>Applications by weekday</h3><div>'+days.map((d,i)=>'<div><span>'+d+'</span><b>'+activity[i]+'</b><i><em style="width:'+100*activity[i]/Math.max(...activity,1)+'%"></em></i></div>').join('')+'</div></section>';
  }
  function charts(m){
-  const filtered=f.stage||f.band||f.text||f.part||f.reach||f.firm;
-  const chips=[f.part?labelRange(f.part):'',f.stage?groups[f.stage]:'',f.band?bands[f.band]:'',f.reach?rounds[f.reach]+' or higher':'',f.firm].filter(Boolean).map(e).join(' · ');
+  const filtered=f.stage||f.band||f.text||f.part||f.reach||f.firm||f.label;
+  const chips=[f.part?labelRange(f.part):'',f.stage?groups[f.stage]:'',f.band?bands[f.band]:'',f.reach?rounds[f.reach]+' or higher':'',f.firm,f.label?labelText(f.label):''].filter(Boolean).map(e).join(' · ');
   const info=filtered?'<div class="axRange"><span>'+chips+(f.text?(chips?' · ':'')+'Search “'+e(f.text)+'”':'')+'</span>'+btn('anClear','Clear filters','quiet')+'</div>':'';
   return info+kpis(m.rows)+'<div class="anCharts">'+activity(m)+outcomesPlot(m)+'</div>'+
    (m.rows.length?'<div class="anCharts axEqual">'+lines(m.rows,m.range)+scatter(m.rows)+'</div><div class="anCharts axEqual">'+funnel(m.rows)+distribution(m.rows)+'</div>'+dimensions(m.rows):'');
  }
  function row(j){
-  return '<button type="button" class="anRow" data-act="anEdit" data-id="'+e(j.id)+'"><span class="anWhen">'+(dateOK(j.date)?when(j.date):'Check date')+'</span><span class="anJob"><b>'+e(j.company)+'</b><small>'+e(j.title)+'</small></span><span class="anMethod">'+e(methods[j.method||''])+'</span><span class="anTag an-'+j.stage+'">'+outcomes[j.stage]+'</span>'+icon('next')+'</button>';
+  return '<button type="button" class="anRow" data-act="anEdit" data-id="'+e(j.id)+'"><span class="anWhen">'+(!named(j)?'Check title':dateOK(j.date)?when(j.date):'Check date')+'</span><span class="anJob"><b>'+e(j.company)+'</b><small>'+e(j.title)+'</small></span><span class="anTag an-'+j.stage+'">'+outcomes[j.stage]+'</span>'+icon('next')+'</button>';
  }
  function draw(){
   const m=model();
@@ -751,11 +798,11 @@ const analysis = (()=>{
   const action=m.rows.length&&!f.review?btn('anPreview',icon('log')+'Review export · '+m.rows.length,'primary'):'';
   const extra=f.part?btn('anBar','Clear '+labelRange(f.part)+' ×','quiet'):'';
   const n=m.rows.length;
-  const rows=n?'<div class="anRow anColumns"><span>Applied on</span><span>Employer &amp; role</span><span>Method</span><span>Status</span></div>'+m.rows.slice(0,f.limit).map(row).join(''):'<div class="anBlank"><h3>No matching applications</h3><p>Try a different period or clear the filters.</p>'+btn('anReset','Show all applications')+'</div>';
+  const rows=n?'<div class="anRow anColumns"><span>Applied on</span><span>Employer &amp; role</span><span>Status</span></div>'+m.rows.slice(0,f.limit).map(row).join(''):'<div class="anBlank"><h3>No matching applications</h3><p>Try a different period or clear the filters.</p>'+btn('anReset','Show all applications')+'</div>';
   q('#anBody').innerHTML=warning+(f.review?'':charts(m))+
    '<section id="anLog"><div class="between anHead"><div><h3>'+(f.review?'Records to review':'Application log')+' · '+n+'</h3><p>'+(f.review?'All periods · Open a record to check it.':labelRange(m.range)+' · '+e(groups[f.stage]))+'</p></div>'+action+'</div>'+
    '<div class="anOptions"><select id="anStage" aria-label="Filter application status">'+opts(groups,f.stage)+'</select>'+extra+
-   (f.stage||f.text||f.part||f.band||f.reach||f.firm?btn('anClear','Clear filters','quiet'):'')+'</div>'+rows+
+   (f.stage||f.text||f.part||f.band||f.reach||f.firm||f.label?btn('anClear','Clear filters','quiet'):'')+'</div>'+rows+
    (n>f.limit?'<div class="anMore">'+btn('anMore','Show more · '+(n-f.limit)+' left')+'</div>':'')+'</section>'+
    '<p class="anFoot">Only applications recorded in Career Desk are included. Status reflects the latest update, even for an earlier reporting period. Saved roles and dismissed jobs are excluded.</p>';
  }
@@ -778,23 +825,22 @@ const analysis = (()=>{
   const j=editing;
   const past=(j.logChanges||[]).slice().reverse().map(x=>'<div class="anPast"><small>'+when(x.on)+'</small><span>'+e(x.summary)+'</span></div>').join('');
   q('#canvas').innerHTML='<div class="analysis editor">'+btn('anCancel',icon('back')+'Back to analysis','quiet')+
-   '<h1>'+(j.id?'Review application':'Log application')+'</h1><p>Use the actual submission date. Choose “Not recorded” if the method is unclear.</p><section>'+
-   '<div class="fields">'+input('logCompany','Employer',j.company)+input('logTitle','Job title',j.title)+'</div><div class="fields">'+input('logDate','Applied on',dateOK(j.date)?j.date:'','',0,'date')+
-   details(j)+'<label>Current status<select id="logStage">'+opts(outcomes,j.stage)+'</select></label></div>'+
-   input('logLocation','Location (optional)',j.location)+
+   '<h1>'+(j.id?'Review application':'Log application')+'</h1><p>'+(j.id&&!named(j)?'Confirm the job title and submission date before including this record in your report.':'Use the actual submission date.')+'</p><section>'+
+   '<div class="fields">'+input('logCompany','Employer',j.company)+input('logTitle','Job title',named(j)?j.title:'')+'</div><div class="fields">'+input('logDate','Applied on',dateOK(j.date)?j.date:'','',0,'date')+
+   progressField(j)+'<label>Current status<select id="logStage">'+opts(outcomes,j.stage)+'</select></label></div>'+
+   input('logLocation','Location (optional)',j.location)+details(j)+
    '<div class="actions">'+btn('anSave','Save application','primary')+btn('anCancel','Cancel')+(j.id?btn('anRole','Open full role '+icon('arrow'),'quiet',j.id):'')+'</div><div id="logDup"></div></section>'+
    (past?'<section><h3>Tracking changes</h3>'+past+'</section>':'')+'</div>';
   q('#logDate').max=today();
  }
  function review(){
-  const m=model(),unknown=m.rows.filter(j=>!j.method).length;
+  const m=model();
   if(m.invalid||f.review||!m.rows.length){preview=false;return screen()}
   q('#canvas').innerHTML='<div class="analysis">'+btn('anCancel',icon('back')+'Back to analysis','quiet')+
    '<h1>Review your application log</h1><p>'+e(state.profile.head[0])+' · '+labelRange(m.range)+' · '+m.rows.length+' applications</p>'+
-   (f.band||f.text||f.stage||f.firm||f.reach?'<div class="anReview">This report has extra filters. '+btn('anAllReport','Include all in this date range','quiet')+'</div>':'')+
+   (f.band||f.text||f.stage||f.firm||f.reach||f.label?'<div class="anReview">This report has extra filters. '+btn('anAllReport','Include all in this date range','quiet')+'</div>':'')+
    '<section class="anExport"><h3>Nachweis der Bewerbungen / Application log</h3><p>German and English · '+e(groups[f.stage])+(f.text?' · Search “'+e(f.text)+'”':'')+'</p>'+
    '<p>The caseworker PDF opens with charts of applications over time, cumulative activity and current status. It includes a blank line for your customer number. Private scores, stages reached, links and notes stay out of every export. Nothing is sent.</p>'+
-   (unknown?'<p>'+unknown+' without a method will show “Keine Angabe / Not recorded”.</p>':'')+
    (m.missing.length?'<p>'+m.missing.length+' incomplete records excluded across all dates.</p>':'')+
    '<div class="actions">'+btn('anDownload',icon('log')+'Download PDF with charts','primary','pdf')+btn('anDownload','Log only PDF','','log_pdf')+btn('anDownload','Download CSV','','csv')+'</div></section>'+
    '<section class="axPreview"><h3>Activity summary · '+m.rows.length+' applications</h3><p>'+employers(m.rows).length+' employers · '+new Set(m.rows.map(j=>j.date)).size+' days with applications</p></section>'+
@@ -826,6 +872,7 @@ const analysis = (()=>{
   if(a==='anMetric'){f.metric=id;return draw()}
   if(a==='anFirms'){f.allFirms=!f.allFirms;return draw()}
   if(a==='anFirm'){f.firm=id;f.allFirms=false}
+  if(a==='anLabel')f.label=f.label===id?'':id;
   if(a==='anReach')f.reach=f.reach===id?'':id;
   if(a==='anBand')f.band=f.band===id?'':id;
   if(a==='anDownload'){
@@ -836,8 +883,9 @@ const analysis = (()=>{
    return notice('Downloaded '+m.rows.length+' applications. Nothing was sent.');
   }
   if(a==='anSave'){
-   const j={...editing,company:val('logCompany'),title:val('logTitle'),date:val('logDate'),location:val('logLocation'),method:val('method'),furthest:Number(val('furthest')),stage:val('logStage')};
-   if(!j.company||!j.title||!dateOK(j.date))throw Error('Enter the employer, role and actual application date, no later than today.');
+   const j={...editing,company:val('logCompany'),title:val('logTitle'),date:val('logDate'),location:val('logLocation'),furthest:Number(val('furthest')),stage:val('logStage')};
+   saveLabels(j);
+   if(!j.company||!named(j)||!dateOK(j.date))throw Error('Enter the employer, role and actual application date, no later than today.');
    const twin=state.jobs.find(x=>x.id!==j.id&&Desk.norm(x.company)===Desk.norm(j.company)&&Desk.norm(x.title)===Desk.norm(j.title)&&(!x.date||x.date===j.date));
    if(twin){q('#logDup').innerHTML='<p>This role already exists. Update the original to avoid counting it twice.</p>'+btn('anRole','Open existing role','',twin.id);return}
    if(!j.id)j.id=crypto.randomUUID();
@@ -861,17 +909,17 @@ const analysis = (()=>{
   f.limit=12;
   if(a==='anStatus')f.stage=f.stage===id?'':id;
   if(a==='anReset')f=initial();
-  if(a==='anReview')f={...f,review:!f.review,stage:'',text:'',part:null,firm:'',reach:'',band:'',allFirms:false};
-  if(a==='anClear')f={...f,stage:'',text:'',part:null,firm:'',reach:'',band:'',allFirms:false};
+  if(a==='anReview')f={...f,review:!f.review,stage:'',text:'',part:null,firm:'',reach:'',band:'',label:'',allFirms:false};
+  if(a==='anClear')f={...f,stage:'',text:'',part:null,firm:'',reach:'',band:'',label:'',allFirms:false};
   if(a==='anBar'){
    const [start,end]=id.split('|');
    f.part=!id||f.part?.start===start?null:{start,end};
   }
   screen();
-  if(['anBar','anStatus','anReach','anBand'].includes(a))q('#anLog')?.scrollIntoView?.({block:'start'});
+  if(['anBar','anStatus','anReach','anBand','anLabel'].includes(a))q('#anLog')?.scrollIntoView?.({block:'start'});
   if(['anClear','anReset','anFirm','anReview'].includes(a))q('.analysis')?.scrollIntoView?.({block:'start'});
  }
- return {screen,handle,details,inputChange,leave,historyPanel,historyAction};
+ return {screen,handle,details,progressField,saveLabels,inputChange,leave,historyPanel,historyAction};
 })();
 async function action(a,id){
  if(['previewHistory','applyHistory'].includes(a)&&view==='backup')return analysis.historyAction(a);
@@ -881,7 +929,7 @@ async function action(a,id){
  if(a==='import'){
    const f=q('#import').files[0];if(!f||f.size>24000000)throw Error('Choose a Career Desk JSON file under 24 MB.');
    const data=JSON.parse(await f.text());if(!data.profile?.themes)throw Error('Choose your Career Desk private import.');
-   Desk.personalise(data.profile);await save(data);return render();
+   Desk.personalise(data.profile);await save(data);state=(await api('load')).state;return render();
  }
  if(a==='go'){analysis.leave();clearTimeout(pollTimer);if(id==='find')searchKind='daily';view=id;mode='';selected=term=filter='';return render()}
  if(a==='backup')return download(JSON.stringify(state),'Career_Desk_'+today()+'.json','application/json');
@@ -913,7 +961,8 @@ async function action(a,id){
    await saveJob(j);openJob(j);return notice(j.draft?'Posting saved. Review your previous drafts.':'Posting saved.');
  }
  if(a==='track'){
-   const j={...active(),note:val('note'),stage:val('stage'),method:val('method'),furthest:Number(val('furthest')),date:val('date'),next:val('next')};
+   const j={...active(),note:val('note'),stage:val('stage'),furthest:Number(val('furthest')),date:val('date'),next:val('next')};
+   analysis.saveLabels(j);
    if(j.stage==='applied'&&['new','shortlisted','dismissed'].includes(active().stage)&&!j.date)j.date=today();
    if(j.date&&j.date>today())throw Error('The application date cannot be in the future.');
    await saveJob(j);if(j.stage!==filter&&filter)filter='';if(view!=='analysis'&&!group(view).some(x=>x.id===j.id))openJob(j);else render();return notice('Tracking saved.');
