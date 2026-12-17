@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: career-desk
+    runtime: docker
+    region: frankfurt
+    plan: starter
+    numInstances: 1
+    autoDeployTrigger: "off"
+    disk:
+      name: career-private
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: DESK_DATA
+        value: /var/data
+      - key: DESK_USER
+        sync: false
+      - key: DESK_PASSWORD
+        sync: false

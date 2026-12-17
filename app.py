@@ -1,0 +1,118 @@
+"""Single-user Gradio workspace. Run python app.py --open for local use."""
+import os
+os.environ["GRADIO_ANALYTICS_ENABLED"] = "False"
+import base64
+import json
+from pathlib import Path
+import sys
+import tempfile
+from threading import RLock
+import gradio as gr
+from documents import render
+from jobs import read_board, resolve
+
+ROOT = Path(__file__).resolve().parent
+DATA = Path(os.environ.get("DESK_DATA", ROOT / "private")).resolve()
+STATE = DATA / "desk.json"
+LOCK = RLock()
+CLOUD = any(os.getenv(k) for k in ("DESK_CLOUD", "RENDER", "RENDER_SERVICE_ID"))
+STAGES = {"new", "shortlisted", "applied", "interview", "offer", "withdrawn", "rejected", "dismissed"}
+
+
+def validate(state):
+    if (not isinstance(state, dict) or state.get("version") != 1
+            or not isinstance(state.get("jobs"), list) or not isinstance(state.get("profile"), dict)):
+        raise ValueError("Choose a Career Desk private import or backup file.")
+    p = state["profile"]
+    if (len(p["head"]) != 4 or len(p["points"]) != 4 or len(p["sections"]) < 20 or not p["intro"]
+            or not p.get("rules") or not p.get("example") or len(p["themes"]) != 6 or not isinstance(state["boards"], str)):
+        raise ValueError("The career profile is incomplete.")
+    if len({r["id"] for r in state["jobs"]}) != len(state["jobs"]):
+        raise ValueError("Duplicate record IDs found. Keep the existing file.")
+    for row in state["jobs"]:
+        if row["stage"] not in STAGES or not all(isinstance(row[k], str) for k in
+                ("id", "company", "title", "location", "description", "note", "url", "source", "date")):
+            raise ValueError("Invalid job entry. Check the backup file.")
+    return state
+
+
+def read():
+    if not STATE.exists():
+        return None
+    return validate(json.loads(STATE.read_text(encoding="utf-8")))
+
+
+def store(data, expected):
+    with LOCK:
+        current = read()
+        if (current["revision"] if current else -1) != expected:
+            raise ValueError("Your board changed in another tab. Reload this page before saving.")
+        validate(data)
+        if current and (current["profile"] != data["profile"] or
+                        not {j["id"] for j in current["jobs"]} <= {j["id"] for j in data["jobs"]}):
+            raise ValueError("Saving would overwrite your profile or remove an application.")
+        data["revision"] = expected + 1
+        raw = json.dumps(data, ensure_ascii=False).encode("utf-8")
+        if len(raw) > 24_000_000:
+            raise ValueError("Board exceeds 24 MB. Shorten the new posting.")
+        DATA.mkdir(mode=0o700, parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=DATA, delete=False) as f:
+            f.write(raw)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(f.name, STATE)
+        return data["revision"]
+
+
+def command(payload):
+    """Only registered via the authenticated Gradio component endpoint."""
+    try:
+        if isinstance(payload, list) and len(payload) == 1:
+            payload = payload[0]
+        action = payload["action"]
+        if action == "load":
+            return {"state": read()}
+        if action == "save":
+            return {"revision": store(payload["state"], payload["expected"])}
+        if action == "scan":
+            return {"jobs": read_board(payload["board"])}
+        if action == "fetch":
+            return {"job": resolve(payload["url"])}
+        if action == "pdf":
+            result = render(payload["rows"], {"cv": 2, "letter": 1}[payload["kind"]], read()["profile"]["rules"])
+            return {"bytes": base64.b64encode(result).decode("ascii")}
+        raise ValueError("Unknown request.")
+    except ValueError as e:
+        return {"error": str(e)[:280]}
+    except (KeyError, TypeError, AttributeError, IndexError):
+        return {"error": "The data is incomplete. Check your import or reload the workspace."}
+    except OSError:
+        return {"error": "Could not access private storage. Download your backup before reloading."}
+
+
+def make_app():
+    with gr.Blocks(title="Career Desk", analytics_enabled=False, fill_width=True) as ui:
+        script = "\n".join((ROOT / x).read_text() for x in ("engine.js", "desk.js"))
+        gr.HTML(html_template='<div id="career-desk">Opening your workspace…</div>',
+                apply_default_css=False, js_on_load=script, server_functions=[command])
+    return ui
+
+
+def access():
+    user, password = os.getenv("DESK_USER"), os.getenv("DESK_PASSWORD")
+    if CLOUD or user or password:
+        if not (user and user.strip() and password and len(password) >= 16):
+            raise RuntimeError("Set DESK_USER and a private DESK_PASSWORD of at least 16 characters.")
+        if CLOUD and not os.getenv("DESK_DATA"):
+            raise RuntimeError("Set DESK_DATA to the persistent disk mount before starting.")
+        return (user, password)
+    return None
+
+
+if __name__ == "__main__":
+    auth = access()
+    demo = make_app()
+    demo.launch(css=(ROOT / "style.css").read_text(), server_name="0.0.0.0" if CLOUD else "127.0.0.1",
+                server_port=int(os.environ.get("PORT", "10000")) if CLOUD else None, share=False,
+                auth=auth, inbrowser=not CLOUD and "--open" in sys.argv, blocked_paths=[str(DATA)],
+                show_error=False, footer_links=[], enable_monitoring=False, ssr_mode=False, run_history=False)

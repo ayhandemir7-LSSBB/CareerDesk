@@ -1,0 +1,101 @@
+"""Use an isolated temporary database. No public network or real server is required."""
+import base64
+import io
+import json
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+import gradio as gr
+from fastapi.testclient import TestClient
+from pypdf import PdfReader
+import app
+import jobs
+
+
+class TestCareerDesk(unittest.TestCase):
+    def setUp(self):
+        self.home = tempfile.TemporaryDirectory()
+        self.addCleanup(self.home.cleanup)
+        for key, path in (("DATA", Path(self.home.name)), ("STATE", Path(self.home.name) / "desk.json")):
+            mock = patch.object(app, key, path)
+            mock.start()
+            self.addCleanup(mock.stop)
+
+    def test_cloud_fail_closed(self):
+        with patch.object(app, "CLOUD", True), patch.dict(os.environ, {}, clear=True):
+            with self.assertRaises(RuntimeError):
+                app.access()
+            os.environ.update(DESK_USER="test", DESK_PASSWORD="a-placeholder-credential")
+            with self.assertRaises(RuntimeError):
+                app.access()
+            os.environ["DESK_DATA"] = str(app.DATA)
+            self.assertEqual(app.access()[0], "test")
+
+    def test_gh(self):
+        item = {"title": "Head of Operations", "absolute_url": "https://example.com/1",
+                "content": "&lt;p&gt;Lead AI delivery&lt;/p&gt;", "location": {"name": "Berlin"}}
+        self.assertEqual(jobs.listing("n26", item)["description"], "Lead AI delivery")
+        with patch.object(jobs, "read_board", return_value=[item]) as board:
+            self.assertEqual(jobs.resolve("https://job-boards.greenhouse.io/n26/jobs/123?x=5"), item)
+            board.assert_called_once_with("n26", "123")
+            for bad in ["https://example.com/", "http://boards.greenhouse.io/n26/jobs/1",
+                        "https://job-boards.greenhouse.io.fake.com/n26/jobs/1"]:
+                with self.assertRaises(ValueError):
+                    jobs.resolve(bad)
+        with self.assertRaises(ValueError):
+            jobs.read_board("../invalid")
+
+    def test_session_and_import(self):
+        ui = app.make_app()
+        ui.auth = [("test-user", "only-for-local-tests")]
+        ui.auth_message = None
+        ui.blocked_paths = [str(app.DATA)]
+        api = gr.routes.App.create_app(ui)
+        client = TestClient(api)
+        endpoint = "/gradio_api/component_server"
+        def send(**params):
+            return client.post(endpoint, json=dict(session_hash="test", component_id=next(iter(ui.blocks)),
+                                                    fn_name="command", data=params))
+        self.assertIn(send(action="load").status_code, [401, 403])
+        login = client.post("/login", data={"username": "test-user", "password": "only-for-local-tests"})
+        self.assertEqual(login.status_code, 200)
+        reply = send(action="load")
+        self.assertEqual(reply.status_code, 200, reply.text[:120])
+        self.assertIsNone(reply.json()["state"])
+        config = client.get("/config")
+        self.assertEqual(config.status_code, 200)
+        self.assertIn("career-desk", config.text)
+        if not Path("private/desk.json").exists():
+            return
+        data = json.loads(Path("private/desk.json").read_text())
+        self.assertNotIn(data["profile"]["head"][2], config.text)
+        self.assertEqual(send(action="save", expected=-1, state=data).json()["revision"], 0)
+        self.assertIn("error", send(action="save", expected=-1, state=data).json())
+        records = send(action="load").json()["state"]
+        self.assertEqual(len(records["jobs"]), len(data["jobs"]))
+        self.assertIn("error", send(action="save", expected=0, state={**data, "jobs": []}).json())
+        self.assertEqual(send(action="save", expected=0, state=data).json()["revision"], 1)
+        self.assertIn(client.get("/gradio_api/file="+str(app.STATE)).status_code, [403, 404])
+        if Path(".build/tests.json").exists():
+            rows = json.loads(Path(".build/tests.json").read_text())[0]["cv"]
+            self.assertTrue(base64.b64decode(send(action="pdf", kind="cv", rows=rows).json()["bytes"]).startswith(b"%PDF-"))
+
+    @unittest.skipUnless(Path(".build/tests.json").exists(), "Run node test.js with the private import first.")
+    def test_pdfs(self):
+        rules = json.loads(Path("private/desk.json").read_text())["profile"]["rules"]
+        for pair in json.loads(Path(".build/tests.json").read_text()):
+            for name, rows in pair.items():
+                pages = 2 if name=="cv" else 1
+                pdf = PdfReader(io.BytesIO(app.render(rows, pages, rules)))
+                self.assertEqual(len(pdf.pages), pages)
+                if name == "cv":
+                    text = "\n".join(p.extract_text() for p in pdf.pages)
+                    self.assertTrue(all(word in text for word in (rules["total"], rules["control"], rules["opportunity"], "synthetic")))
+                    self.assertNotIn("Machine Learning Specialty", text)
+        with self.assertRaises(ValueError):
+            app.render([dict(kind="letter", text="overflow " * 480)] * 8, 1, rules)
+
+if __name__ == "__main__":
+    unittest.main()

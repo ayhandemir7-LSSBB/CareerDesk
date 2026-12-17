@@ -1,0 +1,9 @@
+*
+!requirements.txt
+!app.py
+!documents.py
+!jobs.py
+!engine.js
+!desk.js
+!style.css
+!Dockerfile

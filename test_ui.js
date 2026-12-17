@@ -1,0 +1,51 @@
+/* Run with Node 22+ and jsdom installed. Uses an in-memory copy, no actual job submissions or file writes. */
+const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict');
+const dom=new JSDOM('<div id="component"><div id="career-desk"></div></div>',{runScripts:'outside-only',url:'https://example.test/'});
+const w=dom.window,d=w.document;
+w.structuredClone=structuredClone;
+w.confirm=()=>true;
+w.URL.createObjectURL=()=>'blob:dummy'; w.URL.revokeObjectURL=()=>{};
+let downloaded='';
+w.HTMLAnchorElement.prototype.click=function(){downloaded=this.download};
+let stored=JSON.parse(fs.readFileSync('private/desk.json'));
+const job={company:'Test Studio',title:'Head of Process Excellence',location:'Berlin',url:'https://example.com/1',source:'Greenhouse',description:'Lead customer operations and process improvement across Germany. Own the operating model, AI adoption and change management. Work with senior leaders to test new service standards across multiple markets.'};
+w.server={command: async data=>{
+ switch(data.action){
+ case 'load':return {state:structuredClone(stored)};
+ case 'fetch':return {job};
+ case 'save':assert.equal(data.expected,stored?.revision??-1);stored=structuredClone(data.state);stored.revision=data.expected+1;return {revision:stored.revision};
+ case 'scan':if(data.board==='wolt')return {error:'offline'};return {jobs:[job,{...job,title:'AI Adoption Lead',url:'https://example.com/2'}]};
+ case 'pdf':assert.ok(data.rows.length>5);return {bytes:Buffer.from('%PDF-').toString('base64')};
+ default:throw Error('Unexpected request');
+ }
+}};
+w.element=d.querySelector('#component');
+const js=fs.readFileSync('engine.js','utf8')+'\n'+fs.readFileSync('desk.js','utf8');
+const tick=()=>new Promise(r=>setImmediate(r));
+const query=s=>{const el=d.querySelector(s);assert.ok(el,'Missing '+s+' '+d.querySelector('#notice')?.textContent);return el};
+const click=async (key,id)=>{query('button[data-act="'+key+'"]'+(id?'[data-id="'+id+'"]':'')).click();await tick()};
+const field=(id,text)=>{let x=query('#'+id);x.value=text;x.dispatchEvent(new w.Event('input',{bubbles:true}))};
+(async()=>{
+ w.eval(js);await tick();
+ assert.equal(d.querySelectorAll('#rows button').length,21);
+ field('search',stored.jobs.find(j=>j.stage==='applied'&&j.date==='2026-12-17').title);assert.equal(d.querySelectorAll('#rows button').length,1);
+ field('note','Review <b>safe</b>');await click('track');assert.equal(query('#note').value,'Review <b>safe</b>');
+ await click('add');field('url','https://job-boards.greenhouse.io/test/jobs/1');await click('fetch');await click('post');
+ assert.equal(stored.jobs.length,103);assert.equal(query('#detail h2').textContent,job.title);
+ await click('draft');field('intro',query('#intro').value+' Extra.');await click('tab','letter');
+ assert.ok(query('#letter').value.includes(job.company));await click('pdf');assert.ok(downloaded.endsWith('.pdf'));
+ await click('tab','cv');assert.ok(query('#intro').value.includes('Extra.'));
+ await click('saveDraft');await click('back');
+ field('stage','applied');await click('track');assert.equal(stored.jobs[0].stage,'applied');assert.ok(stored.jobs[0].date);
+ await click('add');field('company',job.company);field('role',job.title);await click('post');assert.ok(query('#dup').textContent.includes('Already'));await click('existing');
+ await click('go','find');await click('scan');assert.ok(query('#scanInfo').textContent.includes('wolt'));
+ assert.equal(d.querySelectorAll('button[data-act="keep"]').length,1);await click('keep');assert.equal(stored.jobs.length,104);
+ await click('go','stories');assert.equal(d.querySelectorAll('.case').length,58);
+ field('caseSearch','AuditAI');assert.ok(query('#cases').textContent.includes('AuditAI'));
+ await click('go','backup');await click('backup');assert.ok(downloaded.endsWith('.json'));
+ await click('go','follow');assert.ok(query('#rows').textContent.includes('Review due'));
+ const seed=stored;stored=null;
+ w.element.innerHTML='<div id="career-desk"></div>';w.eval(js);await tick();Object.defineProperty(query('#import'),'files',{value:[{size:1024,text:async()=>JSON.stringify(seed)}]});
+ await click('import');assert.equal(stored.jobs.length,104);assert.equal(d.querySelectorAll('#rows button').length,22);
+ console.log('Passed UI flows for history, search, notes, posting, drafting, export, applied state, duplicates, partial scan failure, saving, backup, follow-ups and reimport.');
+})().catch(err=>{console.error(err);process.exitCode=1}).finally(()=>w.close());

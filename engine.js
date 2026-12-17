@@ -1,0 +1,90 @@
+'use strict';
+const Desk=(()=>{
+ const themes=[
+  {name:'Operations',re:/process excellence|operational excellence|continuous improvement|process improvement|operating model|standardisation|standardization|lean six sigma|kaizen|process owner|process management|process optim|process design|process mapping|lean management|standardise|standardize|change management|business transformation/gi,point:0},
+  {name:'Customer experience',re:/customer (?:support|care|service|experience|operations)|partner support|contact cent(?:er|re)|voice of (?:the )?(?:customer|partner)|defect elimination|contact rate|support operations|customer journey|service quality|customer satisfaction|\bcx\b/gi,point:1},
+  {name:'AI delivery',re:/\bai\b|artificial intelligence|generative ai|automation|workflow automation|\bgenai\b|agentic|\bllms?\b|ai adoption|enablement|\bn8n\b|\brag\b|machine learning|digital transformation/gi,point:2},
+  {name:'Manufacturing',re:/production line|manufacturing|supplier quality|factory|quality management|quality assurance|quality control|supplier audit|plant |physical product|food safety|procurement|industrial engineering|production process|process capability|incoming quality/gi,point:3},
+  {name:'Risk & controls',re:/fraud|abuse|access control|risk mitigation|trust (?:and|&) safety|internal control|governance|compliance|access management|permission|integrity/gi,point:1},
+  {name:'Business planning',re:/business steering|business operations|annual planning|corporate planning|strategy execution|strategy.execution|planning cycle|strategic planning|investment priorities|business cases?|decision rights|steering committee|business planning|portfolio management|strategy (?:and|&) operations/gi,point:0}
+ ];
+ let rules={};
+ function personalise(p){rules=p.rules;for(const t of themes){let item=p.themes.find(r=>r.name===t.name);if(!item)throw Error('Missing evidence for '+t.name);for(const field of ['tag','ask','action','fact'])t[field]=item[field]}}
+ const norm=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,' ').replace(/\b(?:m w d|f m d|all genders|gmbh|d f m)\b/g,'').trim().replace(/ +/g,' ');
+ const key=j=>norm(j.company.split(' (')[0])+'|'+norm(j.title);
+ const safe=x=>{try{let u=new URL(x);return u.protocol==='https:'&&!u.username&&!u.password?u.href:''}catch{return ''}};
+ function assess(j){
+   let full=j.title+'\n'+j.description, issues=[], checks=[];
+   const ranking=themes.map(t=>{let terms=[...new Set((full.toLowerCase().match(t.re)||[]))];return {...t,terms,weight:Math.min(5,terms.length)+3*Number(!!j.title.match(t.re))}}).sort((a,b)=>b.weight-a.weight);
+   const hard=(pat)=>full.split(/[.\n;!?]/).some(s=>pat.test(s)&&!/preferred|nice.to.have|bonus|advantage|optional|a plus|ideally|is a plus|not required|not necessary|or equivalent|wünschenswert/i.test(s));
+   if(hard(/(?:fluent|business.level|native|professional fluency|c1|c2|b2|proficien\w*|excellent).{0,32}german\b|\bgerman\b.{0,32}(?:required|mandatory|fluency|c1|c2|b2|fluent|native)|verhandlungssicher\w* deutsch/i))issues.push('Check required German against '+rules.language);
+   if(hard(/\bmaster[’']?s? (?:degree|abschluss)|\bm\.?sc\b|\bph\.?d\b/i))issues.push('Check degree requirement against B.Sc.');
+   if(/\b(?:junior|working student|internship|trainee)\b/i.test(j.title))issues.push('Below target level');
+   if(/\b(?:software engineer|machine learning engineer|account executive|sales representative)\b/i.test(j.title))issues.push('Different career track');
+   if(j.location&&!/berlin|oranienburg|potsdam|remote|european union|europe|brandenburg/i.test(j.location))issues.push('Confirm Berlin or EU remote eligibility');
+   if(/\bremote\b/i.test(j.location)&&!/Berlin|Germany|Deutschland/i.test(j.location))checks.push('Check whether remote work from Germany is allowed');
+   if(/\b(?:director|vice president)\b/i.test(j.title))checks.push('Check the remit and keep the advertised title out of personal positioning');
+   if(!j.location)checks.push('Location not confirmed');
+   if(/\bsql\b|power bi|celonis|process mining|\bp&l\b/i.test(full))checks.push('Verify tool or budget ownership requirements');
+   if(/^(?:manager|operations manager|process manager)\b/i.test(j.title))checks.push('Check seniority and scope');
+   if(j.description.trim().length<180)checks.push('Add the full posting to draft documents');
+   const evidence=ranking.filter(t=>t.weight>0);
+   if(!evidence.length)checks.push('Pick a relevant focus and rewrite the opening before use');
+   const senior=/\b(?:head|senior|lead|principal|sr|manager|consultant|owner)\b/i.test(j.title);
+   const priority=Math.min(100,ranking[0].weight*6+ranking[1].weight*4+Number(senior)*10+Number(/berlin/i.test(j.location))*10);
+   const verdict=issues.length?'Check first':!evidence.length?'Low overlap':priority>=48?'Prioritise':'Review';
+   return {issues,checks,evidence,priority,verdict,ranking};
+ }
+ function draft(j,p,choice){
+   let r=assess(j),lead=themes.find(t=>t.name===choice)||r.ranking[0];
+   let order=[...new Set([lead.point,...r.ranking.map(x=>x.point)])];
+   const letter=['Dear Hiring Team,','I am applying for the '+j.title+' role at '+j.company+'. The part I would most like to take on is '+lead.ask+'.',lead.fact,p.example,lead.action+' I would welcome a conversation about where this would make the biggest difference at '+j.company+'.','Best regards,\n'+p.head[0]].join('\n\n');
+   return {tag:lead.tag+p.suffix,intro:p.intro,bullets:order.map(i=>p.points[i]),letter,focus:lead.name,contact:'Hi [name],\n\nI saw the '+j.title+' role at '+j.company+'. I’m particularly interested in '+lead.ask+'. '+lead.fact.split('. ')[0].replace(/[.]$/,'')+'. Would you be open to a short conversation about what the team needs most in the first six months?\n\nBest,\n'+p.head[0].split(' ')[0]};
+ }
+ function pages(j,p,d){
+   const header=[['name',p.head[0].toUpperCase()],['tag',d.tag],['contact',p.head[2]],['links',p.head[3]]];
+   const rows=a=>a.map(([kind,text])=>({kind,text}));
+   let sections=p.sections.map(a=>[...a]);
+   if(d.focus==='Business planning') [sections[14],sections[15]]=[sections[15],sections[14]];
+   if(d.focus==='AI delivery') [sections[9],sections[10]]=[sections[10],sections[9]];
+   let skill=sections.findIndex(([k])=>k==='skill'),offset={'AI delivery':2,'Manufacturing':3,'Customer experience':1,'Business planning':1}[d.focus]||0;
+   if(skill>=0&&offset)sections.splice(skill,0,sections.splice(skill+offset,1)[0]);
+   return {cv:rows([...header,['section','EXECUTIVE SUMMARY'],['body',d.intro],...d.bullets.map(t=>['lead',t]),...sections]),letter:rows([...header,['subject',j.title+' · '+j.company],...d.letter.split(/\n\n+/).map(t=>['letter',t])])};
+ }
+ function validate(d){
+  let t=[d.tag,d.intro,...d.bullets,d.letter,d.contact].join('\n'),errors=[];
+  if(!d.tag.trim()||!d.intro.trim()||!d.letter.trim()||d.bullets.some(x=>!x.trim()))errors.push('Complete all document fields.');
+  if(/\bL[4-7]\b|fully compliant|\$8B\b|—/i.test(t))errors.push('Remove internal levels, compliance guarantees, broad estimates or em dashes.');
+  const sums=t.match(/\$[\d.,]+[kKMB]+\+?/g)||[];
+  if(sums.some(v=>!rules.money.includes(v)))errors.push('Review the amount against the approved figures.');
+  if(!d.intro.includes(rules.total)||!d.bullets.join(' ').includes(rules.control))errors.push('Preserve the confirmed total and the control gap amount.');
+  if(t.split('\n').some(s=>s.includes(rules.opportunity)&&!/opportunity/i.test(s)))errors.push('Label the packing gap as an opportunity.');
+  if(t.split('\n').some(s=>s.includes(rules.test)&&(!/synthetic/i.test(s)||!/(?:3|three) (?:testers|people)/i.test(s))))errors.push('Include the synthetic data and three testers beside the result.');
+  return errors;
+ }
+ function stories(j,p){
+  const words=s=>' '+norm(s)+' ', title=words(j.title), desc=words(j.description), full=title+desc;
+  const evidence=assess(j).evidence.slice(0,2);
+  return (p.cases||[]).map(c=>{
+    const matched=c.tags.filter(tag=>norm(tag).length>1&&full.includes(words(tag)));
+    let weight=matched.reduce((n,tag)=>n+(title.includes(words(tag))?4:1)*Math.min(3,norm(tag).split(' ').length),0);
+    for(const lead of evidence){
+      const ids=p.themes.find(t=>t.name===lead.name)?.stories||[];
+      const i=ids.indexOf(c.id);
+      if(i>=0){weight+=lead.weight*(3-i);matched.unshift(lead.name)}
+    }
+    return {...c,matched:[...new Set(matched)],weight};
+  }).filter(c=>c.weight>=3).sort((a,b)=>b.weight-a.weight).slice(0,4)
+ }
+ function canonical(url){let u=safe(url);if(!u)return url;let a=new URL(u);return a.origin+a.pathname.replace(/\/$/,'')+'|'+(a.searchParams.get('gh_jid')||a.searchParams.get('jobId')||a.searchParams.get('id')||a.searchParams.get('jk')||'')}
+ function dedup(all,j){return all.find(r=>(!j.id||r.id!==j.id)&&(key(r)===key(j)||(r.url&&j.url&&canonical(r.url)===canonical(j.url))))}
+ function shortlist(js,all){
+  let fresh=[];for(let j of js){if(!j.company||!j.title||!safe(j.url))continue;
+    if(!/berlin|potsdam|oranienburg|remote|germany|deutschland|europe/i.test(j.location)||!/(?:operation|process|excellence|change management|quality|transformation|customer experience|support|continuous improvement|artificial intelligence|\bAI\b|improvement|program manager|programme manager|automation|strategy)/i.test(j.title))continue;
+    if(!dedup([...all,...fresh],j))fresh.push(j);
+  }const value=j=>{const a=assess(j);return a.priority-(a.issues.length?100:0)};
+  return fresh.sort((a,b)=>value(b)-value(a))
+ }
+ return {themes,personalise,stories,assess,draft,pages,validate,dedup,shortlist,norm,key,safe}
+})();
+if(typeof module!=='undefined')module.exports=Desk;

@@ -1,0 +1,12 @@
+private/
+*.json
+*.pdf
+.env*
+*.zip
+__pycache__/
+.gradio/
+.venv/
+.DS_Store
+*.log
+
+.build/

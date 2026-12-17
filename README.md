@@ -1,0 +1,32 @@
+# Career Desk
+
+A single-user Gradio application for reviewing jobs, tracking applications and preparing PDF drafts. All matching and drafting run from the private profile and local rules. No hosted language model, API key, Gmail access or submission service is used.
+
+## Open on a Mac
+
+Double-click **Start_Career_Desk.command**. It uses the existing bootcamp Python environment when present, otherwise it builds a virtual environment using python3. Leave the Terminal window open while working. The Mac version uses the loopback address and no password by default. Anyone with access to that local session could access the app.
+
+On a fresh installation, choose the private import JSON file in the opening screen. The prepared Mac working directory already contains that private file. The source archive deliberately excludes it. Store the JSON and all backups privately. The file is unencrypted.
+
+For manual setup, use Python 3.11, install requirements.txt, then run `python app.py --open`. The renderer needs Arial on macOS or Liberation Sans on Linux. No server starts until you run the launcher or Python entry point.
+
+## A normal work session
+
+1. Open **Find jobs** to scan up to eight Greenhouse boards. Board names are the tokens in the employer's Greenhouse URL. Results filter by title and geography. Verify the posting, language requirement and remote work location yourself. A remote listing may have country restrictions.
+2. Select **Save role**, or use **Add posting** with an employer link and the job text. Greenhouse links can fill the fields. Paste the description for other sites. Search **All roles** first for an existing application. The duplicate check considers similar company and job names or the same link.
+3. Review the evidence and gaps. New priorities come from keyword overlap, title and geography. Company tier is ignored. Historic Fit and Win scores remain separate. Use **Portfolio** to search the project index.
+4. Open **Prepare application** after entering at least 180 characters of posting text. Check that the input really is complete. A saved summary can be shorter than the full vacancy. Review the headline, evidence and letter. Change the evidence focus and click **Rebuild drafts** to replace the current edits. Save your changes before leaving. Use the CV and cover letter tabs for individual PDF downloads. The renderer refuses overflow. Check the files before applying.
+5. You decide whether to apply. Record the date, stage and next review in **Tracking**. **Follow-ups** shows applications after seven days unless you set a different review date. The app never sends reminders or contacts employers.
+6. Download the private JSON from **Your data** regularly. Import on an empty installation only. A second tab with older changes is prevented from overwriting the first one.
+
+## Render deployment
+
+The Docker blueprint requests one paid Starter web service in Frankfurt with a 1 GB persistent disk. Review costs before provisioning. Changing from local to hosted use does not sync the two copies. Import the latest local backup once and use one instance as the working board.
+
+- Add the source files to a private Git repository, keeping render.yaml and Dockerfile in its root. Keep private data, backups, documents and credentials outside the repository. The Docker context also restricts files to the runtime code.
+- Create a Blueprint in Render from that repository. Set DESK_USER and a unique DESK_PASSWORD of at least 16 characters inside Render. The app refuses cloud startup without both settings and the DESK_DATA path. It reads PORT from Render.
+- Sign in over HTTPS, then import the private backup. Verify counts, download a sample PDF and check persistence after a restart. Hosting uses a public web address with a login screen. The single process writes its JSON file under /var/data. Keep your separate backups.
+
+## Verification
+
+Run `python test_app.py` for the in-process Gradio tests. With the original private snapshot in private/desk.json, run `node test.js` first to add PDF cases. Use Node 22 or newer and jsdom for `node test_ui.js`. The snapshot tests assume the initial application counts and sample draft. They run against copies in memory or temporary directories. The UI tests use mocked responses. Job-board availability, deployment and real browser startup require a network-enabled runtime.
