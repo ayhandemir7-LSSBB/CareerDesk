@@ -31,7 +31,16 @@ class TestCareerDesk(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 app.access()
             os.environ["DESK_DATA"] = str(app.DATA)
-            self.assertEqual(app.access()[0], "test")
+            self.assertTrue(app.access()("test","a-placeholder-credential"))
+
+    def test_limit(self):
+        time = [0]
+        login = app.limited_auth("tester","fake-only-for-tests",lambda:time[0])
+        for _ in range(6):
+            self.assertFalse(login("tester","invalid"))
+        self.assertFalse(login("tester","fake-only-for-tests"))
+        time[0] = 62
+        self.assertTrue(login("tester","fake-only-for-tests"))
 
     def test_login(self):
         with patch.object(app, "CLOUD", False), patch.dict(os.environ, {}, clear=True):

@@ -53,7 +53,8 @@ function rows(){
 function intro(){
  root.innerHTML='<section class="setup"><div class="brand"><b>CD</b> Career Desk</div><h1>Open your private board</h1><p>Choose your Career Desk private import or a backup. This adds your career profile and applications to this instance.</p><input type="file" id="import" accept=".json,application/json"><br>'+btn('import','Open workspace','primary')+'</section><div id="notice" hidden></div>';
 }
-const projects=()=>state.profile.builds||[];
+const careerDeskCard={"id": "P02", "name": "Career Desk", "group": "Other builds", "role": "Independent build", "year": "2026", "process": "I built a private workspace for finding jobs, comparing requirements with my project history and preparing applications.", "result": "It checks for duplicate roles, generates CV and cover letter PDFs and tracks follow-ups. I review each application before sending it.", "tags": ["Python", "Gradio", "Job matching", "PDF generation", "Workflow design"], "repo": "CareerDesk"};
+const projects=()=>(state.profile.builds||[]).map(x=>x.id==='P02'?careerDeskCard:x);
 const work=()=>state.profile.cases||[];
 const account=()=>state.profile.github||state.profile.head[3]?.match(/github\.com\/([\w-]+)/i)?.[1];
 const gh=(repo='')=>account()?'https://github.com/'+encodeURIComponent(account())+(repo?'/'+encodeURIComponent(repo):''):'';
@@ -149,13 +150,38 @@ function drawList(){
    return btn('select',avatar(j)+'<span class="description"><strong>'+e(j.company)+'</strong><span>'+e(j.title)+'</span></span><span class="status"><span class="badge '+(due(j)?'warn':'')+'">'+e(dueLabel||stages[j.stage])+'</span><small>'+e(date?when(date):dueLabel?stages[j.stage]:'')+'</small></span>'+icon('next'),'row',j.id);
  }).join('')||'<div class="empty"><h3>'+(term||filter?'No matches':view==='follow'?'You’re up to date':view==='drafts'?'No saved drafts yet':view==='shortlisted'?'No shortlisted roles yet':'No roles here yet')+'</h3><p>'+(term||filter?'Try a different search or stage.':view==='follow'?'Scheduled reviews will appear here.':view==='drafts'?'Open a saved role and choose Prepare application.':view==='shortlisted'?'Open a saved role and choose Shortlist.':'Scan your employer boards or add a posting.')+'</p>'+btn('go',here('saved')&&view!=='saved'?'View saved roles':'Find jobs','outline',here('saved')&&view!=='saved'?'saved':'find')+'</div>';
 }
+const diagrams={
+ P02:['#0f5147','#aee8ce','Posting','Match','PDF draft','Review'],
+ P01:['#453578','#dbccff','Audio','Beat grid','Song map','Practice'],
+ IH04:['#164569','#afdeff','Email','Triage','Draft','Approval'],
+ IH03:['#4c3881','#d7c8ff','Request','Search','Rerank','Review'],
+ IH02:['#743322','#ffcf9c','Brief','Sources','Draft','Preview'],
+ IH01:['#154750','#c7edbf','PDF','Text','Speech','Audio'],
+ IH05:['#403f69','#c9deff','Client','Interview','Needs','Advice'],
+ SIDE01:['#603451','#ffc9db','GitHub','Summary','Map','n8n file'],
+ SIDE02:['#244637','#c5f1ae','Lead','Search','Rerank','Draft']
+};
+function diagram(c){
+ const [ink,light,...steps]=diagrams[c.id]||['#254e57','#c1eceb','Scope','Process','Impact','Skills'];
+ const nodes=steps.map((label,i)=>{
+   const x=18+158*(i%2),y=18+78*Math.floor(i/2);
+   return '<g transform="translate('+x+' '+y+')"><rect width="124" height="48" rx="10" fill="'+(i===3?light:'#fff')+'"/><text x="12" y="29" font-size="12" fill="'+ink+'" opacity=".65">0'+(i+1)+'</text><text x="35" y="29" font-size="14" font-weight="650" fill="'+ink+'">'+e(label)+'</text></g>';
+ }).join('');
+ const caption=diagrams[c.id]?'Workflow overview':'Interview outline';
+ return '<div class="diagram" style="--diagram:'+ink+';--wash:'+light+'"><div>'+caption+'</div><svg viewBox="0 0 318 162" role="img" aria-label="'+e(steps.join(' then '))+'"><g fill="none" stroke="'+light+'" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M142 42h32m-7-6 7 6-7 6M238 66v7q0 8-8 8H88q-8 0-8 8v5m-6-6 6 6 6-6M142 120h32m-7-6 7 6-7 6"/></g>'+nodes+'</svg></div>';
+}
+function visualBack(c){
+ const tags=(c.tags||[]).slice(0,5);
+ return '<div class="caseBack" hidden>'+diagram(c)+'<h4>'+(diagrams[c.id]?'What I built':'Project evidence')+'</h4><p>'+e(c.process)+'</p>'+(c.result?'<p>'+e(c.result)+'</p>':'')+'<div class="tags">'+tags.map(t=>'<span>'+e(t)+'</span>').join('')+'</div></div>';
+}
 function caseItem(c){
  const tags=c.matched||c.tags;
- return '<article class="case"><div class="eyebrow">'+e(c.role||c.id)+' &nbsp;·&nbsp; '+e(c.year)+'</div><h3>'+e(c.name)+'</h3><p>'+e(c.process)+'</p>'+
+ return '<article class="case"><div class="eyebrow">'+e(c.role||c.id)+' &nbsp;·&nbsp; '+e(c.year)+'</div><h3>'+e(c.name)+'</h3><div class="caseFront"><p>'+e(c.process)+'</p>'+
  (c.result?'<p class="result">'+e(c.result)+'</p>':'')+
  '<div class="tags">'+tags.slice(0,4).map(t=>'<span>'+e(t)+'</span>').join('')+'</div>'+
  (tags.length>4?'<details><summary>More skills</summary><p>'+e(tags.slice(4).join(' · '))+'</p></details>':'')+
- (c.repo?ext(gh(c.repo),'View repository'):'')+'</article>';
+ (c.repo?ext(gh(c.repo),'View repository'):'')+'</div>'+visualBack(c)+
+ '<button type="button" class="flip" data-act="flip" aria-expanded="false">'+icon('stories')+'<span>View visual</span></button></article>';
 }
 function portfolio(){
  if(!projects().length)collection='career';
@@ -315,6 +341,14 @@ async function action(a,id){
 }
 root.addEventListener('click',async ev=>{
  const b=ev.target.closest('button[data-act]');if(!b||busy)return;
+ if(b.dataset.act==='flip'){
+   const card=b.closest('article'), open=b.getAttribute('aria-expanded')!=='true';
+   card.querySelector('.caseFront').hidden=open;
+   card.querySelector('.caseBack').hidden=!open;
+   b.setAttribute('aria-expanded',String(open));
+   b.querySelector('span').textContent=open?'Back to project':'View visual';
+   return;
+ }
  ev.preventDefault();busy=true;b.disabled=true;
  try{await action(b.dataset.act,b.dataset.id)}
  catch(err){notice(err.message||'Unable to complete that action.',true)}

@@ -32,7 +32,7 @@ Use **Saved roles** for new opportunities, the shortlist and drafts. **Applicati
 The Docker blueprint requests one paid Starter web service in Frankfurt with a 1 GB persistent disk. Review costs before provisioning. Changing from local to hosted use does not sync the two copies. Import the latest local backup once and use one instance as the working board.
 
 - Add the source files to a private Git repository, keeping render.yaml and Dockerfile in its root. Keep private data, backups, documents and credentials outside the repository. The Docker context also restricts files to the runtime code.
-- Create a Blueprint in Render from that repository. Set DESK_USER and a unique DESK_PASSWORD of at least 16 characters inside Render. The app refuses cloud startup without both settings and the DESK_DATA path. It reads PORT from Render.
+- Create a Blueprint in Render from that repository. Set DESK_USER and a unique DESK_PASSWORD inside Render. Use a long random password. The minimum length is eight characters. Six failed attempts in one minute pause sign-in for the remainder of the window. The app refuses cloud startup without both settings and the DESK_DATA path. It reads PORT from Render.
 - Sign in over HTTPS, then import the private backup. Verify counts, download a sample PDF and check persistence after a restart. Hosting uses a public web address with a login screen. The single process writes its JSON file under /var/data. Keep your separate backups.
 
 ## Verification

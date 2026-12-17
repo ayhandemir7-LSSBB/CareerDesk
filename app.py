@@ -10,6 +10,8 @@ import json
 from pathlib import Path
 import sys
 import tempfile
+from time import monotonic
+from collections import deque
 from threading import RLock
 import gradio as gr
 from documents import render
@@ -125,14 +127,37 @@ def configure_local(user, password):
     os.replace(out.name, DATA / "login.json")
 
 
+def limited_auth(user, password, clock=monotonic):
+    # This app has a single owner and one process. Slow repeated failures across all clients.
+    failures = deque()
+    lock = RLock()
+    salt = secrets.token_bytes(16)
+    digest = _digest(password, salt)
+
+    def verify(name, attempt):
+        with lock:
+            now = clock()
+            while failures and now - failures[0] >= 60:
+                failures.popleft()
+            if len(failures) >= 6 or len(attempt) > 1024:
+                return False
+            correct = hmac.compare_digest(_digest(attempt, salt), digest)
+            if correct and hmac.compare_digest(name.encode(), user.encode()):
+                failures.clear()
+                return True
+            failures.append(now)
+            return False
+    return verify
+
+
 def access():
     user, password = os.getenv("DESK_USER"), os.getenv("DESK_PASSWORD")
     if CLOUD or user or password:
-        if not (user and user.strip() and password and len(password) >= (16 if CLOUD else 8)):
-            raise RuntimeError("Set DESK_USER and DESK_PASSWORD. Use 16+ characters when hosted.")
+        if not (user and user.strip() and password and len(password) >= 8):
+            raise RuntimeError("Set DESK_USER and DESK_PASSWORD. Use a unique password with 8 or more characters.")
         if CLOUD and not os.getenv("DESK_DATA"):
             raise RuntimeError("Set DESK_DATA to the persistent disk mount before starting.")
-        return (user, password)
+        return limited_auth(user, password)
     login = DATA / "login.json"
     if not login.is_file():
         raise RuntimeError("Set up your login first with python app.py --set-login.")
