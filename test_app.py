@@ -33,6 +33,17 @@ class TestCareerDesk(unittest.TestCase):
             os.environ["DESK_DATA"] = str(app.DATA)
             self.assertEqual(app.access()[0], "test")
 
+    def test_login(self):
+        with patch.object(app, "CLOUD", False), patch.dict(os.environ, {}, clear=True):
+            with self.assertRaises(RuntimeError):
+                app.access()
+            app.configure_local("tester", "only-for-local-tests")
+            check = app.access()
+            self.assertFalse(check("tester", "wrong"))
+            self.assertFalse(check("other", "only-for-local-tests"))
+            self.assertTrue(check("tester", "only-for-local-tests"))
+            self.assertNotIn("only-for-local-tests", (app.DATA / "login.json").read_text())
+
     def test_gh(self):
         item = {"title": "Head of Operations", "absolute_url": "https://example.com/1",
                 "content": "&lt;p&gt;Lead AI delivery&lt;/p&gt;", "location": {"name": "Berlin"}}
@@ -49,7 +60,8 @@ class TestCareerDesk(unittest.TestCase):
 
     def test_session_and_import(self):
         ui = app.make_app()
-        ui.auth = [("test-user", "only-for-local-tests")]
+        app.configure_local("test-user", "only-for-local-tests")
+        ui.auth = app.access()
         ui.auth_message = None
         ui.blocked_paths = [str(app.DATA)]
         api = gr.routes.App.create_app(ui)
@@ -67,9 +79,9 @@ class TestCareerDesk(unittest.TestCase):
         config = client.get("/config")
         self.assertEqual(config.status_code, 200)
         self.assertIn("career-desk", config.text)
-        if not Path("private/desk.json").exists():
+        if not Path("private/workspace/desk.json").exists():
             return
-        data = json.loads(Path("private/desk.json").read_text())
+        data = json.loads(Path("private/workspace/desk.json").read_text())
         self.assertNotIn(data["profile"]["head"][2], config.text)
         self.assertEqual(send(action="save", expected=-1, state=data).json()["revision"], 0)
         self.assertIn("error", send(action="save", expected=-1, state=data).json())
@@ -84,7 +96,7 @@ class TestCareerDesk(unittest.TestCase):
 
     @unittest.skipUnless(Path(".build/tests.json").exists(), "Run node test.js with the private import first.")
     def test_pdfs(self):
-        rules = json.loads(Path("private/desk.json").read_text())["profile"]["rules"]
+        rules = json.loads(Path("private/workspace/desk.json").read_text())["profile"]["rules"]
         for pair in json.loads(Path(".build/tests.json").read_text()):
             for name, rows in pair.items():
                 pages = 2 if name=="cv" else 1

@@ -7,8 +7,8 @@ w.confirm=()=>true;
 w.URL.createObjectURL=()=>'blob:dummy'; w.URL.revokeObjectURL=()=>{};
 let downloaded='';
 w.HTMLAnchorElement.prototype.click=function(){downloaded=this.download};
-let stored=JSON.parse(fs.readFileSync('private/desk.json'));
-if(fs.existsSync('private/portfolio.json')) Object.assign(stored.profile,JSON.parse(fs.readFileSync('private/portfolio.json')));
+let stored=JSON.parse(fs.readFileSync('private/workspace/desk.json'));
+if(fs.existsSync('private/workspace/portfolio.json')) Object.assign(stored.profile,JSON.parse(fs.readFileSync('private/workspace/portfolio.json')));
 const job={company:'Test Studio',title:'Head of Process Excellence',location:'Berlin',url:'https://example.com/1',source:'Greenhouse',description:'Lead customer operations and process improvement across Germany. Own the operating model, AI adoption and change management. Work with senior leaders to test new service standards across multiple markets.'};
 w.server={command: async data=>{
  switch(data.action){

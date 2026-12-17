@@ -4,9 +4,9 @@ A single-user Gradio application for reviewing jobs, tracking applications and p
 
 ## Open on a Mac
 
-Open **Start_Career_Desk.command** from Finder using Terminal. A code editor will display the file instead of launching the app. It uses the existing bootcamp Python environment when present, otherwise it builds a virtual environment using python3. Leave the Terminal window open while working. The Mac version uses the loopback address and no password by default. Anyone with access to that local session could access the app.
+Open **Start_Career_Desk.command** from Finder using Terminal. A code editor will display the file instead of launching the app. It uses the existing bootcamp Python environment when present, otherwise it builds a virtual environment using python3. Leave the Terminal window open while working. The Mac app only listens on the loopback address and requires a login. On first launch choose a username and password. Run `python app.py --set-login` from the project directory and restart to change them. The password verifier is stored separately from your backups in private/workspace/login.json. Application data and exported backups are not encrypted.
 
-On a fresh installation, choose the private import JSON file in the opening screen. The prepared Mac working directory already contains that private file. The source archive deliberately excludes it. Store the JSON and all backups privately. The file is unencrypted.
+On a fresh installation, choose the private import JSON file in the opening screen. Existing Mac installations keep their board in private/workspace/desk.json. Before upgrading an older instance, stop it and move its desk.json and optional portfolio.json into private/workspace/. The source archive deliberately excludes it. Store the JSON and all backups privately. The file is unencrypted.
 
 For manual setup, use Python 3.11, install requirements.txt, then run `python app.py --open`. The renderer needs Arial on macOS or Liberation Sans on Linux. No server starts until you run the launcher or Python entry point.
 
@@ -37,4 +37,4 @@ The Docker blueprint requests one paid Starter web service in Frankfurt with a 1
 
 ## Verification
 
-Run `python test_app.py` for the in-process Gradio tests. With the original private snapshot in private/desk.json, run `node test.js` first to add PDF cases. Use Node 22 or newer and jsdom for `node test_ui.js`. The snapshot tests assume the initial application counts and sample draft. They run against copies in memory or temporary directories. The UI tests use mocked responses. Job-board availability, deployment and real browser startup require a network-enabled runtime.
+Run `python test_app.py` for the in-process Gradio tests. With the original private snapshot in private/workspace/desk.json, run `node test.js` first to add PDF cases. Use Node 22 or newer and jsdom for `node test_ui.js`. The snapshot tests assume the initial application counts and sample draft. They run against copies in memory or temporary directories. The UI tests use mocked responses. Job-board availability, deployment and real browser startup require a network-enabled runtime.

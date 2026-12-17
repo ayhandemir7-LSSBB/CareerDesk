@@ -2,6 +2,10 @@
 import os
 os.environ["GRADIO_ANALYTICS_ENABLED"] = "False"
 import base64
+import getpass
+import hashlib
+import hmac
+import secrets
 import json
 from pathlib import Path
 import sys
@@ -12,7 +16,7 @@ from documents import render
 from jobs import read_board, resolve
 
 ROOT = Path(__file__).resolve().parent
-DATA = Path(os.environ.get("DESK_DATA", ROOT / "private")).resolve()
+DATA = Path(os.environ.get("DESK_DATA", ROOT / "private" / "workspace")).resolve()
 STATE = DATA / "desk.json"
 LOCK = RLock()
 CLOUD = any(os.getenv(k) for k in ("DESK_CLOUD", "RENDER", "RENDER_SERVICE_ID"))
@@ -106,21 +110,59 @@ def make_app():
     return ui
 
 
+def _digest(password, salt):
+    return hashlib.scrypt(password.encode(), salt=salt, n=2**15, r=8, p=2, maxmem=67108864)
+
+
+def configure_local(user, password):
+    if CLOUD or not user.strip() or len(password) < 8:
+        raise ValueError("Choose a local username and at least eight characters.")
+    salt = secrets.token_bytes(16)
+    record = {"user": user, "salt": salt.hex(), "digest": _digest(password, salt).hex()}
+    DATA.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(mode="w", dir=DATA, delete=False) as out:
+        json.dump(record, out)
+    os.replace(out.name, DATA / "login.json")
+
+
 def access():
     user, password = os.getenv("DESK_USER"), os.getenv("DESK_PASSWORD")
     if CLOUD or user or password:
-        if not (user and user.strip() and password and len(password) >= 16):
-            raise RuntimeError("Set DESK_USER and a private DESK_PASSWORD of at least 16 characters.")
+        if not (user and user.strip() and password and len(password) >= (16 if CLOUD else 8)):
+            raise RuntimeError("Set DESK_USER and DESK_PASSWORD. Use 16+ characters when hosted.")
         if CLOUD and not os.getenv("DESK_DATA"):
             raise RuntimeError("Set DESK_DATA to the persistent disk mount before starting.")
         return (user, password)
-    return None
+    login = DATA / "login.json"
+    if not login.is_file():
+        raise RuntimeError("Set up your login first with python app.py --set-login.")
+    record = json.loads(login.read_text())
+    salt, digest = bytes.fromhex(record["salt"]), bytes.fromhex(record["digest"])
+
+    def verify(user, password):
+        valid = hmac.compare_digest(_digest(password, salt), digest)
+        return valid and hmac.compare_digest(user.encode(), record["user"].encode())
+    return verify
+
+
+def setup():
+    user = input("Local username: ").strip()
+    password = getpass.getpass("Local password: ")
+    if password != getpass.getpass("Repeat password: "):
+        raise SystemExit("Passwords did not match. No changes were made.")
+    configure_local(user, password)
+    print("Login saved for this Mac.")
 
 
 if __name__ == "__main__":
+    if "--set-login" in sys.argv:
+        setup()
+        sys.exit(0)
+    if not CLOUD and not os.getenv("DESK_USER") and not (DATA / "login.json").exists():
+        setup()
     auth = access()
     demo = make_app()
     demo.launch(css=(ROOT / "style.css").read_text(), server_name="0.0.0.0" if CLOUD else "127.0.0.1",
                 server_port=int(os.environ.get("PORT", "10000")) if CLOUD else None, share=False,
-                auth=auth, inbrowser=not CLOUD and "--open" in sys.argv, blocked_paths=[str(DATA)],
+                auth=auth, auth_message="Career Desk · Sign in to your private workspace", inbrowser=not CLOUD and "--open" in sys.argv, blocked_paths=[str(DATA), str(ROOT / "private"), str(ROOT / ".build"), str(ROOT / ".git")],
                 show_error=False, footer_links=[], enable_monitoring=False, ssr_mode=False, run_history=False)

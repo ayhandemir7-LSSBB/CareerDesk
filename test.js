@@ -1,6 +1,6 @@
 const fs=require('node:fs'),D=require('./engine.js'),A=require('node:assert/strict');
-const seed=JSON.parse(fs.readFileSync('private/desk.json'));
-if(fs.existsSync('private/portfolio.json')) Object.assign(seed.profile,JSON.parse(fs.readFileSync('private/portfolio.json')));
+const seed=JSON.parse(fs.readFileSync('private/workspace/desk.json'));
+if(fs.existsSync('private/workspace/portfolio.json')) Object.assign(seed.profile,JSON.parse(fs.readFileSync('private/workspace/portfolio.json')));
 D.personalise(seed.profile);
 const job={id:'fixture',title:'Head of Operational Excellence',company:'Example Europe',location:'Berlin',description:'Lead continuous improvement, standardisation and process mapping. Establish an operating model. Own AI adoption for European markets. Partner with manufacturing and customer experience leaders on process excellence.',url:'https://example.com/job/1'};
 A.equal(D.assess(job).verdict,'Prioritise');

@@ -72,7 +72,7 @@ const goBack=(label)=>btn('back',icon('back')+label,'quiet');
 function frame(){
  root.innerHTML='<div class="shell"><aside><div class="brand"><b>'+icon('mark')+'</b>Career Desk</div>'+
  '<nav aria-label="Workspace">'+nav('today')+nav('find')+nav('saved',true)+nav('active',true)+nav('follow',true)+'<hr>'+nav('stories')+'</nav>'+
- '<nav class="extras" aria-label="Settings and help">'+nav('guide')+nav('backup')+'</nav>'+
+ '<nav class="extras" aria-label="Settings and help">'+nav('guide')+nav('backup')+btn('logout',icon('back')+'Sign out')+'</nav>'+
  '<div class="who"><b>'+e(initial(state.profile.head[0]))+'</b><div>'+e(state.profile.head[0])+'<small>Berlin · Private workspace</small></div></div></aside>'+
  '<main id="canvas" tabindex="-1" aria-label="Career Desk workspace"></main></div><div id="notice" role="status" hidden></div>';
 }
@@ -234,6 +234,7 @@ function newJob(){return {id:'',company:'',title:'',location:'',description:'',u
 function allow(){return !dirty||confirm('Leave without saving these changes?')}
 async function action(a,id){
  if(['go','add','select','back','draft','edit','existing','later','shortlist','resume'].includes(a)){if(!allow())return;dirty=false}
+ if(a==='logout'){if(allow()){dirty=false;window.location.replace('/logout')}return}
  if(a==='import'){
    const f=q('#import').files[0];if(!f||f.size>24000000)throw Error('Choose a Career Desk JSON file under 24 MB.');
    const data=JSON.parse(await f.text());if(!data.profile?.themes)throw Error('Choose your Career Desk private import.');
