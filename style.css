@@ -331,8 +331,8 @@ body:has(#career-desk),.gradio-container:has(#career-desk) { background:#f6f7f5!
 #career-desk .anPlot b {font-size:13px;line-height:24px}
 #career-desk .anPlot i {max-height:92px;width:56%;max-width:51px;display:block;border-radius:6px 6px 0 0;background:#58b79e}
 #career-desk .anBar:hover,#career-desk .anBar[aria-pressed=true] {background:#f1f8f4}
-#career-desk .anBar:is(:last-child,:hover,[aria-pressed=true]) i {background:var(--sea)}
-#career-desk .anTrend:has([aria-pressed=true]) .anBar[aria-pressed=false] i {background:#afd7cc}
+#career-desk .anTrend:not(.axLine) .anBar:is(:last-child,:hover,[aria-pressed=true]) i {background:var(--sea)}
+#career-desk .anTrend:not(.axLine):has([aria-pressed=true]) .anBar[aria-pressed=false] i {background:#afd7cc}
 #career-desk .anBar small {font-size:12px}
 #career-desk .anMix {margin-top:8px}
 #career-desk .an-applied {--tone:#107866;--tint:#e2f4ed}
@@ -392,7 +392,7 @@ body:has(#career-desk),.gradio-container:has(#career-desk) { background:#f6f7f5!
 #career-desk .anKpi {gap:5px;font-size:14px;padding:15px 19px}
 #career-desk .anKpi b {color:var(--key);font-weight:680;line-height:1.05;font-size:31px}
 #career-desk .anKpi b span {font-size:13px;letter-spacing:0;font-weight:450;color:var(--muted)}
-#career-desk .anKpi>i,#career-desk .anKpi>i em,#career-desk .axMeter i,#career-desk .axMeter em,#career-desk .axWeek :is(i,em){display:block;width:100%;height:5px;border-radius:5px;background:#edf1f2}
+#career-desk .anKpi>i,#career-desk .anKpi>i em,#career-desk .axMeter i,#career-desk .axMeter em,#career-desk .axWeek i,#career-desk .axWeek i>em{display:block;width:100%;height:5px;border-radius:5px;background:#edf1f2}
 #career-desk .anKpi>i em {background:var(--key)}
 #career-desk .anKpi.axTotal {color:#fff;background:#104941;border-color:#104941;justify-content:space-between}
 #career-desk .anKpi.axTotal:hover {background:#075c51}
@@ -432,8 +432,8 @@ body:has(#career-desk),.gradio-container:has(#career-desk) { background:#f6f7f5!
 #career-desk .analysis .axPlot {width:100%;height:auto;margin:18px auto 10px;overflow:visible}
 #career-desk .axPlot text {font:12px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#587070;letter-spacing:0}
 #career-desk .axPlot circle:hover {stroke:#123d3a;stroke-width:2}
-#career-desk .axPair {gap:7px 16px}
-#career-desk .axPair button+button {color:#925318}
+#career-desk .analysis .axPair {gap:7px 16px}
+#career-desk .analysis .axPair button.quiet+button.quiet {color:#925318}
 #career-desk .axEmpty {padding:70px 0;text-align:center;color:var(--muted);font-size:14px}
 #career-desk .axMeter {width:100%;display:grid;grid-template-columns:minmax(115px,1fr) 1.4fr 32px;gap:10px;align-items:center;border:0;text-align:left;font:inherit;font-size:13px;padding:5px 4px;line-height:1.45;min-height:30px}
 #career-desk .axMeter b {text-align:right}
@@ -449,7 +449,7 @@ body:has(#career-desk),.gradio-container:has(#career-desk) { background:#f6f7f5!
 #career-desk .axWeek>div {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:20px;margin-top:14px;font-size:13px}
 #career-desk .axWeek b {float:right}
 #career-desk .axWeek i {margin-top:6px}
-#career-desk .axWeek em {background:#468f87}
+#career-desk .analysis .axWeek div i>em {background-color:#168472}
 #career-desk .axPreview {background:#eef6f3}
 @media(max-width:1120px){
  #career-desk .anKpi{padding:14px}
@@ -490,7 +490,7 @@ body:has(#career-desk),.gradio-container:has(#career-desk) { background:#f6f7f5!
 #career-desk .axLine {position:relative}
 #career-desk .axRunning {position:absolute;width:100%;height:155px;left:0;top:10px;pointer-events:none}
 #career-desk .axLine .anBar {position:relative}
-#career-desk .axLine .anPlot i {background:transparent;max-height:130px}
+#career-desk .analysis .anTrend.axLine .anBar .anPlot i {background:none;max-height:130px}
 #career-desk .axLine .anBar:hover {background:#0d675512}
 #career-desk .axLine .anPlot i:before {content:"";display:block;width:7px;height:7px;margin:-3px auto 0;border-radius:50%;background:#087864}
 #career-desk .axLine .anPlot b {line-height:24px}
