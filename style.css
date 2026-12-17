@@ -380,3 +380,117 @@ body:has(#career-desk),.gradio-container:has(#career-desk) { background:#f6f7f5!
  #career-desk .analysis .anDates {width:100%}
 }
 #career-desk .anControls [hidden] {display:none!important}
+/* Private analytics. All dimensions flex with the available chart width. */
+#career-desk .analysis {scroll-margin-top:24px}
+#career-desk .analysis :is(#anLog,#axFunnel,#axScores,#axEmployers){scroll-margin-top:20px}
+#career-desk .analysis header {margin-bottom:16px}
+#career-desk .analysis .anFilters {margin-bottom:5px}
+#career-desk :is(.axNav,.axSplit,.axPair,.axSwitch,.axLegend,.axRates,.axRange){display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#career-desk .axNav {gap:19px;margin-bottom:12px}
+#career-desk .axRange {background:#ddf0eb;color:#09564f;border-radius:10px;padding:7px 15px;margin-bottom:12px;font-size:13px;justify-content:space-between}
+#career-desk .axNav button,#career-desk .axSplit button,#career-desk .axPair button {font-size:13px}
+#career-desk .anKpi {gap:5px;font-size:14px;padding:15px 19px}
+#career-desk .anKpi b {color:var(--key);font-weight:680;line-height:1.05;font-size:31px}
+#career-desk .anKpi b span {font-size:13px;letter-spacing:0;font-weight:450;color:var(--muted)}
+#career-desk .anKpi>i,#career-desk .anKpi>i em,#career-desk .axMeter i,#career-desk .axMeter em,#career-desk .axWeek :is(i,em){display:block;width:100%;height:5px;border-radius:5px;background:#edf1f2}
+#career-desk .anKpi>i em {background:var(--key)}
+#career-desk .anKpi.axTotal {color:#fff;background:#104941;border-color:#104941;justify-content:space-between}
+#career-desk .anKpi.axTotal:hover {background:#075c51}
+#career-desk .axTotal>span {display:flex;align-items:center;justify-content:space-between;width:100%}
+#career-desk .axTotal small {color:#c3e9de}
+#career-desk .anCharts {grid-template-columns:minmax(0,1.85fr) minmax(270px,1fr)}
+#career-desk .axEqual {grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+#career-desk .anCharts section {padding:20px 21px}
+#career-desk .axSwitch {border-radius:8px;gap:1px;padding:3px;background:#edf2f0}
+#career-desk .axSwitch button {font-size:12px;line-height:1.3;letter-spacing:0;min-height:28px;border:none;border-radius:6px;padding:5px 12px;color:var(--muted);background:transparent}
+#career-desk .axSwitch button[aria-pressed=true] {background:white;color:var(--sea);box-shadow:0 1px 3px #1a51471c}
+#career-desk .axSwitch button:hover {color:#113830;background:#fafdfb}
+#career-desk .axActivity .anTrend {gap:0;padding:10px 0 0}
+#career-desk .anScroll {scrollbar-width:thin;scrollbar-color:#b7cbc4 transparent}
+#career-desk .anBar {flex:1 1 0;gap:5px;max-width:none;min-height:0;padding:0 0 5px}
+#career-desk .anPlot {height:155px;background:repeating-linear-gradient(0deg,#edf2ef 0,#edf2ef 1px,transparent 1px,transparent 38px)}
+#career-desk .anPlot i {max-height:120px;width:64%;max-width:62px;background:#4aa998;border-radius:4px 4px 0 0}
+#career-desk .anBar small {white-space:nowrap;letter-spacing:-.25px;min-height:17px;font-size:11px;width:max-content;max-width:none}
+#career-desk .anBar:is(:first-child,:last-child) small {align-self:center}
+#career-desk .anTrend:has(.anBar:nth-child(13)) .anBar:first-child small {align-self:flex-start}
+#career-desk .anTrend:has(.anBar:nth-child(13)) .anBar:last-child small {align-self:flex-end}
+#career-desk .axPace {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:12px 0 9px;border-top:1px solid var(--line);padding-top:12px}
+#career-desk .axPace>div+div {border-left:1px solid var(--line);padding-left:17px}
+#career-desk .axPace strong {font-weight:670;font-size:23px;letter-spacing:-.6px}
+#career-desk .axPace span {font-size:13px;color:var(--aText)}
+#career-desk .axPace small,#career-desk .axActivity p {font-size:12px}
+#career-desk .axRing {width:129px;height:129px;border-radius:50%;margin:12px auto;display:grid;place-items:center}
+#career-desk .axRing>div {width:97px;height:97px;background:#fff;border-radius:50%;display:grid;align-content:center;justify-items:center}
+#career-desk .axRing strong {line-height:1.1;font-size:28px;letter-spacing:-.5px}
+#career-desk .axRing small {font-size:12px}
+#career-desk .anSegment {grid-template-columns:10px minmax(0,1fr) 35px 52px;font-weight:500;min-height:27px;padding:3px 6px}
+#career-desk .anSegment i {width:9px;height:9px}
+#career-desk .anSegment small {text-align:right;font-size:12px}
+#career-desk .axSplit {justify-content:space-between;border-top:1px solid var(--line);margin-top:7px;padding:5px 5px 0}
+#career-desk .axLegend span {display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)}
+#career-desk .axLegend span:before {content:"";width:9px;height:9px;border-radius:50%;background:var(--key)}
+#career-desk .analysis .axPlot {width:100%;height:auto;margin:18px auto 10px;overflow:visible}
+#career-desk .axPlot text {font:12px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#587070;letter-spacing:0}
+#career-desk .axPlot circle:hover {stroke:#123d3a;stroke-width:2}
+#career-desk .axPair {gap:7px 16px}
+#career-desk .axPair button+button {color:#925318}
+#career-desk .axEmpty {padding:70px 0;text-align:center;color:var(--muted);font-size:14px}
+#career-desk .axMeter {width:100%;display:grid;grid-template-columns:minmax(115px,1fr) 1.4fr 32px;gap:10px;align-items:center;border:0;text-align:left;font:inherit;font-size:13px;padding:5px 4px;line-height:1.45;min-height:30px}
+#career-desk .axMeter b {text-align:right}
+#career-desk .axMeter i,#career-desk .axMeter em {height:9px}
+#career-desk .axRates {font-size:12px;color:var(--muted);gap:10px 20px;margin:14px 0 9px}
+#career-desk .axRates strong {color:#173e3b;font-size:21px;font-weight:660;letter-spacing:-.5px;margin-right:2px;white-space:nowrap}
+#career-desk .axRoles>h3 {margin:18px 0 8px}
+#career-desk .axRoles .between {margin-bottom:9px}
+#career-desk .axFirm {display:grid;grid-template-columns:minmax(0,1fr) 34px 46px 39px 39px;align-items:center;text-align:right;width:100%;gap:8px;border:none;border-bottom:1px solid var(--line);font-size:13px;font-weight:450;border-radius:0;padding:9px 3px;min-height:38px}
+#career-desk div.axFirm {color:var(--muted);font-size:12px;min-height:30px;margin-top:8px}
+#career-desk .axFirm span:first-child {text-align:left;font-weight:560}
+#career-desk .axWeek {padding:18px 22px}
+#career-desk .axWeek>div {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:20px;margin-top:14px;font-size:13px}
+#career-desk .axWeek b {float:right}
+#career-desk .axWeek i {margin-top:6px}
+#career-desk .axWeek em {background:#468f87}
+#career-desk .axPreview {background:#eef6f3}
+@media(max-width:1120px){
+ #career-desk .anKpi{padding:14px}
+ #career-desk .axPace>div+div{padding-left:10px}
+ #career-desk .axPace strong{font-size:19px}
+ #career-desk .anCharts section{padding:16px}
+}
+@media(max-width:980px){
+ #career-desk .anCharts{grid-template-columns:minmax(0,1fr)}
+ #career-desk .anStats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #career-desk .axWeek>div {gap:12px;grid-template-columns:repeat(4,minmax(0,1fr))}
+ #career-desk .axMeter {grid-template-columns:minmax(105px,1fr) 1.5fr 24px}
+ #career-desk .axPlot text {font-size:14px}
+}
+@media(max-width:600px){
+ #career-desk .analysis .anControls {flex-basis:100%}
+ #career-desk .anFilters select {flex:1;min-width:0!important}
+ #career-desk .anFilters>small{order:2;flex-basis:100%}
+ #career-desk .anFilters>input{order:3}
+ #career-desk .anKpi{padding:12px}
+ #career-desk .anKpi b{font-size:26px}
+ #career-desk .anKpi small{font-size:11px}
+ #career-desk .axNav {gap:4px 13px}
+ #career-desk .axNav button{font-size:12px}
+ #career-desk .axPace strong{font-size:18px}
+ #career-desk .axPace span{font-size:12px}
+ #career-desk .axPace small{font-size:11px}
+ #career-desk .axFirm{gap:4px;grid-template-columns:minmax(0,1fr) 28px 41px 31px 31px;font-size:12px}
+ #career-desk .anBar small{font-size:11px}
+ #career-desk .axSwitch button{padding:6px 10px}
+ #career-desk .axPlot text {font-size:15px}
+}
+#career-desk .axChartChoice {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:8px}
+#career-desk .axChartChoice .axSwitch {padding:0;background:none;gap:12px}
+#career-desk .axChartChoice .axSwitch button {box-shadow:none;padding:3px 0;border-radius:0;border-bottom:2px solid transparent}
+#career-desk .axChartChoice .axSwitch button[aria-pressed=true] {border-color:var(--sea)}
+#career-desk .axChartChoice small {font-size:12px}
+#career-desk .axLine {position:relative}
+#career-desk .axRunning {position:absolute;width:100%;height:155px;left:0;top:10px;pointer-events:none}
+#career-desk .axLine .anBar {position:relative}
+#career-desk .axLine .anPlot i {background:transparent;max-height:130px}
+#career-desk .axLine .anBar:hover {background:#0d675512}
+#career-desk .axLine .anPlot i:before {content:"";display:block;width:7px;height:7px;margin:-3px auto 0;border-radius:50%;background:#087864}
+#career-desk .axLine .anPlot b {line-height:24px}

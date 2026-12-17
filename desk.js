@@ -32,6 +32,13 @@ async function save(next){
 async function saveJob(job){
  const previous=state.jobs.find(x=>x.id===job.id);
  const changes=[];
+ if(['applied','interview','offer','rejected','withdrawn'].includes(job.stage)){
+   const chosen=Number(job.furthest)||0;
+   const start=job.stage==='offer'?6:job.stage==='interview'?2:
+      job.stage==='applied'&&(!previous||['new','shortlisted','dismissed'].includes(previous.stage))?1:0;
+   job={...job,furthest:Math.max(chosen,start)||null};
+   if((previous?.furthest||0)!==(job.furthest||0))changes.push('Furthest stage updated');
+ }
  if(previous?.stage!==job.stage)changes.push((previous?stages[previous.stage]+' → ':'')+stages[job.stage]);
  if((previous?.date||'')!==(job.date||''))changes.push(job.date?'Applied on '+when(job.date):'Application date removed');
  if((previous?.method||'')!==(job.method||''))changes.push('Method updated');
@@ -151,7 +158,7 @@ function tracker(){
  drawList();
 }
 function scoreData(j){
- return ratings[j.id]||j.scores||{match:null,fit:j.fit||null,win:j.win||null,recorded:[],checks:[],evidence:[]};
+ return ratings[j.id]||j.scores||{match:null,fit:j.fit??null,win:j.win??null,recorded:[],checks:[],evidence:[]};
 }
 function scoreStrip(j,compact=false){
  const s=scoreData(j);
@@ -442,7 +449,7 @@ async function searchAction(a,id){
 }
 
 function backups(){
- q('#canvas').innerHTML=top('Keep a personal copy of your workspace.',false)+'<section><h2>'+state.jobs.length+' records</h2><p>Download your career profile, job history, notes and saved drafts in one private JSON file. Use it to initialise an empty installation.</p>'+btn('backup','Download backup','primary')+'</section><section><h3>Privacy</h3><p>Searches request public job listings. Daily searches and delivery settings stay on this installation, separate from your backup. Google can deliver the daily summary without reading your inbox. Drafts are prepared from your profile using local rules. Nothing is submitted to employers.</p><p>Keep your backup private and out of GitHub.</p></section>';
+ q('#canvas').innerHTML=top('Keep a personal copy of your workspace.',false)+'<section><h2>'+state.jobs.length+' records</h2><p>Download your career profile, job history, notes and saved drafts in one private JSON file. Use it to initialise an empty installation.</p>'+btn('backup','Download backup','primary')+'</section>'+analysis.historyPanel()+'<section><h3>Privacy</h3><p>Searches request public job listings. Daily searches and delivery settings stay on this installation, separate from your backup. Google can deliver the daily summary without reading your inbox. Drafts are prepared from your profile using local rules. Nothing is submitted to employers.</p><p>Keep your backup private and out of GitHub.</p></section>';
 }
 function capture(){
  if(tab==='cv'){draft.tag=val('tag');draft.intro=val('intro');draft.bullets=draft.bullets.map((_,i)=>val('b'+i))}
@@ -468,14 +475,58 @@ const analysis = (()=>{
  const outcomes={applied:'Applied',interview:'Interview',offer:'Offer',rejected:'Rejected',withdrawn:'Withdrawn'};
  const methods={'':'Not recorded',online:'Online',email:'Email',post:'Post',person:'In person',phone:'Phone',other:'Other'};
  const groups={'':'All statuses',open:'Open applications',...outcomes,closed:'Closed applications'};
- const periods={all:'All time',month:'This month',previous:'Last month',recent:'Last 90 days',custom:'Custom dates'};
- const initial=()=>({period:'all',from:'',to:'',stage:'',text:'',part:null,limit:12,review:false});
+ const periods={all:'All time',seven:'Last 7 days',thirty:'Last 30 days',month:'This month',previous:'Last month',recent:'Last 90 days',custom:'Custom dates'};
+ const initial=()=>({period:'all',from:'',to:'',stage:'',text:'',part:null,limit:12,review:false,grain:'',running:false,metric:'fit',reach:'',band:'',firm:'',allFirms:false});
  let f=initial(),editing=null,preview=false;
  const dateOK=s=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s&&s<=today();
  const reportable=j=>dateOK(j.date)&&j.company.trim()&&j.title.trim();
  const match=j=>Desk.norm(j.company+' '+j.title+' '+j.location).includes(Desk.norm(f.text));
  const applicable=()=>state.jobs.filter(j=>Object.hasOwn(outcomes,j.stage));
- const details=(j)=>'<label>Application method<select id="method">'+opts(methods,j.method||'')+'</select></label>';
+ // Pull only known analysis fields from a matching private board snapshot.
+ // The original file is parsed in the browser. Notes and posting text never go to the server.
+ const rounds={1:'Applied',2:'First conversation',3:'Hiring manager',4:'Assignment / case',5:'Panel / final',6:'Offer'};
+ const pillars={P1:'Strategic leadership',P2:'Portfolio & delivery',P3:'Process excellence',P4:'AI & transformation',P5:'People & culture'};
+ const discipline={strong:'Strong',adjacent:'Adjacent',mismatch:'Mismatch'};
+ const milestone=j=>Math.max(j.stage==='offer'?6:j.stage==='interview'?2:0,
+   Object.hasOwn(rounds,j.furthest)?Number(j.furthest):0);
+ const progressField=j=>'<label>Furthest stage reached<select id="furthest"><option value="">Unknown</option>'+
+   opts(rounds,String(milestone(j)||''))+'</select></label>';
+ let planned=null;
+ const historyPanel=()=>'<section><h3>Import application history</h3><p>Choose your old Job Match Board backup. Only matching dated applications can gain a missing stage, role category or discipline rating. Existing fields stay as they are.</p>'+
+    '<input aria-label="Job Match Board backup" type="file" id="oldBoard" accept=".json,application/json"><div class="actions">'+btn('previewHistory','Check history')+'</div><div id="historyCheck" role="status"></div></section>';
+ async function historyAction(a){
+  const box=q('#historyCheck');
+  if(a==='previewHistory'){
+   planned=null;box.textContent='';
+   const file=q('#oldBoard').files[0];
+   if(!file||file.size>24000000)throw Error('Choose a Job Match Board JSON backup under 24 MB.');
+   const old=JSON.parse(await file.text());
+   if(!Array.isArray(old.jobs))throw Error('Choose a Job Match Board backup.');
+   const byId=new Map(old.jobs.map(j=>[j.id,j]));
+   if(byId.size!==old.jobs.length)throw Error('The old board contains duplicate IDs.');
+   let count=0,stages=0,roles=0,fits=0;
+   const jobs=state.jobs.map(j=>{
+    const src=byId.get(j.id);
+    if(!src||!Object.hasOwn(outcomes,j.stage)||!reportable(j)||j.date!==src.appliedOn||
+     j.company.trim()!==String(src.company).trim()||j.title.trim()!==String(src.title).trim())return j;
+    const patch={},code=String(src.ai?.pillar||'').split(' ')[0];
+    if(!j.furthest&&Number.isInteger(src.furthest)&&Object.hasOwn(rounds,src.furthest)&&src.furthest>=milestone(j)){patch.furthest=src.furthest;stages++}
+    if(!j.pillar&&Object.hasOwn(pillars,code)){patch.pillar=code;roles++}
+    if(!j.discipline&&typeof src.ai?.disciplineFit==='string'&&Object.hasOwn(discipline,src.ai.disciplineFit)){patch.discipline=src.ai.disciplineFit;fits++}
+    if(!Object.keys(patch).length)return j;
+    count++;return {...j,...patch};
+   });
+   if(!count){box.textContent='No missing fields on matching applications.';return}
+   planned={jobs,count,revision:state.revision};
+   box.innerHTML='<p>'+count+' matching applications · '+stages+' stages · '+roles+' role categories · '+fits+' discipline ratings. Dates, statuses and scores stay unchanged.</p>'+btn('applyHistory','Add verified history','primary');
+   return;
+  }
+  if(!planned||planned.revision!==state.revision)throw Error('Check the backup again before adding history.');
+  const {jobs,count}=planned;
+  await save({...state,jobs});planned=null;
+  view='analysis';f=initial();render();notice('Added missing history to '+count+' applications.');
+ }
+ const details=(j)=>'<label>Application method<select id="method">'+opts(methods,j.method||'')+'</select></label>'+progressField(j);
  const day=n=>new Date(n).toISOString().slice(0,10);
  const time=s=>Date.parse(s+'T00:00:00Z'),unit=86400000;
  const short=s=>new Date(time(s)).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
@@ -483,6 +534,7 @@ const analysis = (()=>{
  const inside=(j,r)=>j.date>=r.start&&j.date<=r.end;
  function bounds(rows){
   const t=today(),first=t.slice(0,8)+'01';
+  if(f.period==='seven'||f.period==='thirty')return {start:days(f.period==='seven'?-6:-29),end:t};
   if(f.period==='month')return {start:first,end:t};
   if(f.period==='previous')return {start:monthStart(t,-1),end:day(time(first)-unit)};
   if(f.period==='recent')return {start:days(-89),end:t};
@@ -492,54 +544,199 @@ const analysis = (()=>{
  function model(){
   const all=applicable(),valid=all.filter(reportable),missing=all.filter(j=>!reportable(j));
   const period=bounds(valid);
-  const invalid=!dateOK(period.start)||!dateOK(period.end)||period.start>period.end;
+  const invalid=!dateOK(period.start)||!dateOK(period.end)||period.start>period.end||time(period.end)-time(period.start)>366*35*unit;
   const dated=invalid?[]:valid.filter(j=>inside(j,period));
-  const base=(f.review?missing:dated).filter(match);
+  const base=(f.review?missing:dated).filter(match).filter(j=>f.review||(inBand(j)&&(!f.firm||j.company.trim().toLowerCase()===f.firm.trim().toLowerCase())&&(!f.reach||milestone(j)>=Number(f.reach))));
   const filtered=base.filter(j=>!f.stage||(f.stage==='open'?submitted(j):f.stage==='closed'?closed.includes(j.stage):j.stage===f.stage));
   const range=f.part||period;
   const rows=filtered.filter(j=>f.review||inside(j,range)).sort((a,b)=>b.date.localeCompare(a.date)||a.company.localeCompare(b.company));
   return {period,range,invalid,missing,base,filtered,rows};
  }
  const labelRange=r=>when(r.start)+' – '+when(r.end);
- function buckets(period,rows){
-  const {start,end}=period,span=1+(time(end)-time(start))/unit;
-  const kind=span<=10?'Day':span<=92?'Week':span<=365?'Month':span<=1095?'Quarter':'Year';
-  let cursor=start,result=[];
-  while(cursor<=end){
-   const t=new Date(time(cursor)),year=t.getUTCFullYear(),m=t.getUTCMonth();
-   let stop,caption;
-   if(kind==='Day'||kind==='Week'){
-    const left=kind==='Day'?0:(7-t.getUTCDay())%7;
-    stop=day(time(cursor)+unit*left);caption=short(cursor);
-   }else{
-    const months=kind==='Month'?1:kind==='Quarter'?3:12;
-    stop=day(Date.UTC(year,m+months-m%months,0));
-    caption=kind==='Month'?t.toLocaleString('en-GB',{month:'short',timeZone:'UTC'}):kind==='Quarter'?'Q'+(1+Math.floor(m/3))+' '+String(year).slice(-2):String(year);
-   }
-   const part={start:cursor,end:stop>end?end:stop};
-   result.push({...part,caption,count:rows.filter(j=>inside(j,part)).length});
-   cursor=day(time(part.end)+unit);
+ const metrics={match:'Match',fit:'Fit',win:'Win'};
+ const colors={match:'#3264aa',fit:'#087864',win:'#8054ad'};
+ const sum=values=>values.reduce((a,b)=>a+b,0);
+ const mean=values=>values.length?sum(values)/values.length:null;
+ const display=v=>v==null?'–':v.toFixed(1);
+ const ratio=(n,d)=>d?(n*100/d).toFixed(1)+'%':'–';
+ const scored=(j,k)=>{
+  const raw=scoreData(j)[k];
+  if(typeof raw!=='number'&&(typeof raw!=='string'||!raw.trim()))return null;
+  const n=Number(raw);
+  return Number.isFinite(n)&&n>=0&&n<=100?n:null;
+ };
+ const values=(rows,k)=>rows.map(j=>scored(j,k)).filter(v=>v!==null);
+ const employers=rows=>{
+  const list=new Map();
+  for(const j of rows){
+   const key=j.company.trim().toLowerCase();
+   if(!list.has(key))list.set(key,[]);
+   list.get(key).push(j);
   }
-  return {kind,result};
+  return [...list.values()].sort((a,b)=>b.length-a.length||a[0].company.localeCompare(b[0].company));
+ };
+ const presets={day:'Day',week:'Week',month:'Month'};
+ const optionsBar=(a,choices,v)=>'<div class="axSwitch">'+Object.entries(choices).map(([k,t])=>
+  '<button type="button" data-act="'+a+'" data-id="'+k+'" aria-pressed="'+(v===k)+'">'+t+'</button>').join('')+'</div>';
+ function buckets(period,rows,kind){
+  const {start,end}=period;
+  let cursor=start,result=[];
+  const sorted=rows.slice().sort((a,b)=>a.date.localeCompare(b.date));
+  let i=0;
+  while(cursor<=end){
+   const t=new Date(time(cursor));
+   const last=kind==='month'?day(time(monthStart(cursor,1))-unit):
+     kind==='week'?day(time(cursor)+unit*((7-t.getUTCDay())%7)):cursor;
+   const stop=last>end?end:last;
+   const first=i;
+   while(i<sorted.length&&sorted[i].date<=stop)i++;
+   const caption=kind==='month'?t.toLocaleString('en-GB',{month:'short',timeZone:'UTC',...(start.slice(0,4)!==end.slice(0,4)?{year:'2-digit'}:{})}):short(cursor);
+   result.push({start:cursor,end:stop,caption,count:i-first,rows:sorted.slice(first,i),total:i});
+   cursor=day(time(stop)+unit);
+  }
+  return result;
+ }
+ const mark=(b,value)=>'<button type="button" class="anBar" data-act="anBar" data-id="'+b.start+'|'+b.end+'" title="'+e(value)+'" aria-label="'+e(value)+'" aria-pressed="'+(f.part?.start===b.start&&f.part?.end===b.end)+'">';
+ function activity(m){
+  const span=1+Math.round((time(m.period.end)-time(m.period.start))/unit);
+  const allowed=span>3650?{month:'Month'}:span>730?{week:'Week',month:'Month'}:presets;
+  const kind=allowed[f.grain]?f.grain:(span<=31?'day':span<=210?'week':'month');
+  const weeks=1+Math.floor((span-1+(new Date(time(m.period.start)).getUTCDay()+6)%7)/7);
+  const month=s=>Number(s.slice(0,4))*12+Number(s.slice(5,7));
+  const months=1+month(m.period.end)-month(m.period.start);
+  const bins=buckets(m.period,m.filtered,kind),n=m.filtered.length;
+  const peak=Math.max(1,...bins.map(b=>b.count));
+  const axis=bins.length>9?Math.ceil(bins.length/8):1;
+  const cadence=[['day',span],['week',weeks],['month',months]].map(([k,d])=>
+   '<div><strong>'+display(n/d)+'</strong><span> / '+k+'</span><small>'+d+' calendar '+k+(d===1?'':'s')+'</small></div>').join('');
+  const bars=bins.map((b,i)=>{
+   const name=labelRange(b)+' · '+b.count+' applications · '+b.total+' cumulative';
+   return mark(b,name)+'<span class="anPlot"><b>'+(b.count||'')+'</b><i style="height:'+(118*b.count/peak)+'px"></i></span><small>'+
+   (i%axis?'':b.caption)+'</small></button>';
+  }).join('');
+  const width=Math.max(280,bins.length*(bins.length>9?23:46));
+  const points=bins.map((b,i)=>[(i+.5)*width/bins.length,150-120*b.total/Math.max(1,n)]);
+  const path=points.map(p=>p.join(',')).join(' ');
+  const running='<svg class="axRunning" viewBox="0 0 '+width+' 155" preserveAspectRatio="none" aria-hidden="true">'+
+   '<polygon points="0,150 '+path+' '+width+','+points.at(-1)[1]+' '+width+',150" fill="#def4eb"/>'+
+   '<polyline points="0,150 '+path+' '+width+','+points.at(-1)[1]+'" fill="none" stroke="#087864" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>';
+  const totalBars=f.running?bins.map((b,i)=>mark(b,labelRange(b)+' · '+b.count+' applications · '+b.total+' cumulative')+
+    '<span class="anPlot"><b>'+(i%axis&&i!==bins.length-1?'':b.total)+'</b><i style="height:'+(5+120*b.total/Math.max(1,n))+'px"></i></span><small>'+(i%axis?'':b.caption)+'</small></button>').join(''):'';
+  return '<section class="axActivity"><div class="between"><h3>Applications over time</h3>'+optionsBar('anGrain',allowed,kind)+'</div>'+
+   '<div class="axChartChoice">'+optionsBar('anMode',{count:'Count',total:'Cumulative'},f.running?'total':'count')+'<small>'+n+' submitted · '+labelRange(m.period)+'</small></div>'+
+   '<div class="anScroll"><div class="anTrend'+(f.running?' axLine':'')+'" style="min-width:'+width+'px">'+(f.running?running+totalBars:bars)+'</div></div>'+
+   '<div class="axPace">'+cadence+'</div><p>Includes quiet and partial periods. Weeks start on Monday. Select a period to see its log.</p></section>';
+ }
+ function outcomesPlot(m){
+  const rows=m.base.filter(j=>!f.part||inside(j,f.part)),n=rows.length;
+  let offset=0;
+  const stops=[];
+  const mix=Object.entries(outcomes).map(([k,label],i)=>{
+   const count=rows.filter(j=>j.stage===k).length,pct=n?count*100/n:0;
+   const color=['#157e6d','#4376b6','#789d47','#c6745f','#9a8db6'][i];
+   if(count)stops.push(color+' '+offset+'% '+(offset+pct)+'%');
+   offset+=pct;
+   return '<button type="button" class="anSegment an-'+k+'" data-act="anStatus" data-id="'+k+'" aria-pressed="'+(k===f.stage)+'"><i style="background:'+color+'"></i><span>'+label+'</span><b>'+count+'</b><small>'+ratio(count,n)+'</small></button>';
+  }).join('');
+  const open=rows.filter(submitted).length;
+  return '<section class="axOutcome"><div class="between"><h3>Current status</h3><small>All statuses</small></div><div class="axRing" style="background:'+
+   (n?'conic-gradient('+stops.join(',')+')':'#e9efed')+'"><div><strong>'+n+'</strong><small>submitted</small></div></div>'+
+   '<div class="anMix">'+mix+'</div><div class="axSplit">'+btn('anStatus',open+' open','quiet','open')+btn('anStatus',(n-open)+' closed','quiet','closed')+'</div></section>';
+ }
+ function kpis(rows){
+  const n=rows.length;
+  return '<div class="anStats"><button type="button" class="anKpi axTotal" data-act="anJump" data-id="anLog"><span>Submitted '+icon('next')+'</span><b>'+n+'</b><small>'+employers(rows).length+' employers · '+new Set(rows.map(j=>j.date)).size+' active days</small></button>'+
+   Object.entries(metrics).map(([k,name])=>{
+    const v=values(rows,k),avg=mean(v);
+    return '<div class="anKpi axScore" style="--key:'+colors[k]+'"><span>Average '+name+'</span><b>'+display(avg)+'<span> / 100</span></b><i><em style="width:'+(avg||0)+'%"></em></i><small>'+v.length+' of '+n+' scored</small></div>';
+   }).join('')+'</div>';
+ }
+ function lines(rows,range){
+  const span=(time(range.end)-time(range.start))/unit+1;
+  const kind=span<=10?'day':span<=70?'week':'month';
+  const bins=buckets(range,rows,kind);
+  const x=i=>bins.length===1?238:39+i*397/(bins.length-1);
+  const y=v=>172-v*1.48;
+  const legend=Object.entries(metrics).map(([k,t])=>'<span style="--key:'+colors[k]+'">'+t+'</span>').join('');
+  let data=[0,25,50,75,100].map(v=>'<text x="27" y="'+(y(v)+4)+'" text-anchor="end">'+v+'</text><path d="M37 '+y(v)+' H439" stroke="#e1ebe8"/>').join('');
+  data+=bins.map((b,i)=>i%Math.ceil(bins.length/7)?'':'<text x="'+x(i)+'" y="194" text-anchor="middle">'+b.caption+'</text>').join('');
+  for(const [k,t] of Object.entries(metrics)){
+   let path='',dots='',previous=false;
+   for(const [i,b] of bins.entries()){
+    const v=values(b.rows,k),avg=mean(v);
+    if(avg===null){previous=false;continue}
+    const xx=x(i),yy=y(avg);
+    path+=(previous?'L':'M')+xx+' '+yy;
+    dots+='<circle cx="'+xx+'" cy="'+yy+'" r="4.3" stroke="white" stroke-width="1.4" fill="'+colors[k]+'"><title>'+labelRange(b)+' · '+t+' '+display(avg)+' ('+v.length+' scored)</title></circle>';
+    previous=true;
+   }
+   if(path)data+='<path d="'+path+'" stroke="'+colors[k]+'" fill="none" stroke-width="2.6" stroke-linejoin="round"/>'+dots;
+  }
+  return '<section id="axScores"><div class="between"><h3>Average scores by '+kind+'</h3><div class="axLegend">'+legend+'</div></div>'+
+   '<svg class="axPlot" viewBox="0 0 468 208" role="img" aria-label="Match, Fit and Win averages by application '+kind+'">'+data+'</svg><p>Gaps mean no score was available. Win measures competitive standing out of 100. Offer rate appears in the funnel.</p></section>';
+ }
+ function scatter(rows){
+  const pairs=rows.filter(j=>scored(j,'fit')!==null&&scored(j,'win')!==null);
+  const xx=v=>42+3.98*v,yy=v=>175-1.54*v;
+  let grid=[0,25,50,75,100].map(v=>'<path d="M42 '+yy(v)+' H440 M'+xx(v)+' 21 V175" stroke="#e1ebe8"/><text x="32" y="'+(yy(v)+4)+'" text-anchor="end">'+v+'</text><text x="'+xx(v)+'" y="192" text-anchor="middle">'+v+'</text>').join('');
+  grid+='<path d="M'+xx(65)+' 21V175 M42 '+yy(55)+'H440" fill="none" stroke="#88a8a0" stroke-dasharray="4 4"/><text x="8" y="10">Win</text><text x="240" y="207" text-anchor="middle">Fit</text>';
+  const plotted=pairs.map(j=>{
+   const fit=scored(j,'fit'),win=scored(j,'win');
+   return '<circle cx="'+xx(fit)+'" cy="'+yy(win)+'" r="4.7" fill="'+(fit>=65&&win>=55?'#087864':fit>=65?'#c37837':'#3767a5')+'" fill-opacity=".85" stroke="white" stroke-width="1"><title>'+e(j.company+' · '+j.title)+' · Fit '+fit+' · Win '+win+'</title></circle>';
+  }).join('');
+  return '<section><div class="between"><h3>Fit vs Win</h3><small>'+pairs.length+' scored pairs</small></div>'+
+   (pairs.length?'<svg class="axPlot" viewBox="0 0 468 212" role="img" aria-label="Fit on the horizontal axis and Win on the vertical axis">'+grid+plotted+'</svg>':'<div class="axEmpty">No applications have both scores here.</div>')+
+   '<div class="axPair">'+btn('anBand',pairs.filter(j=>scored(j,'fit')>=65&&scored(j,'win')>=55).length+' strong on both','quiet','both')+
+   btn('anBand',pairs.filter(j=>scored(j,'fit')>=65&&scored(j,'win')<55).length+' strong Fit, lower Win','quiet','stretch')+'</div><p>Guide lines show Fit 65 and Win 55. Select a group to review those roles.</p></section>';
+ }
+ const bands={'':'All scores',strong:'Fit 65+',both:'Fit 65+ and Win 55+',stretch:'Fit 65+ and Win below 55',low:'Fit below 65',missing:'Missing Win'};
+ function inBand(j){
+  const fit=scored(j,'fit'),win=scored(j,'win');
+  return !f.band||(f.band==='strong'&&fit>=65)||(f.band==='low'&&fit!==null&&fit<65)||
+   (f.band==='both'&&fit>=65&&win>=55)||(f.band==='stretch'&&fit>=65&&win!==null&&win<55)||
+   (f.band==='missing'&&win===null);
+ }
+ const meter=(label,count,n,tone,a='',id='')=>{
+  const inner='<span>'+e(label)+'</span><i><em style="width:'+(n?count*100/n:0)+'%;background:'+tone+'"></em></i><b>'+count+'</b>';
+  return a?btn(a,inner,'axMeter',id):'<div class="axMeter">'+inner+'</div>';
+ };
+ function funnel(rows){
+  const tracked=rows.filter(milestone),n=tracked.length;
+  const count=i=>tracked.filter(j=>milestone(j)>=i).length;
+  const stages=Object.entries(rounds).map(([v,t])=>meter(t,count(+v),n,'#0c8270','anReach',v)).join('');
+  return '<section id="axFunnel"><div class="between"><h3>Application funnel</h3><small>'+n+' of '+rows.length+' tracked</small></div>'+
+   '<div class="axRates"><div><strong>'+ratio(count(2),n)+'</strong> conversation rate</div><div><strong>'+ratio(count(6),n)+'</strong> offer rate</div></div>'+
+   stages+'<p>Furthest stage reached or higher. Rates use '+n+' applications with a known stage. '+(rows.length-n)+' unknown. Select a stage to see its log.</p></section>';
+ }
+ function distribution(rows){
+  const v=values(rows,f.metric);
+  const bars=[[80,101],[65,80],[50,65],[30,50],[0,30]].map(([lo,hi])=>
+    meter(lo+'–'+Math.min(100,hi-1),v.filter(x=>x>=lo&&x<hi).length,v.length,colors[f.metric])).join('');
+  return '<section><div class="between"><h3>Score distribution</h3>'+optionsBar('anMetric',metrics,f.metric)+'</div><div class="axRates"><div><strong>'+display(mean(v))+'</strong> average</div><div><strong>'+(v.length?Math.max(...v):'–')+'</strong> highest</div></div>'+
+   bars+'<p>'+v.length+' scored · '+(rows.length-v.length)+' unavailable. Original ratings take priority. Career Desk estimates the rest from the posting.</p></section>';
+ }
+ function dimensions(rows){
+  const make=(key,choices)=>Object.entries({...choices,'':'Unclassified'}).map(([k,t])=>[t,rows.filter(j=>(j[key]||'')===k).length])
+    .filter(([,n])=>n).sort((a,b)=>b[1]-a[1]).map(([t,n])=>meter(t,n,rows.length,t==='Unclassified'?'#9caeae':'#386da3')).join('');
+  const firms=employers(rows);
+  const byCompany=firms.slice(0,f.allFirms?firms.length:6).map(group=>{
+   const name=group[0].company;
+   return btn('anFirm','<span>'+e(name)+'</span><b>'+group.length+'</b>'+Object.keys(metrics).map(k=>'<span>'+display(mean(values(group,k)))+'</span>').join(''),'axFirm',name);
+  }).join('');
+  const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const activity=days.map((d,i)=>rows.filter(j=>(new Date(time(j.date)).getUTCDay()+6)%7===i).length);
+  return '<div class="anCharts axEqual"><section id="axEmployers"><div class="between"><h3>Employers</h3><small>Average scores</small></div>'+
+   '<div class="axFirm"><span>Employer</span><span>Sent</span><span>Match</span><span>Fit</span><span>Win</span></div>'+byCompany+
+   (firms.length>6?btn('anFirms',f.allFirms?'Show fewer':'Show all '+firms.length+' employers','quiet'):'')+'<p>Select a company to filter the dashboard.</p></section>'+
+   '<section class="axRoles"><div class="between"><h3>Role categories</h3><small>Recorded on the board</small></div>'+make('pillar',pillars)+'<h3>Discipline fit</h3>'+make('discipline',discipline)+'</section></div>'+
+   '<section class="axWeek"><h3>Applications by weekday</h3><div>'+days.map((d,i)=>'<div><span>'+d+'</span><b>'+activity[i]+'</b><i><em style="width:'+100*activity[i]/Math.max(...activity,1)+'%"></em></i></div>').join('')+'</div></section>';
  }
  function charts(m){
-  const {kind,result}=buckets(m.period,m.filtered);
-  const max=Math.max(1,...result.map(b=>b.count));
-  const bars=result.map(b=>{
-   const name=labelRange(b)+' · '+b.count+' applications';
-   return '<button type="button" class="anBar" data-act="anBar" data-id="'+b.start+'|'+b.end+'" title="'+name+'" aria-label="'+name+'" aria-pressed="'+(f.part?.start===b.start)+'"><span class="anPlot"><b>'+b.count+'</b><i style="height:'+Math.max(1,Math.round(92*b.count/max))+'px"></i></span><small>'+b.caption+'</small></button>';
-  }).join('');
-  const totals=m.base.filter(j=>!f.part||inside(j,f.part));
-  const n=totals.length,open=totals.filter(submitted).length,companies=new Set(totals.map(j=>j.company.trim().toLowerCase())).size;
-  const stats=[['','Submitted',n,'Dated applications'],['open','Open',open,'Applied, interview or offer'],['closed','Closed',n-open,'Rejected or withdrawn']];
-  const kpis=stats.map(([k,label,value,hint])=>'<button type="button" class="anKpi" data-act="anStatus" data-id="'+k+'" aria-pressed="'+(k===f.stage)+'"><span>'+label+'</span><b>'+value+'</b><small>'+hint+'</small></button>').join('');
-  const mix=Object.entries(outcomes).map(([k,label])=>{
-   const count=totals.filter(j=>j.stage===k).length;
-   return '<button type="button" class="anSegment an-'+k+'" data-act="anStatus" data-id="'+k+'" aria-pressed="'+(k===f.stage)+'"><span>'+label+'</span><i><em style="width:'+(n?count*100/n:0)+'%"></em></i><b>'+count+'</b></button>';
-  }).join('');
-  return '<div class="anStats">'+kpis+'<div class="anKpi"><span>Employers</span><b>'+companies+'</b><small>Distinct company names</small></div></div>'+
-   '<div class="anCharts"><section><div class="between"><h3>Applications over time</h3><small>By '+kind.toLowerCase()+'</small></div><div class="anScroll"><div class="anTrend" style="min-width:'+result.length*44+'px">'+bars+'</div></div><p>Choose a bar to see its applications.</p></section>'+
-   '<section><h3>Current status</h3><div class="anMix">'+mix+'</div></section></div>';
+  const filtered=f.stage||f.band||f.text||f.part||f.reach||f.firm;
+  const chips=[f.part?labelRange(f.part):'',f.stage?groups[f.stage]:'',f.band?bands[f.band]:'',f.reach?rounds[f.reach]+' or higher':'',f.firm].filter(Boolean).map(e).join(' · ');
+  const info=filtered?'<div class="axRange"><span>'+chips+(f.text?(chips?' · ':'')+'Search “'+e(f.text)+'”':'')+'</span>'+btn('anClear','Clear filters','quiet')+'</div>':'';
+  return info+kpis(m.rows)+'<div class="anCharts">'+activity(m)+outcomesPlot(m)+'</div>'+
+   (m.rows.length?'<div class="anCharts axEqual">'+lines(m.rows,m.range)+scatter(m.rows)+'</div><div class="anCharts axEqual">'+funnel(m.rows)+distribution(m.rows)+'</div>'+dimensions(m.rows):'');
  }
  function row(j){
   return '<button type="button" class="anRow" data-act="anEdit" data-id="'+e(j.id)+'"><span class="anWhen">'+(dateOK(j.date)?when(j.date):'Check date')+'</span><span class="anJob"><b>'+e(j.company)+'</b><small>'+e(j.title)+'</small></span><span class="anMethod">'+e(methods[j.method||''])+'</span><span class="anTag an-'+j.stage+'">'+outcomes[j.stage]+'</span>'+icon('next')+'</button>';
@@ -550,7 +747,7 @@ const analysis = (()=>{
   if(topButton)topButton.hidden=!!(m.invalid||f.review||!m.rows.length);
   const noticeText=m.missing.length+' application'+(m.missing.length===1?' needs':'s need')+' review';
   const warning=m.missing.length?'<div class="anReview"><span><b>'+noticeText+'</b> · Excluded from reports until the date, employer and role are complete.</span>'+btn('anReview',f.review?'Back to report':'Review records','quiet')+'</div>':'';
-  if(m.invalid&&!f.review){q('#anBody').innerHTML='<p role="alert">Choose a valid date range ending today or earlier.</p>';return}
+  if(m.invalid&&!f.review){q('#anBody').innerHTML='<p role="alert">Choose a valid date range of up to 35 years ending today or earlier.</p>';return}
   const action=m.rows.length&&!f.review?btn('anPreview',icon('log')+'Review export · '+m.rows.length,'primary'):'';
   const extra=f.part?btn('anBar','Clear '+labelRange(f.part)+' ×','quiet'):'';
   const n=m.rows.length;
@@ -558,7 +755,7 @@ const analysis = (()=>{
   q('#anBody').innerHTML=warning+(f.review?'':charts(m))+
    '<section id="anLog"><div class="between anHead"><div><h3>'+(f.review?'Records to review':'Application log')+' · '+n+'</h3><p>'+(f.review?'All periods · Open a record to check it.':labelRange(m.range)+' · '+e(groups[f.stage]))+'</p></div>'+action+'</div>'+
    '<div class="anOptions"><select id="anStage" aria-label="Filter application status">'+opts(groups,f.stage)+'</select>'+extra+
-   (f.stage||f.text||f.part?btn('anClear','Clear filters','quiet'):'')+'</div>'+rows+
+   (f.stage||f.text||f.part||f.band||f.reach||f.firm?btn('anClear','Clear filters','quiet'):'')+'</div>'+rows+
    (n>f.limit?'<div class="anMore">'+btn('anMore','Show more · '+(n-f.limit)+' left')+'</div>':'')+'</section>'+
    '<p class="anFoot">Only applications recorded in Career Desk are included. Status reflects the latest update, even for an earlier reporting period. Saved roles and dismissed jobs are excluded.</p>';
  }
@@ -567,11 +764,14 @@ const analysis = (()=>{
   if(editing)return editor();
   if(preview)return review();
   const m=model();
-  const action='<div class="anControls">'+btn('anNew',icon('add')+'Log application','outline')+(!f.review?btn('anPreview',icon('log')+'Export log','primary','top'):'')+'</div>';
-  q('#canvas').innerHTML='<div class="analysis">'+top('Track applications and prepare your log for the Agentur für Arbeit.',action)+
+  const action='<div class="anControls">'+btn('anNew',icon('add')+'Log application','outline')+(!f.review?btn('anPreview',icon('log')+'Caseworker report','primary','top'):'')+'</div>';
+  q('#canvas').innerHTML='<div class="analysis">'+top('Track applications and scores. Your caseworker report keeps scores private.',action)+
    '<div class="anFilters">'+(f.review?'':'<select aria-label="Report period" id="anPeriod">'+opts(periods,f.period)+'</select>')+
    (f.period==='custom'&&!f.review?'<div class="anDates"><label>From<input type="date" id="anFrom" max="'+today()+'" value="'+e(f.from)+'"></label><label>To<input type="date" id="anTo" max="'+today()+'" value="'+e(f.to)+'"></label></div>':f.review?'':'<small>'+labelRange(m.period)+'</small>')+
-   '<input id="anText" type="search" aria-label="Search applications" placeholder="Employer, role or location" value="'+e(f.text)+'"></div><div id="anBody"></div></div>';
+   (f.review?'':'<select aria-label="Score filter" id="anBand">'+opts(bands,f.band)+'</select>')+
+   '<input id="anText" type="search" aria-label="Search applications" placeholder="Employer, role or location" value="'+e(f.text)+'"></div>'+
+   (f.review?'':'<div class="axNav">'+[['axScores','Scores'],['axFunnel','Funnel'],['axEmployers','Employers'],['anLog','Application log']].map(([k,t])=>btn('anJump',t,'quiet',k)).join('')+'</div>')+
+   '<div id="anBody"></div></div>';
   draw();
  }
  function editor(){
@@ -591,11 +791,13 @@ const analysis = (()=>{
   if(m.invalid||f.review||!m.rows.length){preview=false;return screen()}
   q('#canvas').innerHTML='<div class="analysis">'+btn('anCancel',icon('back')+'Back to analysis','quiet')+
    '<h1>Review your application log</h1><p>'+e(state.profile.head[0])+' · '+labelRange(m.range)+' · '+m.rows.length+' applications</p>'+
+   (f.band||f.text||f.stage||f.firm||f.reach?'<div class="anReview">This report has extra filters. '+btn('anAllReport','Include all in this date range','quiet')+'</div>':'')+
    '<section class="anExport"><h3>Nachweis der Bewerbungen / Application log</h3><p>German and English · '+e(groups[f.stage])+(f.text?' · Search “'+e(f.text)+'”':'')+'</p>'+
-   '<p>The PDF leaves a line for your customer number. Private notes, links and scores stay out of both files. Nothing is sent.</p>'+
+   '<p>The caseworker PDF opens with charts of applications over time, cumulative activity and current status. It includes a blank line for your customer number. Private scores, stages reached, links and notes stay out of every export. Nothing is sent.</p>'+
    (unknown?'<p>'+unknown+' without a method will show “Keine Angabe / Not recorded”.</p>':'')+
    (m.missing.length?'<p>'+m.missing.length+' incomplete records excluded across all dates.</p>':'')+
-   '<div class="actions">'+btn('anDownload',icon('log')+'Download PDF','primary','pdf')+btn('anDownload','Download CSV','','csv')+'</div></section>'+
+   '<div class="actions">'+btn('anDownload',icon('log')+'Download PDF with charts','primary','pdf')+btn('anDownload','Log only PDF','','log_pdf')+btn('anDownload','Download CSV','','csv')+'</div></section>'+
+   '<section class="axPreview"><h3>Activity summary · '+m.rows.length+' applications</h3><p>'+employers(m.rows).length+' employers · '+new Set(m.rows.map(j=>j.date)).size+' days with applications</p></section>'+
    '<section id="anLog"><div class="anHead"><h3>Included records</h3><p>Check the employer, title and status before sharing. Select a row to correct it.</p></div>'+
    [...m.rows].sort((a,b)=>a.date.localeCompare(b.date)||a.company.localeCompare(b.company)).map(row).join('')+'</section></div>';
  }
@@ -603,27 +805,38 @@ const analysis = (()=>{
   if(!target.closest('.analysis')||editing)return false;
   const id=target.id;
   f.limit=12;
+  if(id==='anBand'){f.band=target.value;draw()}
   if(id==='anText'){f.text=target.value.trim();draw()}
   if(id==='anStage'){f.stage=target.value;draw();q('#anStage')?.focus({preventScroll:true})}
   if(id==='anPeriod'){
-   const prev=model().period;f.period=target.value;f.part=null;
+   const prev=model().period;f.period=target.value;f.part=null;f.grain='';
    if(f.period==='custom'){f.from=prev.start;f.to=prev.end}
    screen();q('#anPeriod')?.focus({preventScroll:true});
   }
   if(id==='anFrom'||id==='anTo'){f[id==='anFrom'?'from':'to']=target.value;f.part=null;draw()}
   return true;
  }
- function leave(){editing=null;preview=false}
+ function leave(){editing=null;preview=false;planned=null}
  async function handle(a,id){
+  if(a==='anJump'){(q('#'+id)||q('#anLog'))?.scrollIntoView?.({block:'start'});return}
+  if(a==='anAllReport'){
+   const r=model().range; f={...initial(),period:'custom',from:r.start,to:r.end};return screen();
+  }
+  if(a==='anMode'||a==='anGrain'){if(a==='anMode')f.running=id==='total';else f.grain=id;f.part=null;draw();const el=q('.anScroll');if(el)el.scrollLeft=el.scrollWidth;return}
+  if(a==='anMetric'){f.metric=id;return draw()}
+  if(a==='anFirms'){f.allFirms=!f.allFirms;return draw()}
+  if(a==='anFirm'){f.firm=id;f.allFirms=false}
+  if(a==='anReach')f.reach=f.reach===id?'':id;
+  if(a==='anBand')f.band=f.band===id?'':id;
   if(a==='anDownload'){
    const m=model();
    if(!preview||f.review||!m.rows.length||m.invalid)return;
    const reply=await api('application_log',{format:id,revision:state.revision,ids:m.rows.map(j=>j.id),...m.range});
-   download(Uint8Array.from(atob(reply.bytes),c=>c.charCodeAt(0)),'Bewerbungen_'+m.range.start+'_'+m.range.end+'.'+id,id==='pdf'?'application/pdf':'text/csv;charset=utf-8');
+   download(Uint8Array.from(atob(reply.bytes),c=>c.charCodeAt(0)), (id==='log_pdf'?'Liste_':'Bewerbungen_')+m.range.start+'_'+m.range.end+'.'+(id==='csv'?'csv':'pdf'),id!=='csv'?'application/pdf':'text/csv;charset=utf-8');
    return notice('Downloaded '+m.rows.length+' applications. Nothing was sent.');
   }
   if(a==='anSave'){
-   const j={...editing,company:val('logCompany'),title:val('logTitle'),date:val('logDate'),location:val('logLocation'),method:val('method'),stage:val('logStage')};
+   const j={...editing,company:val('logCompany'),title:val('logTitle'),date:val('logDate'),location:val('logLocation'),method:val('method'),furthest:Number(val('furthest')),stage:val('logStage')};
    if(!j.company||!j.title||!dateOK(j.date))throw Error('Enter the employer, role and actual application date, no later than today.');
    const twin=state.jobs.find(x=>x.id!==j.id&&Desk.norm(x.company)===Desk.norm(j.company)&&Desk.norm(x.title)===Desk.norm(j.title)&&(!x.date||x.date===j.date));
    if(twin){q('#logDup').innerHTML='<p>This role already exists. Update the original to avoid counting it twice.</p>'+btn('anRole','Open existing role','',twin.id);return}
@@ -648,18 +861,20 @@ const analysis = (()=>{
   f.limit=12;
   if(a==='anStatus')f.stage=f.stage===id?'':id;
   if(a==='anReset')f=initial();
-  if(a==='anReview')f={...f,review:!f.review,stage:'',text:'',part:null};
-  if(a==='anClear')f={...f,stage:'',text:'',part:null};
+  if(a==='anReview')f={...f,review:!f.review,stage:'',text:'',part:null,firm:'',reach:'',band:'',allFirms:false};
+  if(a==='anClear')f={...f,stage:'',text:'',part:null,firm:'',reach:'',band:'',allFirms:false};
   if(a==='anBar'){
    const [start,end]=id.split('|');
    f.part=!id||f.part?.start===start?null:{start,end};
   }
   screen();
-  if(a==='anBar'||a==='anStatus')q('#anLog')?.scrollIntoView?.({block:'nearest'});
+  if(['anBar','anStatus','anReach','anBand'].includes(a))q('#anLog')?.scrollIntoView?.({block:'start'});
+  if(['anClear','anReset','anFirm','anReview'].includes(a))q('.analysis')?.scrollIntoView?.({block:'start'});
  }
- return {screen,handle,details,inputChange,leave};
+ return {screen,handle,details,inputChange,leave,historyPanel,historyAction};
 })();
 async function action(a,id){
+ if(['previewHistory','applyHistory'].includes(a)&&view==='backup')return analysis.historyAction(a);
  if(a.startsWith('an')&&view==='analysis'&&!mode)return analysis.handle(a,id);
  if(['go','add','select','back','draft','edit','existing','later','shortlist','resume'].includes(a)){if(!allow())return;dirty=false}
  if(a==='logout'){if(allow()){dirty=false;window.location.replace('/logout')}return}
@@ -698,7 +913,7 @@ async function action(a,id){
    await saveJob(j);openJob(j);return notice(j.draft?'Posting saved. Review your previous drafts.':'Posting saved.');
  }
  if(a==='track'){
-   const j={...active(),note:val('note'),stage:val('stage'),method:val('method'),date:val('date'),next:val('next')};
+   const j={...active(),note:val('note'),stage:val('stage'),method:val('method'),furthest:Number(val('furthest')),date:val('date'),next:val('next')};
    if(j.stage==='applied'&&['new','shortlisted','dismissed'].includes(active().stage)&&!j.date)j.date=today();
    if(j.date&&j.date>today())throw Error('The application date cannot be in the future.');
    await saveJob(j);if(j.stage!==filter&&filter)filter='';if(view!=='analysis'&&!group(view).some(x=>x.id===j.id))openJob(j);else render();return notice('Tracking saved.');
@@ -775,6 +990,7 @@ root.addEventListener('input',ev=>{
  }
  if(id==='search'){if(dirty&&!allow()){ev.target.value=term;return}dirty=false;term=ev.target.value;drawList();return}
  if(id==='filter'){if(dirty&&!allow()){ev.target.value=filter;return}dirty=false;filter=ev.target.value;drawList();return}
+ if(id==='oldBoard'){q('#historyCheck').textContent='';return}
  if(!['import','focus'].includes(id))dirty=true;
 });
 window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue=''}});

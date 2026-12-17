@@ -118,6 +118,18 @@ class TestCareerDesk(unittest.TestCase):
         with self.assertRaises(ValueError):
             app.render([dict(kind="letter", text="overflow " * 480)] * 8, 1, rules)
 
+    def test_activity_intervals(self):
+        from datetime import date
+        from documents import _activity_bins
+        for to,unit in [("2026-01-03","day"),("2026-02-13","week"),("2026-12-11","month"),("2028-07-04","year")]:
+            start,end=date(2025,12,30),date.fromisoformat(to)
+            title,items=_activity_bins(start,end,[(start,),(end,),(end,)])
+            self.assertEqual(title[1],unit)
+            self.assertEqual(sum(v for _,v in items),3)
+            self.assertEqual(items[0][1],1)
+            self.assertEqual(items[-1][1],2)
+            self.assertIn(0,[v for _,v in items])
+
     def test_application_log(self):
         import csv
         sample={"profile":{"head":["Example User"]},"revision":5,"jobs":[
@@ -134,6 +146,17 @@ class TestCareerDesk(unittest.TestCase):
             self.assertEqual(text.count('Sales & Ops'),32)
             self.assertNotIn("Private secret",text)
             self.assertIn("Absage",text)
+            cover=doc.pages[0].extract_text()
+            for item in ["Bewerbungen pro Woche","Cumulative applications","Current status","Wochen mit Bewerbungen"]:
+                self.assertIn(item,cover)
+            for item in ["Match","Win","Fit","secret","Sales & Ops"]:
+                self.assertNotIn(item,cover)
+            plain=app.command(dict(req,format="log_pdf"))
+            self.assertEqual(len(PdfReader(io.BytesIO(base64.b64decode(plain["bytes"]))).pages),len(doc.pages)-1)
+            subset=app.command(dict(req,ids=["0"],start="2025-03-08",end="2025-03-08"))
+            summary=PdfReader(io.BytesIO(base64.b64decode(subset["bytes"]))).pages[0].extract_text()
+            self.assertIn("Bewerbungen pro Tag",summary)
+            self.assertIn("Selected applications",summary)
             csvfile=base64.b64decode(app.command(dict(req,format="csv"))["bytes"]).decode("utf-8-sig")
             rows=list(csv.reader(io.StringIO(csvfile),delimiter=";"))
             self.assertEqual(len(rows),33)

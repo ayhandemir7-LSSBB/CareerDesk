@@ -167,13 +167,136 @@ def log_export(state, request):
             writer.writerow([d.isoformat(),cell(firm),cell(role),
                              " / ".join(dict.fromkeys(method))," / ".join(result)])
         return data.getvalue().encode("utf-8-sig")
-    if request["format"] != "pdf":
+    if request["format"] not in ("pdf","log_pdf"):
         raise ValueError("Choose PDF or CSV.")
+    set_ids = set(ids)
+    filtered = any(j["id"] not in set_ids and j["stage"] in RESULTS
+                   and start.isoformat() <= j["date"] <= end.isoformat()
+                   and j["title"].strip() and j["company"].strip() for j in by_id.values())
     with LOCK:
-        return _log_pdf(state["profile"]["head"][0],start,end,rows,now)
+        return _log_pdf(state["profile"]["head"][0],start,end,rows,now,
+                        request["format"]=="pdf",filtered)
 
 
-def _log_pdf(name,start,end,rows,now):
+def _activity_bins(start, end, rows):
+    """Continuous calendar bins, with partial first/last intervals clipped to the report."""
+    from datetime import timedelta
+    span = (end - start).days + 1
+    if span <= 21:
+        title = ("Tag", "day")
+        key = lambda d: d
+        label = lambda d: d.strftime("%d.%m.")
+    elif span <= 154:
+        title = ("Woche", "week")
+        key = lambda d: d - timedelta(days=d.weekday())
+        label = lambda d: max(start,d).strftime("%d.%m.")
+    elif span <= 690:
+        title = ("Monat", "month")
+        key = lambda d: d.replace(day=1)
+        label = lambda d: d.strftime("%m/%y")
+    else:
+        title = ("Jahr", "year")
+        key = lambda d: d.replace(month=1,day=1)
+        label = lambda d: str(d.year)
+    counts = {}
+    if span > 366*35:
+        raise ValueError("Choose a shorter date range for the chart.")
+    for i in range(span):
+        counts.setdefault(key(start+timedelta(days=i)), 0)
+    for row in rows:
+        counts[key(row[0])] += 1
+    return title, [(label(d), value) for d,value in counts.items()]
+
+
+def _activity_sheet(pdf, line, start, end, rows, filtered):
+    """Draw only submission dates, employer counts and outcomes from the reviewed rows."""
+    from reportlab.lib.colors import HexColor
+    from collections import Counter
+    (de,en),bins = _activity_bins(start,end,rows)
+    ink, sea, grey, rule = "#17353C","#09685D","#4C656B","#DCE7E5"
+    def box(x,y,w,h,color,r=0):
+        pdf.setFillColor(HexColor(color))
+        pdf.roundRect(x,y,w,h,r,fill=1,stroke=0)
+    def stroke(x,y,x2,y2,c=rule,t=.65):
+        pdf.setStrokeColor(HexColor(c))
+        pdf.setLineWidth(t)
+        pdf.line(x,y,x2,y2)
+    def heading(x,y,de,en):
+        line(x,y,de,12,"DeskB",ink)
+        line(x,y-13,en,9,"Desk",grey)
+    days = set(x[0] for x in rows)
+    firms = set(x[1].casefold() for x in rows)
+    weeks = set(d.isocalendar()[:2] for d in days)
+    box(31,430,780,65,"#EBF4F2",7)
+    box(31,430,190,65,ink,7)
+    metrics = [(len(rows),"Bewerbungen","Applications"),(len(firms),"Arbeitgeber","Employers"),
+               (len(days),"Tage mit Bewerbungen","Days with applications"),
+               (len(weeks),"Wochen mit Bewerbungen","Weeks with applications")]
+    for i,(n,de_label,en_label) in enumerate(metrics):
+        x=45+i*194
+        if i>1:
+            stroke(x-13,441,x-13,484,"#C5DAD6")
+        line(x,468,str(n),21,"DeskB",sea if i else "#FFFFFF")
+        line(x,452,de_label,10,"DeskB",ink if i else "#FFFFFF")
+        line(x,440,en_label,8.5,"Desk",grey if i else "#CAE5DF")
+    heading(31,402,"Bewerbungen pro "+de,"Applications per "+en)
+    if en=="week":
+        line(810,389,"Wochenbeginn (Mo.) oder erster Berichtstag / Monday or first reporting day",8.5,"Desk",grey,True)
+    peak=max(n for _,n in bins)
+    step=778/len(bins)
+    base=265
+    stroke(31,base,810,base)
+    for i,(caption,n) in enumerate(bins):
+        x=31+(i+.5)*step
+        bar=min(step*.60,49)
+        height=92*n/peak
+        if n:
+            box(x-bar/2,base,bar,height,sea if n==peak else "#4D9C90",min(2,height/3))
+        pdf.setFillColor(HexColor(ink))
+        pdf.setFont("DeskB",9)
+        pdf.drawCentredString(x,base+height+6,str(n))
+        pdf.setFillColor(HexColor(grey))
+        pdf.setFont("Desk",8 if len(bins)>20 else 8.5)
+        if len(bins)<25 or i%2==0:
+            pdf.drawCentredString(x,base-14,caption)
+    stroke(31,233,811,233)
+    heading(31,210,"Bewerbungen insgesamt","Cumulative applications")
+    heading(458,210,"Aktueller Stand","Current status")
+    counts=Counter(r[-1] for r in rows)
+    for i,(status,n) in enumerate((s,counts[s]) for s in RESULTS.values()):
+        y=173-i*21
+        line(458,y," / ".join(status),8.8,"Desk",ink)
+        box(602,y,178,6,"#E7EEED",3)
+        if n:
+            box(602,y,178*n/len(rows),6,sea if i<3 else "#718A92",min(3,89*n/len(rows)))
+        line(810,y,str(n),9.5,"DeskB",ink,True)
+    # Continuous time scale, with a step on each date that has submissions.
+    lo,hi,bottom,top=32,411,106,171
+    for v in (bottom,(bottom+top)/2,top):
+        stroke(lo,v,hi,v)
+    series = Counter(r[0] for r in rows)
+    x,y,total=lo,bottom,0
+    for d in sorted(days):
+        nxt=lo+(hi-lo)*((d-start).days+1)/((end-start).days+1)
+        total+=series[d]
+        new=bottom+(top-bottom)*total/len(rows)
+        stroke(x,y,nxt,y,sea,1.8)
+        stroke(nxt,y,nxt,new,sea,1.8)
+        x,y=nxt,new
+    stroke(x,y,hi,y,sea,1.8)
+    pdf.setFillColor(HexColor(sea))
+    pdf.circle(hi,y,3,fill=1,stroke=0)
+    line(hi,y+9,str(total),10,"DeskB",sea,True)
+    line(lo,90,start.strftime("%d.%m.%Y"),8.5,"Desk",grey)
+    if end!=start:
+        line(hi,90,end.strftime("%d.%m.%Y"),8.5,"Desk",grey,True)
+    line(31,59,"Ausgewählte Bewerbungen im Zeitraum. Einzelheiten auf den folgenden Seiten." if filtered else
+         "Erfasst sind die Bewerbungen mit Datum im Berichtszeitraum. Einzelheiten auf den folgenden Seiten.",9,"Desk",ink)
+    line(31,47,"Selected applications in this period. Details follow." if filtered else
+         "Includes dated applications recorded for the reporting period. Details follow.",8.5,"Desk",grey)
+
+
+def _log_pdf(name,start,end,rows,now,summary,filtered):
     from reportlab.lib.colors import HexColor
     from reportlab.lib.pagesizes import landscape
     size=landscape(A4)
@@ -222,6 +345,13 @@ def _log_pdf(name,start,end,rows,now):
         pdf.setFont(font,sz)
         (pdf.drawRightString if right else pdf.drawString)(x,y,value)
 
+    if summary:
+        pages.insert(0,None)
+    def footer(number):
+        line(margin,25,"Eigene Angaben / Self-reported     ·     Stand / As of "+date_text(now),8.5,"Desk",muted)
+        line(w-margin,25,f"Seite / Page {number} / {len(pages)}",8.5,"DeskB",navy,True)
+        pdf.showPage()
+
     for number,page in enumerate(pages,1):
         line(margin,h-36,"Nachweis der Bewerbungen",19,"DeskB")
         line(margin,h-52,"Application log",10,"Desk",teal)
@@ -232,6 +362,10 @@ def _log_pdf(name,start,end,rows,now):
         line(w-337,h-79,"Kundennummer / Customer number",9,"Desk",muted)
         pdf.setStrokeColor(HexColor("#AFBDBB"))
         pdf.line(w-180,h-81,w-margin,h-81)
+        if page is None:
+            _activity_sheet(pdf,line,start,end,rows,filtered)
+            footer(number)
+            continue
         pdf.setFillColor(HexColor(navy))
         pdf.roundRect(margin,rows_top,w-2*margin,34,4,fill=1,stroke=0)
         x=margin
@@ -255,9 +389,7 @@ def _log_pdf(name,start,end,rows,now):
             pdf.setStrokeColor(HexColor("#D7E2DF"))
             pdf.setLineWidth(.4)
             pdf.line(margin,y,w-margin,y)
-        line(margin,25,"Eigene Angaben / Self-reported     ·     Stand / As of "+date_text(now),8.5,"Desk",muted)
-        line(w-margin,25,f"Seite / Page {number} / {len(pages)}",8.5,"DeskB",navy,True)
-        pdf.showPage()
+        footer(number)
     pdf.save()
     result=out.getvalue()
     if len(PdfReader(BytesIO(result)).pages)!=len(pages):

@@ -89,11 +89,39 @@ const field=(id,text)=>{let x=query('#'+id);x.value=text;x.dispatchEvent(new w.E
  await click('go','saved');await click('select');await click('shortlist');assert.equal(query('#stage').value,'shortlisted');
  await click('go','active');await click('go','all');assert.equal(d.querySelectorAll('#rows button').length,104);assert.equal(d.querySelectorAll('#rows .scoreStrip').length,104);
  const snapshot=structuredClone(stored);
+ // The old board must only supply missing analytical metadata. Reject lookalikes.
+ const base=stored.jobs.filter(j=>j.date&&['applied','interview','offer','rejected','withdrawn'].includes(j.stage)&&!j.furthest);
+ const oldData=base.slice(0,4).map((j,i)=>({...j,appliedOn:j.date,furthest:[5,2,1,1][i],
+  ai:{pillar:'P3 Process Excellence',disciplineFit:'strong'},note:'Never import',fit:100,stage:'offer'}));
+ oldData[2].appliedOn='2000-09-11';oldData[3].title+=' different';
+ const legacy={size:1000,text:async()=>JSON.stringify({jobs:oldData})};
+ await click('go','backup');Object.defineProperty(query('#oldBoard'),'files',{value:[legacy]});
+ await click('previewHistory');assert(query('#historyCheck').textContent.includes('2 matching applications'));
+ assert.deepEqual(stored,snapshot);
+ await click('applyHistory');assert.equal(stored.jobs.find(j=>j.id===base[0].id).furthest,5);
+ for(let i=0;i<stored.jobs.length;i++){
+  const j=stored.jobs[i], prior=snapshot.jobs[i];
+  if(!oldData.slice(0,2).some(k=>k.id===j.id)){assert.deepEqual(j,prior);continue}
+  assert.deepEqual(j,{...prior,furthest:j.furthest,pillar:'P3',discipline:'strong'});
+ }
+ await click('go','backup');Object.defineProperty(query('#oldBoard'),'files',{value:[legacy]});
+ await click('previewHistory');assert(query('#historyCheck').textContent.includes('No missing fields'));
  await click('go','analysis');
  const n=stored.jobs.filter(r=>r.date&&['applied','interview','offer','rejected','withdrawn'].includes(r.stage)).length;
  assert.equal(+query('.anKpi b').textContent,n);
  assert.equal([...d.querySelectorAll('.anPlot b')].reduce((v,b)=>v+Number(b.textContent),0),n);
- await click('anReview');assert.equal(d.querySelectorAll('button.anRow').length,6);
+ assert.equal(d.querySelectorAll('.axScore').length,3);assert.equal(d.querySelectorAll('svg.axPlot').length,2);
+ const total=()=>[...d.querySelectorAll('.anPlot b')].reduce((v,b)=>v+Number(b.textContent),0);
+ for(const k of ['day','week','month']){await click('anGrain',k);assert.equal(total(),n)}
+ await click('anMetric','win');assert(query('[data-act=anMetric][data-id=win]').getAttribute('aria-pressed')==='true');
+ await click('anReach','5');assert.equal(+query('.anKpi b').textContent,1);
+ await click('anClear');await click('anFirm');assert(query('.axRange'));
+ await click('anClear');await click('anBand','both');assert.equal(query('#anBand').value,'both');
+ await click('anClear');field('anPeriod','custom');field('anFrom','2026-09-01');field('anTo','2026-09-30');
+ await click('anGrain','day');assert.equal(d.querySelectorAll('.anBar').length,30);assert.equal(total(),3);
+ await click('anGrain','week');assert.equal(d.querySelectorAll('.anBar').length,5);assert.equal(total(),3);
+ await click('anGrain','month');assert.equal(d.querySelectorAll('.anBar').length,1);assert.equal(total(),3);
+ field('anPeriod','all');await click('anReview');assert.equal(d.querySelectorAll('button.anRow').length,6);
  assert(!d.querySelector('[data-act=anDownload]'));
  await click('anEdit');assert.equal(query('#logDate').value,'');
  field('logDate','2026-07-14');field('method','online');await click('anSave');
@@ -102,6 +130,7 @@ const field=(id,text)=>{let x=query('#'+id);x.value=text;x.dispatchEvent(new w.E
  assert.equal(+query('.anKpi b').textContent,17);
  await click('anPreview');await click('anDownload','pdf');assert.equal(w.lastReport.ids.length,17);
  assert.equal(downloaded,'Bewerbungen_2026-08-01_2026-08-31.pdf');
+ await click('anDownload','log_pdf');assert.equal(downloaded,'Liste_2026-08-01_2026-08-31.pdf');
  await click('anDownload','csv');assert.equal(downloaded,'Bewerbungen_2026-08-01_2026-08-31.csv');
  await click('anCancel');field('anTo','2026-07-01');assert(query('#anBody').textContent.includes('valid date'));
  field('anTo','2026-08-31');const firstBar=query('.anBar b').textContent;await click('anBar');assert.equal(query('#anLog h3').textContent,'Application log · '+firstBar);
@@ -110,7 +139,7 @@ const field=(id,text)=>{let x=query('#'+id);x.value=text;x.dispatchEvent(new w.E
  await click('anNew');field('logCompany','Example GmbH');field('logTitle','Lead <b>test</b>');field('logDate','2026-08-06');field('method','email');
  await click('anSave');assert.equal(stored.jobs[0].method,'email');assert.equal(stored.jobs[0].logChanges.length,1);
  field('anText','Example GmbH');assert(!d.querySelector('.anJob b b'));await click('anEdit');
- field('logStage','interview');await click('anSave');assert.equal(stored.jobs[0].logChanges.length,2);
+ field('logStage','interview');await click('anSave');assert.equal(stored.jobs[0].logChanges.length,2);assert.equal(stored.jobs[0].furthest,2);
  await click('anEdit');await click('anRole');assert.equal(query('#method').value,'email');
  await click('back');assert(query('#anLog'));stored=snapshot;
  console.log('Passed analysis, drill-down, date review, method history, filtered PDF and CSV checks.');
