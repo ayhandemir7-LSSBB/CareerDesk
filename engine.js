@@ -79,7 +79,7 @@ const Desk=(()=>{
     return {...c,matched:[...new Set(matched)],weight};
   }).filter(c=>c.weight>=3).sort((a,b)=>b.weight-a.weight).slice(0,4)
  }
- function canonical(url){let u=safe(url);if(!u)return url;let a=new URL(u);return a.origin+a.pathname.replace(/\/$/,'')+'|'+(a.searchParams.get('gh_jid')||a.searchParams.get('jobId')||a.searchParams.get('id')||a.searchParams.get('jk')||'')}
+ function canonical(url){let u=safe(url);if(!u)return url;let a=new URL(u);return a.origin+a.pathname.replace(/\/$/,'')+'|'+(a.searchParams.get('gh_jid')||a.searchParams.get('jobId')||a.searchParams.get('jobid')||a.searchParams.get('id')||a.searchParams.get('jk')||'')}
  function dedup(all,j){return all.find(r=>(!j.id||r.id!==j.id)&&(key(r)===key(j)||(r.url&&j.url&&canonical(r.url)===canonical(j.url))))}
  function shortlist(js,all){
   let fresh=[];for(let j of js){if(!j.company||!j.title||!safe(j.url))continue;

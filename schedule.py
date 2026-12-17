@@ -29,8 +29,21 @@ def digest(report,url):
     elif not count and report['checked']:body.append('No new matches since your previous daily search.')
     body+=['', 'Review the daily results',url.rstrip('/')+'/?view=find&daily=1','']
     for j in fresh[:15]:
-        body.extend([j['title']+' · '+j['company'],j['location']+' · '+j['source'],j['url'],''])
+        details=' · '.join([j['location'],j['source']]+list(j.get('tags',[]))[:2])
+        body.extend([j['title']+' · '+j['company'],details,j['url'],''])
     if count>15:body.append(f'Open Career Desk to see the other {count-15} results.')
+    from urllib.parse import quote
+    names={'Strategy & operations':'strategy operations','Transformation & change':'transformation',
+           'Program management':'program manager','Quality & risk':'quality manager'}
+    f=report.get('filters') or d.DEFAULT
+    words=f['keywords'].split(',')[0].strip() or (names.get(f['focus'][0],f['focus'][0]) if f['focus'] else 'operations')
+    if len(f['titles'])==1:words+=' '+f['titles'][0]
+    if len(f['companies'])==1:words+=' '+f['companies'][0]
+    region='Berlin' if 'Berlin area' in f['places'] else 'Germany'
+    body += ['', 'Search separately for '+words+' in '+region+' (outside the automatic scan)',
+             'LinkedIn · https://www.linkedin.com/jobs/search/?keywords='+quote(words,safe='')+'&location='+region+'&f_TPR=r604800',
+             'Stepstone · https://www.stepstone.de/jobs/'+quote('-'.join(words.lower().split()),safe='')+'/in-'+('berlin' if region=='Berlin' else 'deutschland'),
+             'Glassdoor · https://www.glassdoor.de/Job/jobs.htm?sc.keyword='+quote(words,safe='')+'&locT='+('C&locId=2622109' if region=='Berlin' else 'N&locId=96')]
     return {'id':report['at'][:10],'subject':title,'body':'\n'.join(body)}
 
 class Search:
@@ -82,7 +95,14 @@ class Search:
             with self.lock:
                 key='seen' if kind=='daily' else 'manualSeen'
                 seen=dict(self.data[key])
-                report.update(kind=kind,at=stamp,filters=config,baseline=bool(self.data.get(key+'Success')))
+                baseline=bool(self.data.get(key+'Success'))
+                first=self.reports.get(kind)
+                if (kind=='daily' and first and not first['baseline'] and first['at'][:10]==stamp[:10]
+                        and not first.get('version')):
+                    if not report['checked']:return
+                    seen={}
+                    baseline=False
+                report.update(kind=kind,at=stamp,filters=config,baseline=baseline,version=2)
                 for j in report['jobs']:
                     keys={d.stable(k) for k in d.identities(j)}
                     prior=[seen[k] for k in keys if k in seen]
@@ -108,6 +128,12 @@ class Search:
             if self.running or not eligible(self.data['prefs'],self.data['last'],now):return
             if self.board():self.start('daily')
     def loop(self):
+        # Refresh an unsent first report after a feed migration, preserving subsequent histories.
+        prior=self.reports.get('daily')
+        if (prior and not prior.get('baseline') and not prior.get('version') and self.data['prefs']['enabled']
+                and prior['at'][:10]==clock().date().isoformat()
+                and self.read('delivery',{}).get('delivered')!=prior['at'][:10]):
+            self.start('daily',sync=True)
         while True:
             try:self.tick(clock())
             except Exception: self.error='The daily search could not start. Check your settings.'

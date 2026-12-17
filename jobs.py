@@ -62,7 +62,7 @@ def resolve_public(url):
     import discovery as d
     u=urlparse(url)
     parts=u.path.strip('/').split('/')
-    if u.scheme!='https' or len(parts)<2 or not BOARD.fullmatch(parts[0]):
+    if u.scheme!='https' or len(parts)<2 or (not BOARD.fullmatch(parts[0]) and parts[0]!='mistral.ai'):
         raise ValueError('Paste the full vacancy from the original site.')
     if u.netloc in {'boards.greenhouse.io','job-boards.greenhouse.io','job-boards.eu.greenhouse.io'}:
         return resolve(url)

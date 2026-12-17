@@ -16,20 +16,24 @@ from jobs import plain, BOARD
 # Only the adapter needs to know a company's board identifier.
 BOARDS = {
     'N26':('Greenhouse','n26'), 'SumUp':('Greenhouse','sumup'), 'Wolt':('Greenhouse','wolt'),
-    'GetYourGuide':('Greenhouse','getyourguide'), 'HelloFresh':('Greenhouse','hellofresh'),
-    'Zalando':('Greenhouse','zalando'), 'Flix':('Greenhouse','flixmobility'),
+    'GetYourGuide':('Ashby','getyourguide'), 'HelloFresh':('Greenhouse','hellofresh'),
+    'Zalando':('Employer','zalando'), 'Flix':('Employer','flix'),
     'Adyen':('Greenhouse','adyen'), 'Celonis':('Greenhouse','celonis'),
-    'Via':('Greenhouse','ridewithvia'), 'Project A':('Greenhouse','projectaservicesgmbhcokg'),
-    'Flaconi':('Greenhouse','flaconi'), 'GROPYUS':('Greenhouse','gropyus'),
+    'Via':('Greenhouse','via'), 'Project A':('Greenhouse','projectaservicesgmbhcokg'),
+    'Flaconi':('Greenhouse','flaconi'), 'Raisin':('Greenhouse','raisin'),
     'JetBrains':('Greenhouse','jetbrains'), 'AUTO1 Group':('Greenhouse','auto1group'),
     'n8n':('Ashby','n8n'), 'Qonto':('Ashby','qonto'), 'DeepL':('Ashby','DeepL'),
     'Doctolib':('Ashby','doctolib'), 'Langdock':('Ashby','langdock'), 'bunch':('Ashby','bunch'),
     'Almedia':('Ashby','almedia'), 'Taktile':('Ashby','taktile'), 'Peec AI':('Ashby','Peec'),
-    'Oviva':('Ashby','oviva'), 'Lovable':('Ashby','lovable'), 'Mistral AI':('Lever','mistral'),
-    'JustWatch':('Lever','justwatch'), 'Spotify':('Lever','spotify'), 'Malt':('Lever','malt'),
+    'Oviva':('Ashby','oviva'), 'Lovable':('Ashby','lovable'), 'Mistral AI':('Ashby','mistral.ai'),
+    'JustWatch':('Lever','justwatch'), 'CarOnSale':('Greenhouse','caronsale'), 'Malt':('Lever','malt'),
     'Delivery Hero':('SmartRecruiters','DeliveryHero'), 'Flink':('SmartRecruiters','Flink3'),
     'Vattenfall':('SmartRecruiters','Vattenfall'), 'SIXT':('SmartRecruiters','SIXT'),
-    'Enpal':('SmartRecruiters','EnpalBV'), 'Bosch':('SmartRecruiters','BoschGroup'),
+    'Capgemini Invent':('Greenhouse','capgeminideutschlandgmbh'),
+    'lemon.markets':('Ashby','lemon-markets'), 'Moss':('Ashby','moss'),
+    'Airwallex':('Ashby','Airwallex'), 'voize':('Ashby','voize'),
+    'DKB Code Factory':('Greenhouse','dkbcodefactory'),
+    'Enpal':('Ashby','enpal'), 'Bosch':('SmartRecruiters','BoschGroup'),
 }
 REGIONAL = ('Arbeitnow', 'Berlin Startup Jobs', 'Remotive')
 FOCUS = {
@@ -80,12 +84,14 @@ def safe(url):
 
 def identities(j):
     company=re.sub(r'\b(gmbh|se|ag|inc|ltd|group|bv|limited)\b','',norm(j['company'].split(' (')[0])).strip()
+    company=re.sub(r'linkedin$','',company).strip()
     title=re.sub(r'\b([mfwdx] [mfwdx] [mfwdx]|all genders|all gender|gn|gnb)\b','',norm(j['title'])).strip()
+    title=re.sub(r'\b(?:german speaking|deutschsprachig)\b','',title).strip()
     keys={'t:'+company+'|'+' '.join(title.split())}
     if safe(j.get('url','')):
         u=urlsplit(j['url'])
         ids=parse_qs(u.query)
-        code=next((ids[x][0] for x in ('gh_jid','jobId','id','jk','currentJobId') if ids.get(x)),'')
+        code=next((ids[x][0] for x in ('gh_jid','jobId','jobid','id','jk','currentJobId') if ids.get(x)),'')
         if u.path.strip('/') or code: keys.add('u:'+u.hostname+u.path.rstrip('/')+'|'+code)
     return keys
 
@@ -120,12 +126,21 @@ def match(j, filters):
     if phrases and not any(' '+k+' ' in ' '+text+' ' for k in phrases): return
     tags=[k for k in filters['focus'] if re.search(r'\b(?:'+FOCUS[k]+r')\b',title)]
     if not tags and filters['focus']: return
-    if not phrases and filters['focus'] and re.search(AI_TRACK,title) and not re.search(r'\b(?:manager|lead|head|principal consultant)\b',title): return
+    profile=bool(filters['focus']) and not phrases
+    off_track=re.search(r'\b(software engineering|machine learning engineer|sales manager|growth marketing|marketing manager|online marketing|ad ops|programmatic operations|account manager|geo ai search|front end|back end)\b',title)
+    if profile and (re.search(AI_TRACK,title) or off_track):return
     senior=bool(re.search(r'\b(?:sr|senior|manager|head|lead|principal|expert|consultant|owner|leiter\w*)\b',title))
-    # Equal weight for AI delivery and process excellence. No employer-based weighting.
-    score=6*int(PLACES[0] in regions)+4*int(senior)+4*int(bool(set(tags)&set(list(FOCUS)[:2])))+min(len(tags),3)
-    if re.search(r'\b(?:director|vice president)\b',title):score-=4
-    if re.search(r'\b(?:sales|revenue|marketing|finance|people|hr|legal) (?:ops|operations)\b',title):score-=4
+    # Equally reward a direct AI-delivery or process-excellence remit, independent of employer.
+    direct=re.search(r'\b(?:(?:ai|ki|genai|automation) (?:adoption|integration|enablement|consult\w*|operations|governance|lead|strategy|transform\w*|program\w*|product|implement\w*|solutions)|(?:process|operation\w*|business|service) (?:excellence|improvement|optim\w*|management|design|manager|transform\w*)|continuous improvement|prozess\w*|lean six sigma)\b',title)
+    related=re.search(r'\b(?:strategy (?:and )?operations|operations (?:and )?strategy|strategic operations|business operations|customer (?:experience|care|operations)|product operations|strategic initiatives|transformation|change management|project and process)\b',title)
+    evidence=sum(bool(re.search(p,j.get('description',''),re.I)) for p in (
+        r'lean six sigma|continuous improvement|process (?:improvement|excellence|optimi)|operational excellence',
+        r'ai (?:adoption|transformation|solution|enablement|integration)|workflow automation|n8n|generative ai',
+        r'customer (?:service|experience|operations|support)|contact cent(?:er|re)',
+        r'change management|operating model|root cause|cross.functional|transformation program'))
+    score=5*int(PLACES[0] in regions)+4*int(senior)+10*int(bool(direct))+6*int(bool(related))+min(len(tags),3)+evidence
+    if re.search(r'\b(?:director|vice president|assistant|associate|coordinator|representative|agent)\b',title):score-=4
+    if re.search(r'\b(?:sales|revenue|marketing|finance|tax|people|hr|legal|ta|counsel|investments|accounting|trading|auditor|payroll|security|recruiting|talent acquisition|seo|banking)\b',title):score-=9
     if re.search(r'(?:fluent|native|c1|c2|b2).{0,18}german|german.{0,18}(?:required|c1|c2|b2)|verhandlungssicher\w* deutsch',j.get('description',''),re.I):score-=4
     return dict(j,tags=tags,rank=score)
 
@@ -165,9 +180,38 @@ def smart_job(company,slug,j):
     return row(company,j.get('name'),location,j.get('postingUrl') or 'https://jobs.smartrecruiters.com/'+slug+'/'+number,
                'SmartRecruiters',desc,j.get('releasedDate'),ref=number)
 
+def careers(company):
+    site='https://jobs.zalando.com/' if company=='Zalando' else 'https://flix.careers/'
+    rules=RobotFileParser()
+    rules.parse(download(site+'robots.txt',300000).decode('utf-8','replace').splitlines())
+    pages=['en/jobs?location=Berlin&page='+str(i) for i in range(1,6)] if company=='Zalando' else ['jobs/']
+    used=set()
+    for path in pages:
+        if not rules.can_fetch('CareerDesk',site+path):break
+        html=BeautifulSoup(download(site+path,5000000),'html.parser')
+        before=len(used)
+        for anchor in html.select('a[href]'):
+            url=urljoin(site,anchor['href'])
+            if url in used or not url.startswith(site):continue
+            bits=list(anchor.stripped_strings)
+            if not bits:continue
+            if company=='Zalando':
+                if not re.match(r'^/en/jobs/\d+',urlsplit(url).path):continue
+                loc='Berlin'
+            else:
+                if '/job/?jobid=' not in url:continue
+                loc=', '.join(bits[1:-1] or bits[1:])
+                if not loc:continue
+            used.add(url)
+            yield row(company,bits[0],loc,url,'Employer site')
+        if len(used)==before:break
+    if not used:raise ValueError('No readable postings')
+
 def employer(company,provider,slug):
-    if not BOARD.fullmatch(slug):raise ValueError('Invalid company')
-    if provider=='Greenhouse':
+    if slug!='mistral.ai' and not BOARD.fullmatch(slug):raise ValueError('Invalid company')
+    if provider=='Employer':
+        yield from careers(company)
+    elif provider=='Greenhouse':
         data=get(GH+slug+'/jobs')['jobs']
         for j in data:
             yield row(company,j['title'],(j.get('location') or {}).get('name'),j.get('absolute_url'),provider,
@@ -253,7 +297,7 @@ def replace(path,raw):
 
 def cache_rows(path,source,now):
     ttl={'Remotive': 21600,'Berlin Startup Jobs': 7200,'Arbeitnow': 3600}.get(source,1200)
-    file=path/(stable(source)+'.gz')
+    file=path/(stable(source+str(BOARDS[source]) if source in BOARDS else source)+'.gz')
     if file.exists() and now-file.stat().st_mtime<ttl:
         try:return json.loads(gzip.decompress(file.read_bytes())),True,False
         except (ValueError,OSError,EOFError):pass

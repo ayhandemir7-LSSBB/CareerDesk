@@ -32,7 +32,7 @@ class DiscoveryTests(unittest.TestCase):
         self.assertTrue(d.match(vacancy(location='Remote · Europe'),f))
         for loc in ('Remote USA','Remote London, UK','Munich','Paris','Europe','Remote India'):
             self.assertFalse(d.match(vacancy(location=loc),f))
-        for title in ('AI Engineer','Junior Strategy Manager','Working Student AI', 'Lead Generation Specialist','Retail Assistant'):
+        for title in ('AI Engineer','Lead Systems & Edge AI Architect','Inside Sales Manager Caddie AI','Junior Strategy Manager','Working Student AI', 'Lead Generation Specialist','Retail Assistant'):
             self.assertFalse(d.match(vacancy(title=title),f))
         self.assertTrue(d.match(vacancy(location='München'),dict(f,places=['Germany'])))
         self.assertFalse(d.match(vacancy(),dict(f,titles=['Consultant'])))
@@ -42,6 +42,9 @@ class DiscoveryTests(unittest.TestCase):
         self.assertFalse(d.match(vacancy(url='javascript:alert(1)'),f))
         self.assertRaises(ValueError,d.options,{'companies':['../bad']})
         self.assertRaises(ValueError,d.options,{'places':[]})
+        self.assertTrue(d.identities(vacancy(company='Examplelinkedin')).intersection(d.identities(vacancy(3,company='Example'))))
+        self.assertGreater(d.match(vacancy(title='Senior AI Adoption Consultant'),f)['rank'], d.match(vacancy(title='Finance Manager AI'),f)['rank'])
+        self.assertGreater(d.match(vacancy(title='Process Excellence Lead'),f)['rank'], d.match(vacancy(title='Head of People Operations'),f)['rank'])
     def test_sources(self):
         with patch.object(d,'get',return_value={'jobs':[dict(jobUrl='https://jobs.ashbyhq.com/n8n/12',title='AI Lead',location='Berlin',descriptionPlain='Build workflows'),dict(title='Private',isListed=False)]}):
             self.assertEqual(len(list(d.feed('n8n'))),1)
