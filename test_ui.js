@@ -8,6 +8,7 @@ w.URL.createObjectURL=()=>'blob:dummy'; w.URL.revokeObjectURL=()=>{};
 let downloaded='';
 w.HTMLAnchorElement.prototype.click=function(){downloaded=this.download};
 let stored=JSON.parse(fs.readFileSync('private/desk.json'));
+if(fs.existsSync('private/portfolio.json')) Object.assign(stored.profile,JSON.parse(fs.readFileSync('private/portfolio.json')));
 const job={company:'Test Studio',title:'Head of Process Excellence',location:'Berlin',url:'https://example.com/1',source:'Greenhouse',description:'Lead customer operations and process improvement across Germany. Own the operating model, AI adoption and change management. Work with senior leaders to test new service standards across multiple markets.'};
 w.server={command: async data=>{
  switch(data.action){
@@ -27,25 +28,39 @@ const click=async (key,id)=>{query('button[data-act="'+key+'"]'+(id?'[data-id="'
 const field=(id,text)=>{let x=query('#'+id);x.value=text;x.dispatchEvent(new w.Event('input',{bubbles:true}))};
 (async()=>{
  w.eval(js);await tick();
- assert.equal(d.querySelectorAll('#rows button').length,21);
+ assert.equal(d.querySelectorAll('.task').length,3);assert.ok(query('.focus').textContent.includes('application'));
+ await click('resume');assert.ok(query('#intro').value.length>60);await click('back');await click('back');
+ await click('go','guide');assert.equal(d.querySelectorAll('.step').length,5);
+ await click('go','active');assert.equal(d.querySelectorAll('#rows button').length,21);
  field('search',stored.jobs.find(j=>j.stage==='applied'&&j.date==='2026-12-17').title);assert.equal(d.querySelectorAll('#rows button').length,1);
- field('note','Review <b>safe</b>');await click('track');assert.equal(query('#note').value,'Review <b>safe</b>');
- await click('add');field('url','https://job-boards.greenhouse.io/test/jobs/1');await click('fetch');await click('post');
+ await click('select');field('note','Review <b>safe</b>');await click('track');assert.equal(query('#note').value,'Review <b>safe</b>');
+ await click('back');await click('add');field('url','https://job-boards.greenhouse.io/test/jobs/1');await click('fetch');await click('post');
  assert.equal(stored.jobs.length,103);assert.equal(query('#detail h2').textContent,job.title);
  await click('draft');field('intro',query('#intro').value+' Extra.');await click('tab','letter');
  assert.ok(query('#letter').value.includes(job.company));await click('pdf');assert.ok(downloaded.endsWith('.pdf'));
  await click('tab','cv');assert.ok(query('#intro').value.includes('Extra.'));
  await click('saveDraft');await click('back');
  field('stage','applied');await click('track');assert.equal(stored.jobs[0].stage,'applied');assert.ok(stored.jobs[0].date);
- await click('add');field('company',job.company);field('role',job.title);await click('post');assert.ok(query('#dup').textContent.includes('Already'));await click('existing');
+ await click('back');await click('add');field('company',job.company);field('role',job.title);await click('post');assert.ok(query('#dup').textContent.includes('Already'));await click('existing');
  await click('go','find');await click('scan');assert.ok(query('#scanInfo').textContent.includes('wolt'));
  assert.equal(d.querySelectorAll('button[data-act="keep"]').length,1);await click('keep');assert.equal(stored.jobs.length,104);
- await click('go','stories');assert.equal(d.querySelectorAll('.case').length,58);
+ await click('go','stories');
+ if(stored.profile.builds){
+  assert.equal(d.querySelectorAll('.case').length,5);
+  assert.equal(d.querySelectorAll('.case a').length,5);
+  await click('portfolio','side');assert.equal(d.querySelectorAll('.case').length,4);
+  await click('portfolio','github');assert.equal(d.querySelectorAll('.case').length,7);
+ }
+ await click('portfolio','career');assert.equal(d.querySelectorAll('.case').length,58);
  field('caseSearch','AuditAI');assert.ok(query('#cases').textContent.includes('AuditAI'));
  await click('go','backup');await click('backup');assert.ok(downloaded.endsWith('.json'));
  await click('go','follow');assert.ok(query('#rows').textContent.includes('Review due'));
+ const firstCount=d.querySelectorAll('#rows button').length;
+ await click('select');await click('later');assert.equal(d.querySelectorAll('#rows button').length,firstCount-1);
+ await click('go','saved');await click('select');await click('shortlist');assert.equal(query('#stage').value,'shortlisted');
+ await click('go','active');await click('go','all');assert.equal(d.querySelectorAll('#rows button').length,104);
  const seed=stored;stored=null;
  w.element.innerHTML='<div id="career-desk"></div>';w.eval(js);await tick();Object.defineProperty(query('#import'),'files',{value:[{size:1024,text:async()=>JSON.stringify(seed)}]});
- await click('import');assert.equal(stored.jobs.length,104);assert.equal(d.querySelectorAll('#rows button').length,22);
+ await click('import');assert.equal(stored.jobs.length,104);await click('go','active');assert.equal(d.querySelectorAll('#rows button').length,22);
  console.log('Passed UI flows for history, search, notes, posting, drafting, export, applied state, duplicates, partial scan failure, saving, backup, follow-ups and reimport.');
 })().catch(err=>{console.error(err);process.exitCode=1}).finally(()=>w.close());

@@ -65,13 +65,16 @@ const Desk=(()=>{
  function stories(j,p){
   const words=s=>' '+norm(s)+' ', title=words(j.title), desc=words(j.description), full=title+desc;
   const evidence=assess(j).evidence.slice(0,2);
-  return (p.cases||[]).map(c=>{
+  return [...(p.cases||[]), ...(p.builds||[])].map(c=>{
     const matched=c.tags.filter(tag=>norm(tag).length>1&&full.includes(words(tag)));
     let weight=matched.reduce((n,tag)=>n+(title.includes(words(tag))?4:1)*Math.min(3,norm(tag).split(' ').length),0);
     for(const lead of evidence){
-      const ids=p.themes.find(t=>t.name===lead.name)?.stories||[];
+      let ids=p.themes.find(t=>t.name===lead.name)?.stories||[];
+      if(lead.name==='AI delivery') ids=['IH04','IH03',...ids];
+      if(lead.name==='Customer experience' && evidence.some(x=>x.name==='AI delivery')) ids=['IH04',...ids];
+      if(lead.name==='Operations' && evidence.some(x=>x.name==='AI delivery')) ids=['IH03',...ids];
       const i=ids.indexOf(c.id);
-      if(i>=0){weight+=lead.weight*(3-i);matched.unshift(lead.name)}
+      if(i>=0){weight+=lead.weight*Math.max(1,3-i);matched.unshift(lead.name)}
     }
     return {...c,matched:[...new Set(matched)],weight};
   }).filter(c=>c.weight>=3).sort((a,b)=>b.weight-a.weight).slice(0,4)

@@ -5,8 +5,8 @@ const q=(sel)=>root.querySelector(sel);
 const e=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const stages={new:'New',shortlisted:'Shortlisted',applied:'Applied',interview:'Interview',offer:'Offer',rejected:'Rejected',withdrawn:'Withdrawn',dismissed:'Dismissed'};
 const closed=['rejected','withdrawn','dismissed'];
-const title={active:'Applications',new:'New roles',shortlisted:'Shortlist',follow:'Follow-ups',closed:'Archive',all:'All roles',find:'Find jobs',stories:'Portfolio',backup:'Your data'};
-const paths={stories:'M4 5h6v6H4z M14 5h6v6h-6z M4 15h6v5H4z M14 15h6v5h-6z',active:'M4 7h16v13H4z M9 7V4h6v3 M4 12h16 M10 12v2h4v-2',new:'M3 5h18v14H3z M3 13h5l2 3h4l2-3h5',shortlisted:'M6 4h12v17l-6-4-6 4z',follow:'M5 6h14v14H5z M9 3v5 M15 3v5 M5 10h14 M9 15l2 2 4-4',closed:'M3 4h18v5H3z M5 9v11h14V9 M10 13h4',all:'M5 6h14 M5 12h14 M5 18h14',find:'M10 3a7 7 0 1 0 0 14a7 7 0 1 0 0-14 M15 15l6 6',backup:'M5 5h14v15H5z M9 5v6h6V5 M9 20v-5h6v5',add:'M12 5v14 M5 12h14',back:'M19 12H5l6-6 M5 12l6 6',link:'M4 7h7M4 7v13h13v-7 M14 4h6v6 M20 4l-10 10'};
+const title={today:'Today',active:'Applications',new:'New',shortlisted:'Shortlist',drafts:'Drafts',saved:'Saved roles',follow:'Follow-ups',closed:'Archive',all:'All roles',find:'Find jobs',stories:'Portfolio',guide:'How it works',backup:'Your data'};
+const paths={mark:'M3 9l9-5 9 5-9 5z M3 14l9 5 9-5',today:'M3 10l9-7 9 7v10h-7v-7h-4v7H3z',saved:'M6 4h12v17l-6-4-6 4z',guide:'M12 2a10 10 0 1 1 0 20a10 10 0 1 1 0-20 M9 9a3 3 0 1 1 4 2.8q-1 .5-1 2 M12 17v.2',arrow:'M4 12h16l-6-6 M20 12l-6 6',next:'M9 5l7 7-7 7',stories:'M4 5h6v6H4z M14 5h6v6h-6z M4 15h6v5H4z M14 15h6v5h-6z',active:'M4 7h16v13H4z M9 7V4h6v3 M4 12h16 M10 12v2h4v-2',new:'M3 5h18v14H3z M3 13h5l2 3h4l2-3h5',shortlisted:'M6 4h12v17l-6-4-6 4z',follow:'M5 6h14v14H5z M9 3v5 M15 3v5 M5 10h14 M9 15l2 2 4-4',closed:'M3 4h18v5H3z M5 9v11h14V9 M10 13h4',all:'M5 6h14 M5 12h14 M5 18h14',find:'M10 3a7 7 0 1 0 0 14a7 7 0 1 0 0-14 M15 15l6 6',backup:'M5 5h14v15H5z M9 5v6h6V5 M9 20v-5h6v5',add:'M12 5v14 M5 12h14',back:'M19 12H5l6-6 M5 12l6 6',link:'M4 7h7M4 7v13h13v-7 M14 4h6v6 M20 4l-10 10'};
 const icon=k=>'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[k]+'"/></svg>';
 const btn=(a,t,c='',id='')=>'<button type="button" class="'+c+'" data-act="'+a+'" data-id="'+e(id)+'">'+t+'</button>';
 const input=(id,label,v='',hint='',lines=0,type='text')=>'<label>'+e(label)+(lines?'<textarea id="'+id+'" rows="'+lines+'" placeholder="'+e(hint)+'">'+e(v)+'</textarea>':'<input id="'+id+'" type="'+type+'" value="'+e(v)+'" placeholder="'+e(hint)+'">')+'</label>';
@@ -18,7 +18,7 @@ const due=j=>!closed.includes(j.stage)&&(j.next?j.next<=today():older(j));
 const initial=s=>s.replace(/[^\p{L}\p{N} ]/gu,'').split(/ +/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
 const profileLink=j=>Desk.safe(j.url)?'<a class="button" href="'+e(Desk.safe(j.url))+'" target="_blank" rel="noopener noreferrer">'+icon('link')+' Employer posting</a>':'';
 const val=id=>q('#'+id).value.trim();
-let state, view='active', selected='', term='', filter='', hits=[],scanInfo='',busy=false, dirty=false, edit=null, draft=null,mode='',tab='cv';
+let state, view='today',collection='iron',origin='', selected='', term='', filter='', hits=[],scanInfo='',busy=false, dirty=false, edit=null, draft=null,mode='',tab='cv';
 const active=()=>state.jobs.find(j=>j.id===selected);
 async function api(action,values={}){
  const res=await server.command({action,...values});
@@ -43,53 +43,157 @@ function download(data,name,type){
  root.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
 }
 function group(key){
- return state.jobs.filter(j=>key==='all'||(key==='active'&&['applied','interview','offer'].includes(j.stage))||(key==='closed'&&closed.includes(j.stage))||(key==='follow'&&due(j))||j.stage===key);
+ return state.jobs.filter(j=>key==='all'||(key==='saved'&&['new','shortlisted'].includes(j.stage))||(key==='drafts'&&['new','shortlisted'].includes(j.stage)&&j.draft)||(key==='active'&&['applied','interview','offer'].includes(j.stage))||(key==='closed'&&closed.includes(j.stage))||(key==='follow'&&due(j))||j.stage===key);
 }
 function rows(){
  const list=group(view).filter(j=>(!term||Desk.norm([j.company,j.title,j.location,j.note].join(' ')).includes(Desk.norm(term)))&&(!filter||j.stage===filter));
  const score=j=>{const a=Desk.assess(j);return a.priority-(a.issues.length?100:0)};
- return list.sort((a,b)=>['new','shortlisted'].includes(view)?score(b)-score(a):view==='follow'?(a.next||a.date).localeCompare(b.next||b.date):b.date.localeCompare(a.date)||a.company.localeCompare(b.company));
+ return list.sort((a,b)=>['new','shortlisted','saved','drafts'].includes(view)?score(b)-score(a):view==='follow'?reviewDate(a).localeCompare(reviewDate(b)):b.date.localeCompare(a.date)||a.company.localeCompare(b.company));
 }
 function intro(){
  root.innerHTML='<section class="setup"><div class="brand"><b>CD</b> Career Desk</div><h1>Open your private board</h1><p>Choose your Career Desk private import or a backup. This adds your career profile and applications to this instance.</p><input type="file" id="import" accept=".json,application/json"><br>'+btn('import','Open workspace','primary')+'</section><div id="notice" hidden></div>';
 }
-const count=(v)=>group(v).length;
+const projects=()=>state.profile.builds||[];
+const work=()=>state.profile.cases||[];
+const account=()=>state.profile.github||state.profile.head[3]?.match(/github\.com\/([\w-]+)/i)?.[1];
+const gh=(repo='')=>account()?'https://github.com/'+encodeURIComponent(account())+(repo?'/'+encodeURIComponent(repo):''):'';
+const ext=(url,text,cls='quiet')=>Desk.safe(url)?'<a class="button '+cls+'" href="'+e(url)+'" target="_blank" rel="noopener noreferrer">'+text+icon('link')+'</a>':'';
+const ready=j=>j.description.trim().length>=180;
+const submitted=j=>['applied','interview','offer'].includes(j.stage);
+const company=j=>j.company.split(' (')[0];
+const days=n=>new Date(Date.parse(today())+86400000*n).toISOString().slice(0,10);
+const reviewDate=j=>j.next||(j.stage==='applied'&&j.date?new Date(Date.parse(j.date)+7*86400000).toISOString().slice(0,10):'');
+const queue=()=>group('follow').sort((a,b)=>reviewDate(a).localeCompare(reviewDate(b)));
+const drafts=()=>group('saved').filter(j=>j.draft&&ready(j));
+const count=k=>group(k).length;
+const here=k=>k===view||(k==='saved'&&['new','shortlisted','drafts'].includes(view))||(k==='active'&&['closed','all'].includes(view));
+const nav=(k,number=false)=>btn('go',icon(k)+'<span>'+title[k]+'</span>'+(number?'<small>'+count(k)+'</small>':''),here(k)?'current':'',k);
+const goBack=(label)=>btn('back',icon('back')+label,'quiet');
 function frame(){
- const links=['active','new','shortlisted','follow','closed','all'];
- root.innerHTML='<div class="shell"><aside><div class="brand"><b>CD</b> Career Desk</div><nav>'+links.map(k=>btn('go',icon(k)+title[k]+'<small>'+count(k)+'</small>',view===k?'current':'',k)).join('')+'<hr>'+['find','stories','backup'].map(k=>btn('go',icon(k)+title[k],view===k?'current':'',k)).join('')+'</nav><div class="who"><b>'+e(initial(state.profile.head[0]))+'</b><div>'+e(state.profile.head[0])+'<small>Berlin · Private workspace</small></div></div></aside><main id="canvas"></main></div><div id="notice" role="status" hidden></div>';
+ root.innerHTML='<div class="shell"><aside><div class="brand"><b>'+icon('mark')+'</b>Career Desk</div>'+
+ '<nav aria-label="Workspace">'+nav('today')+nav('find')+nav('saved',true)+nav('active',true)+nav('follow',true)+'<hr>'+nav('stories')+'</nav>'+
+ '<nav class="extras" aria-label="Settings and help">'+nav('guide')+nav('backup')+'</nav>'+
+ '<div class="who"><b>'+e(initial(state.profile.head[0]))+'</b><div>'+e(state.profile.head[0])+'<small>Berlin · Private workspace</small></div></div></aside>'+
+ '<main id="canvas" tabindex="-1" aria-label="Career Desk workspace"></main></div><div id="notice" role="status" hidden></div>';
 }
 function top(sub,action=true){
- return '<header><div><div class="eyebrow">BERLIN &nbsp; / &nbsp; '+when(today()).toUpperCase()+'</div><h1>'+title[view]+'</h1><p>'+sub+'</p></div>'+(action?'<div class="actions">'+btn('go',icon('find')+' Find jobs','','find')+btn('add',icon('add')+' Add posting','primary')+'</div>':'')+'</header>';
+ const controls=action===true?btn('add',icon('add')+'Add posting','primary'):action||'';
+ return '<header><div><h1>'+title[view]+'</h1><p>'+sub+'</p></div>'+controls+'</header>';
+}
+const art='<svg class="art" viewBox="0 0 310 198" fill="none" aria-hidden="true">'+
+ '<g stroke="#78bca6" opacity=".35"><circle cx="170" cy="106" r="95"/><circle cx="170" cy="106" r="82"/><path d="M20 155C70 170 320 75 295 43C275 15 64 59 20 133" stroke-dasharray="4 5"/></g>'+
+ '<g transform="rotate(-13 146 99)"><rect x="89" y="33" width="112" height="137" rx="8" fill="#80cbb2" stroke="#193e3b" stroke-width="2"/><path d="M104 56h73M104 67h49" stroke="#225553" stroke-width="3" stroke-linecap="round"/></g>'+
+ '<g transform="rotate(8 170 100)"><rect x="115" y="31" width="108" height="142" rx="8" fill="#0b302e" opacity=".45"/><rect x="112" y="24" width="108" height="142" rx="8" fill="#fffbed" stroke="#123f39" stroke-width="2"/><circle cx="139" cy="49" r="10" fill="#93d9bf"/><path d="M159 45h39 M159 53h25" stroke="#225c55" stroke-width="4" stroke-linecap="round"/><path d="M130 75h72M130 85h72M130 95h51M130 117h72M130 127h54M130 137h62" stroke="#99bcb0" stroke-width="4" stroke-linecap="round"/></g>'+
+ '<g transform="rotate(34 213 126)"><path d="M206 50h14v108l-7 19-7-19z" fill="#f3bf72" stroke="#153c35" stroke-width="2"/><path d="M206 63h14M206 157h14M211 171h4M213 64v92" stroke="#8f693e" stroke-width="2"/><path d="M207 52h12v10h-12z" fill="#fa9a7d"/></g>'+
+ '<path d="M65 45v22M54 56h22M259 114v16m-8-8h16" stroke="#eac38a" stroke-width="2.5" stroke-linecap="round"/><circle cx="87" cy="30" r="3" fill="#8bd6bf"/></svg>';
+function home(){
+ const first=queue().find(j=>j.stage==='interview'||j.stage==='offer');
+ const held=group('saved').filter(j=>!j.next||due(j));
+ const job=first||held.find(j=>j.draft&&ready(j))||held.find(j=>j.stage==='shortlisted')||queue()[0]||held[0];
+ const writing=job&&!submitted(job)&&job.draft&&ready(job);
+ const following=job&&submitted(job)&&due(job);
+ const greeting=Number(new Date().toLocaleString('en-GB',{hour:'2-digit',hourCycle:'h23',timeZone:'Europe/Berlin'}));
+ const date=new Date(today()+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+ const heading=!job?'Find your next role':writing?'Finish your '+company(job)+' application':following?'Check in on '+company(job):'Review the role at '+company(job);
+ const sub=!job?'Scan your saved employer boards for new opportunities.':writing?'Check that the role is still open, then review your CV and cover letter.':following?'Check your inbox for an update. Record the outcome or set another review date.':ready(job)?'Check the requirements and decide whether to prepare an application.':'Add the job description to check the requirements against your experience.';
+ const call=!job?btn('go','Find jobs '+icon('arrow'),'primary','find'):writing?btn('resume','Open drafts '+icon('arrow'),'primary',job.id):btn('select',following?'Review follow-up '+icon('arrow'):'View role '+icon('arrow'),'primary',job.id);
+ const task=(id,k,heading,info)=>btn('go','<span class="tile '+k+'">'+icon(k)+'</span><span class="description"><strong>'+heading+'</strong><span>'+e(info)+'</span></span>'+icon('next'),'task',id);
+ const follow=queue(),saved=group('saved'),sent=group('active');
+ const few=list=>list.slice(0,2).map(company).join(', ')+(list.length>2?' and '+(list.length-2)+' more':'');
+ q('#canvas').innerHTML='<div class="home"><header><div><div class="date">'+e(date)+'</div><h1>Good '+(greeting<12?'morning':greeting<18?'afternoon':'evening')+', '+e(state.profile.head[0].split(' ')[0])+'</h1></div>'+btn('add',icon('add')+'Add posting','outline')+'</header>'+
+ '<section class="focus"><div class="story"><div class="eyebrow"><i></i>Suggested next step</div><h2>'+e(heading)+'</h2>'+(job?'<div class="jobtitle">'+e(job.title)+'</div>':'')+'<p>'+e(sub)+'</p><div class="actions">'+call+(writing?btn('select','View role','quiet',job.id):'')+'</div></div>'+art+'</section>'+
+ '<div class="between label"><h3>Your queue</h3>'+btn('go','View all roles '+icon('arrow'),'quiet','all')+'</div><section class="queue">'+
+ task('follow','follow',follow.length===0?'No follow-ups due':follow.length+' follow-up'+(follow.length===1?'':'s')+' due',few(follow)||'Scheduled reviews will appear here.')+
+ task('saved','saved',saved.length+' saved role'+(saved.length===1?'':'s'),few(saved)||'Save roles from your search or add a posting.')+
+ task('active','active',sent.length+' active application'+(sent.length===1?'':'s'),count('interview')?count('interview')+' in interviews':'Update a stage, record a reply or set a review date.')+'</section></div>';
+}
+function guide(){
+ const step=(n,label,desc,action)=>'<div class="step"><b>'+n+'</b><div><h3>'+label+'</h3><p>'+desc+'</p>'+action+'</div></div>';
+ q('#canvas').innerHTML=top('Start wherever you are in your job search.',false)+'<section class="guide">'+
+ step(1,'Bring in a job','Use Add posting for a link or copied job text. Find jobs scans public Greenhouse boards and skips roles already saved.',btn('add','Add posting','quiet')+btn('go','Find jobs','quiet','find'))+
+ step(2,'Decide whether to apply','Choose a saved role. Check the original requirements and any language or location gaps. Shortlist a good fit or dismiss it. The match is a keyword guide.',btn('go','See saved roles','quiet','saved'))+
+ step(3,'Prepare your documents','Open the role and choose Prepare application. Review your evidence, edit the CV and letter, then download each PDF. You can also copy a message for outreach.',btn('go','Find a saved draft','quiet','drafts')+btn('go','Explore projects','quiet','stories'))+
+ step(4,'Record what happened','Apply on the employer’s site yourself. Set the role to Applied and save the date. Record replies or interviews in Applications. No email or application is sent here.',btn('go','Track applications','quiet','active'))+
+ step(5,'Check back','Follow-ups lists applications after seven days or on the date you choose. Check your inbox, then update the stage or schedule another review.',btn('go','See follow-ups','quiet','follow'))+'</section>';
 }
 function render(){
  frame();
- if(mode==='form')return form();
- if(mode==='draft')return materials();
- if(view==='find')return finder();
- if(view==='backup')return backups();
- if(view==='stories')return portfolio();
- const hint={active:'Track submitted applications through to an offer.',new:'Review saved postings, starting with the closest matches.',shortlisted:'Prepare the applications you plan to submit.',closed:'Rejected, withdrawn and dismissed roles.',all:'Search every saved role, including closed applications.',follow:'Applied at least seven days ago, or marked for review by today. No messages are sent.'};
+ if(mode==='form')form();
+ else if(mode==='draft')materials();
+ else if(mode==='role')role();
+ else if(view==='today')home();
+ else if(view==='guide')guide();
+ else if(view==='find')finder();
+ else if(view==='backup')backups();
+ else if(view==='stories')portfolio();
+ else tracker();
+ q('#canvas').focus({preventScroll:true});
+ if(window.scrollY>100)root.scrollIntoView?.({block:'start'});
+}
+function tracker(){
+ const hints={active:'Select an application to update its stage or plan a follow-up.',saved:'Open a role to check the fit, shortlist it or prepare documents.',follow:'Check your inbox for a reply before following up. Open a row to update the status or move the review date.'};
  const choices=Object.fromEntries(Object.entries(stages).filter(([k])=>group(view).some(j=>j.stage===k)));
- q('#canvas').innerHTML=top(hint[view])+'<div class="split"><section class="list"><div class="tools"><input type="search" id="search" aria-label="Search jobs" placeholder="Search company or role" value="'+e(term)+'">'+(Object.keys(choices).length>1?'<select id="filter" aria-label="Stage"><option value="">All stages</option>'+opts(choices,filter)+'</select>':'')+'</div><div id="rows"></div></section><section id="detail"></section></div>';
+ const tabs=here('saved')?['saved','new','shortlisted','drafts']:here('active')?['active','closed','all']:[];
+ const parent=here('saved')?'saved':here('active')?'active':'follow';
+ const toggle=tabs.length?'<div class="tabs">'+tabs.map(k=>btn('go',title[k]+' <small>'+count(k)+'</small>',view===k?'chosen':'',k)).join('')+'</div>':'';
+ q('#canvas').innerHTML='<header><div><h1>'+title[parent]+'</h1><p>'+hints[parent]+'</p></div>'+btn('add',icon('add')+'Add posting','outline')+'</header>'+toggle+
+ '<section class="list"><div class="tools"><input type="search" id="search" aria-label="Search jobs" placeholder="Search company, job title or notes" value="'+e(term)+'">'+(Object.keys(choices).length>1?'<select id="filter" aria-label="Stage"><option value="">All stages</option>'+opts(choices,filter)+'</select>':'')+'</div><div id="rows"></div></section>';
  drawList();
 }
-function avatar(j){return '<b class="avatar shade'+(j.company.charCodeAt(0)%4)+'">'+e(initial(j.company)||'?')+'</b>'}
+function avatar(j){return '<b class="avatar shade'+(j.company.charCodeAt(0)%4)+'">'+e(initial(company(j))||'?')+'</b>'}
 function drawList(){
  const list=rows();
- if(!list.some(j=>j.id===selected))selected=list[0]?.id||'';
- q('#rows').innerHTML=list.map(j=>btn('select',avatar(j)+'<span><strong>'+e(j.company)+'</strong><span class="role">'+e(j.title)+'</span><span class="meta">'+e(stages[j.stage])+(j.date?' &nbsp;·&nbsp; '+e(when(j.date)):'')+(due(j)?' &nbsp;·&nbsp; <em>Review due</em>':'')+'</span></span>',j.id===selected?'row selected':'row',j.id)).join('')||'<p class="empty">No matching roles.</p>';
- q('#detail').innerHTML=active()?details(active()):'<div class="empty"><h2>Nothing here yet</h2><p>Save a posting to get started.</p>'+btn('add','Add posting','primary')+'</div>';
+ q('#rows').innerHTML=list.map(j=>{
+   const dueLabel=due(j)?'Review due':j.draft&&!submitted(j)&&!closed.includes(j.stage)?'Draft saved':'';
+   const date=view==='follow'?reviewDate(j):j.date;
+   return btn('select',avatar(j)+'<span class="description"><strong>'+e(j.company)+'</strong><span>'+e(j.title)+'</span></span><span class="status"><span class="badge '+(due(j)?'warn':'')+'">'+e(dueLabel||stages[j.stage])+'</span><small>'+e(date?when(date):dueLabel?stages[j.stage]:'')+'</small></span>'+icon('next'),'row',j.id);
+ }).join('')||'<div class="empty"><h3>'+(term||filter?'No matches':view==='follow'?'You’re up to date':view==='drafts'?'No saved drafts yet':view==='shortlisted'?'No shortlisted roles yet':'No roles here yet')+'</h3><p>'+(term||filter?'Try a different search or stage.':view==='follow'?'Scheduled reviews will appear here.':view==='drafts'?'Open a saved role and choose Prepare application.':view==='shortlisted'?'Open a saved role and choose Shortlist.':'Scan your employer boards or add a posting.')+'</p>'+btn('go',here('saved')&&view!=='saved'?'View saved roles':'Find jobs','outline',here('saved')&&view!=='saved'?'saved':'find')+'</div>';
 }
 function caseItem(c){
- return '<div class="case"><div class="eyebrow">'+e(c.id)+' &nbsp;·&nbsp; '+e(c.year)+'</div><strong>'+e(c.name)+'</strong><p>'+e(c.process)+'</p><span class="meta">'+e((c.matched||c.tags).join(' · '))+'</span></div>';
+ const tags=c.matched||c.tags;
+ return '<article class="case"><div class="eyebrow">'+e(c.role||c.id)+' &nbsp;·&nbsp; '+e(c.year)+'</div><h3>'+e(c.name)+'</h3><p>'+e(c.process)+'</p>'+
+ (c.result?'<p class="result">'+e(c.result)+'</p>':'')+
+ '<div class="tags">'+tags.slice(0,4).map(t=>'<span>'+e(t)+'</span>').join('')+'</div>'+
+ (tags.length>4?'<details><summary>More skills</summary><p>'+e(tags.slice(4).join(' · '))+'</p></details>':'')+
+ (c.repo?ext(gh(c.repo),'View repository'):'')+'</article>';
 }
 function portfolio(){
- const cases=state.profile.cases||[];
- q('#canvas').innerHTML=top(cases.length+' projects from your private evidence library. Verify details before using them externally.',false)+'<section><input type="search" id="caseSearch" placeholder="Search projects, skills or methods" aria-label="Search portfolio"><div class="cases" id="cases">'+cases.map(caseItem).join('')+'</div></section>';
+ if(!projects().length)collection='career';
+ const groups=projects().length?{iron:'Ironhack',side:'Other builds',career:'Career projects',github:'GitHub'}:{career:'Career projects'};
+ const info={iron:'Bootcamp projects and your contribution to each one.',side:'Personal projects and independent builds.',career:'Use these examples for interview stories and application evidence.',github:'A selection from your profile. Some repositories may require sign-in.'};
+ q('#canvas').innerHTML=top('Choose a project to support your next application.',account()?ext(gh(),'GitHub profile','outline'):false)+
+ '<div class="tabs" id="portfolioTabs">'+Object.entries(groups).map(([id,t])=>btn('portfolio',t+' <small>'+projectSet(id).length+'</small>',collection===id?'chosen':'',id)).join('')+'</div>'+
+ '<div class="between searchBand"><p>'+info[collection]+'</p><input type="search" id="caseSearch" placeholder="Search all projects or skills" aria-label="Search all projects"></div><div class="cases" id="cases"></div>';
+ searchCases('');
+}
+function projectSet(key){
+ if(key==='career')return work();
+ if(key==='github')return projects().filter(x=>x.repo);
+ return projects().filter(x=>x.group===(key==='iron'?'Ironhack':'Other builds'));
+}
+function searchCases(text){
+ const key=Desk.norm(text);
+ const list=key?[...projects(),...work()].filter(c=>Desk.norm([c.id,c.name,c.process,c.year,c.group,c.role,c.repo,c.result,...c.tags].join(' ')).includes(key)):projectSet(collection);
+ q('#cases').innerHTML=(key?'<p class="summary">'+list.length+' results across all projects</p>':'')+list.map(caseItem).join('')||'<p class="summary">Nothing here yet. Try Career projects.</p>';
+}
+function role(){
+ const j=active(), ahead=submitted(j), done=closed.includes(j.stage);
+ const titleText=done?'Archived role':due(j)&&ahead?'Check for a reply':ahead?'Track your next step':!ready(j)?'Complete the posting':j.draft?'Continue your draft':'Check the match';
+ const note=done?'Update the stage below if you want to reopen this role.':due(j)&&ahead?'Check your inbox, then record the outcome below. If you’re still waiting, move the review date.':ahead?(reviewDate(j)?'Next review on '+when(reviewDate(j))+'. Record a reply or reschedule below.':'Choose your next review date or update the stage below.'):!ready(j)?'Paste the full description to check requirements and prepare documents.':j.draft?'Verify the role is open, then review and download your documents.':'Read the original requirements and check the suggested evidence before drafting.';
+ const write=ready(j)?btn('draft',j.draft?'Open drafts':'Prepare application','primary'):btn('edit','Add description','primary');
+ const stageActions=done?'':ahead?(due(j)?btn('later','Review in 7 days','outline'):''):write+(j.stage==='new'?btn('shortlist','Shortlist','outline'):'');
+ const career='<details class="fold" '+(!ahead&&!done&&ready(j)&&!j.draft?'open':'')+'><summary>Match &amp; project evidence</summary>'+match(j)+'</details>';
+ const tracking='<details class="fold" '+(ahead||done?'open':'')+'><summary>'+(done?'Update status':ahead?'Status &amp; notes':'Record application or change stage')+'</summary><div class="fields"><label>Stage<select id="stage">'+opts(stages,j.stage)+'</select></label>'+input('date','Applied on',j.date,'',0,'date')+input('next','Next review',j.next,'',0,'date')+'</div>'+input('note','Notes',j.note,'Contact, next action or interview notes',3)+'<p class="hint">Only choose Applied after submitting on the employer’s website.</p>'+btn('track','Save tracking','primary')+'</details>';
+ q('#canvas').innerHTML='<div class="editor" id="detail">'+goBack('Back to '+title[view])+
+ '<div class="between roleHeading"><div class="company">'+avatar(j)+'<strong>'+e(j.company)+'</strong><span class="badge">'+stages[j.stage]+'</span></div>'+btn('edit','Edit posting','quiet')+'</div><h2>'+e(j.title)+'</h2><p>'+e(j.location||'Location unconfirmed')+' · '+e(j.source)+(j.date?' · Applied '+when(j.date):'')+'</p>'+
+ '<section class="next"><h3>'+titleText+'</h3><p>'+note+'</p><div class="actions">'+stageActions+profileLink(j)+'</div></section>'+
+ (ahead||done?tracking+career:career+tracking)+
+ (j.description?'<details class="fold"><summary>'+e(j.source==='Archived summary'?'Saved summary':'Job description')+'</summary><p class="posting">'+e(j.description)+'</p></details>':'')+
+ ((ahead||done)&&ready(j)?'<details class="fold"><summary>Application materials</summary>'+write+'</details>':'')+'</div>';
 }
 function match(j){
- const a=Desk.assess(j),full=j.description.trim().length>=180;
- const label=full?a.verdict:'Title only';
+ const a=Desk.assess(j),full=ready(j);
+ const label=full?(submitted(j)||closed.includes(j.stage)?'Keyword review':a.verdict):'Title only';
  const related=j.id?Desk.stories(j,state.profile):[];
  const evidence=a.evidence.slice(0,3).map(t=>'<div class="evidence"><strong>'+e(t.name)+'</strong><span>'+e(t.terms.slice(0,4).join(' · '))+'</span></div>').join('');
  return '<div class="section"><div class="between"><h3>Role match</h3><span class="badge '+(a.issues.length?'warn':'')+'">'+label+'</span></div>'+(!full?'<p>Add the full posting to check requirements and prepare documents.</p>':'')+evidence+
@@ -98,19 +202,14 @@ function match(j){
  (related.length?'<details><summary>Relevant portfolio projects · '+related.length+'</summary>'+related.map(caseItem).join('')+'</details>':'')+
  (j.fit||j.win?'<p class="muted">Original board scores &nbsp; '+(j.fit?'Fit '+e(j.fit):'')+(j.win?' &nbsp; Win '+e(j.win):'')+'</p>':'')+'</div>';
 }
-function details(j){
- return '<div class="between"><span class="eyebrow">'+e(j.company)+'</span>'+btn('edit','Edit posting','link')+'</div><h2>'+e(j.title)+'</h2><p>'+e(j.location||'Location unconfirmed')+' &nbsp;·&nbsp; '+e(j.source)+'</p><div class="actions">'+(j.description.trim().length>=180?btn('draft',j.draft?'Open drafts':'Prepare application','primary'):btn('edit','Add job description','primary'))+profileLink(j)+'</div>'+match(j)+
- '<div class="section"><h3>Tracking</h3><div class="fields"><label>Stage<select id="stage">'+opts(stages,j.stage)+'</select></label>'+input('date','Applied on',j.date,'',0,'date')+input('next','Next review',j.next,'',0,'date')+'</div>'+input('note','Notes',j.note,'Contact, next action or interview notes',3)+btn('track','Save tracking','primary')+'</div>'+
- (j.description?'<details><summary>Full posting</summary><p class="posting">'+e(j.description)+'</p></details>':'');
-}
 function form(){
- q('#canvas').innerHTML='<div class="editor">'+btn('back',icon('back')+' Back','link')+'<h1>'+(edit.id?'Edit posting':'Add posting')+'</h1><p>Paste a Greenhouse link to fill the fields, or enter a role from any job site.</p><section>'+
+ q('#canvas').innerHTML='<div class="editor">'+goBack(origin==='role'?'Back to role':'Back to '+title[view])+'<h1>'+(edit.id?'Edit posting':'Add posting')+'</h1><p>For Greenhouse, paste the job link and select Fill from link. For other sites, paste the title and full description below.</p><section>'+
  '<div class="inline">'+input('url','Employer link',edit.url,'https://…')+btn('fetch','Fill from link')+'</div><div class="fields">'+input('company','Company',edit.company)+input('location','Location',edit.location,'Berlin or remote')+'</div>'+input('role','Job title',edit.title)+input('description','Job description',edit.description,'Paste the full role, responsibilities and requirements here.',11)+
  '<div class="actions">'+btn('post','Save & review','primary')+btn('back','Cancel')+'</div><div id="dup"></div></section></div>';
 }
 function finder(){
- q('#canvas').innerHTML=top('Scan public Greenhouse boards for relevant jobs in Berlin, Germany and remote locations.',false)+'<section><div class="inline">'+input('boards','Greenhouse board names, separated by commas',state.boards,'n26, wolt, sumup')+btn('scan',icon('find')+' Scan boards','primary')+btn('add','Add posting')+'</div><p id="scanInfo">'+e(scanInfo||'Up to eight boards per search. Saved roles and duplicates are filtered out.')+'</p></section>'+
- hits.map((j,i)=>'<section class="hit"><div class="between"><div><div class="eyebrow">'+e(j.company)+'</div><h2>'+e(j.title)+'</h2><p>'+e(j.location)+'</p></div>'+btn('keep','Save role','primary',i)+'</div>'+match(j)+'<details><summary>Read posting</summary><p class="posting">'+e(j.description)+'</p></details>'+profileLink(j)+'</section>').join('');
+ q('#canvas').innerHTML=top('Scan employer boards, then save interesting jobs to Saved roles. Already have a listing? Choose Add posting.',false)+'<section><div class="inline">'+input('boards','Greenhouse board names, separated by commas',state.boards,'n26, wolt, sumup')+btn('scan',icon('find')+' Scan boards','primary')+btn('add','Add posting')+'</div><p id="scanInfo">'+e(scanInfo||'Up to eight boards per search. Saved roles and duplicates are filtered out.')+'</p></section>'+
+ hits.map((j,i)=>'<section class="hit"><div class="between"><div><div class="eyebrow">'+e(j.company)+'</div><h2>'+e(j.title)+'</h2><p>'+e(j.location)+'</p></div>'+btn('keep','Save role','primary',i)+'</div><details><summary>Review match</summary>'+match(j)+'</details><details><summary>Read posting</summary><p class="posting">'+e(j.description)+'</p></details>'+profileLink(j)+'</section>').join('');
 }
 function backups(){
  q('#canvas').innerHTML=top('Keep a personal copy of your workspace.',false)+'<section><h2>'+state.jobs.length+' records</h2><p>Download your career profile, job history, notes and saved drafts in one private JSON file. Use it to initialise an empty installation.</p>'+btn('backup','Download backup','primary')+'</section><section><h3>Privacy</h3><p>This board is independent of Lovable and Gmail. Searches send public board names or Greenhouse job numbers. Drafts are prepared from your profile using local rules. Nothing is submitted to employers.</p><p>Keep your backup private and out of GitHub.</p></section>';
@@ -123,19 +222,18 @@ function materials(){
  const j=active();
  const focus=Object.fromEntries(Desk.themes.map(t=>[t.name,t.name]));
  const tabs={cv:'CV',letter:'Cover letter',contact:'Outreach'};
- q('#canvas').innerHTML='<div class="editor">'+btn('back',icon('back')+' Back to role','link')+'<h1>Application drafts</h1><p>'+e(j.company)+' · '+e(j.title)+'</p><section><div class="inline"><label>Evidence focus<select id="focus">'+opts(focus,draft.focus)+'</select></label>'+btn('regenerate','Rebuild drafts')+'</div><div class="tabs">'+Object.entries(tabs).map(([id,t])=>btn('tab',t,id===tab?'primary':'',id)).join('')+'</div>'+
+ q('#canvas').innerHTML='<div class="editor">'+goBack('Back to role')+'<h1>Application drafts</h1><p>'+e(j.company)+' · '+e(j.title)+'</p><section class="draftPanel"><details class="regenerate"><summary>Change evidence focus · ' +e(draft.focus)+'</summary><p>Rebuilding replaces all three drafts. Save any edits you want to keep first.</p><div class="inline"><label>Evidence focus<select id="focus">'+opts(focus,draft.focus)+'</select></label>'+btn('regenerate','Rebuild drafts')+'</div></details><div class="tabs">'+Object.entries(tabs).map(([id,t])=>btn('tab',t,id===tab?'chosen':'',id)).join('')+'</div>'+
  (tab==='cv'?input('tag','Headline',draft.tag)+input('intro','Executive summary',draft.intro,'',4)+draft.bullets.map((t,i)=>input('b'+i,'Highlight '+(i+1),t,'',3)).join('')+'<details><summary>Review remaining CV sections</summary>'+Desk.pages(j,state.profile,draft).cv.slice(10).map(r=>r.kind==='page'?'<hr>':'<p class="'+(r.kind==='section'?'eyebrow':'')+'">'+e(r.text)+'</p>').join('')+'</details>':input(tab,tabs[tab],draft[tab],'',tab==='letter'?18:10))+
- '<p>Review every claim before using these drafts. Downloading also saves your edits.</p><div class="actions">'+btn('saveDraft','Save drafts')+(tab==='contact'?btn('copy','Copy message','primary'):btn('pdf','Download '+(tab==='cv'?'CV':'letter')+' PDF','primary'))+'</div></section><details><summary>Original posting</summary><p class="posting">'+e(j.description)+'</p></details></div>';
+ '<p>'+(tab==='contact'?'Personalise the message before sending it yourself.':'Check the facts before downloading. After you apply, return to the role and set its stage to Applied.')+'</p><div class="actions draftActions">'+btn('saveDraft','Save drafts','outline')+(tab==='contact'?btn('copy','Copy message','primary'):btn('pdf','Download '+(tab==='cv'?'CV':'letter')+' PDF','primary'))+'</div></section><details><summary>Original posting</summary><p class="posting">'+e(j.description)+'</p></details></div>';
 }
 function openJob(j){
- view=closed.includes(j.stage)?'closed':['new','shortlisted'].includes(j.stage)?j.stage:'active';
- selected=j.id;mode='';filter='';term='';dirty=false;render();
- q('#rows .selected')?.scrollIntoView?.({block:'nearest'});
+ view=closed.includes(j.stage)?'closed':['new','shortlisted'].includes(j.stage)?'saved':'active';
+ selected=j.id;mode='role';filter='';term='';dirty=false;render();
 }
 function newJob(){return {id:'',company:'',title:'',location:'',description:'',url:'',date:'',stage:'new',source:'Manual',note:'',fit:'',win:''}}
 function allow(){return !dirty||confirm('Leave without saving these changes?')}
 async function action(a,id){
- if(['go','add','select','back','draft','edit','existing'].includes(a)){if(!allow())return;dirty=false}
+ if(['go','add','select','back','draft','edit','existing','later','shortlist','resume'].includes(a)){if(!allow())return;dirty=false}
  if(a==='import'){
    const f=q('#import').files[0];if(!f||f.size>24000000)throw Error('Choose a Career Desk JSON file under 24 MB.');
    const data=JSON.parse(await f.text());if(!data.profile?.themes)throw Error('Choose your Career Desk private import.');
@@ -143,10 +241,18 @@ async function action(a,id){
  }
  if(a==='go'){view=id;mode='';selected=term=filter='';return render()}
  if(a==='backup')return download(JSON.stringify(state),'Career_Desk_'+today()+'.json','application/json');
- if(a==='select'){selected=id;return drawList()}
+ if(a==='select'){selected=id;mode='role';return render()}
+ if(a==='resume'){selected=id;mode='role';return action('draft','')}
+ if(a==='portfolio'){collection=id;return portfolio()}
+ if(a==='later'||a==='shortlist'){
+   const job=a==='later'?{...active(),next:days(7)}:{...active(),stage:'shortlisted'};
+   await saveJob(job);
+   if(a==='later'){mode='';render();return notice('Next review set for '+when(job.next)+'.')}
+   openJob(job);return notice('Moved to your shortlist.');
+ }
  if(a==='existing')return openJob(state.jobs.find(x=>x.id===id));
- if(a==='back'){mode='';return render()}
- if(a==='add'||a==='edit'){edit=a==='edit'?{...active()}:newJob();mode='form';return render()}
+ if(a==='back'){mode=mode==='draft'?'role':mode==='form'?origin:'';return render()}
+ if(a==='add'||a==='edit'){origin=mode;edit=a==='edit'?{...active()}:newJob();mode='form';return render()}
  if(a==='fetch'){
    if(!val('url'))throw Error('Paste a Greenhouse job link first.');
    if((val('description')||val('role'))&&!confirm('Replace the posting fields with the linked role?'))return;
@@ -181,7 +287,7 @@ async function action(a,id){
  if(a==='keep'){
    const j={...newJob(),...hits[Number(id)],id:crypto.randomUUID()};
    if(!Desk.dedup(state.jobs,j))await saveJob(j);
-   hits.splice(Number(id),1);finder();return notice('Saved to New roles.');
+   hits.splice(Number(id),1);finder();return notice('Saved. Open Saved roles to review the job.');
  }
  if(a==='draft'){
    if(active().description.trim().length<180)throw Error('Please add the full posting first.');
@@ -191,7 +297,7 @@ async function action(a,id){
    if(!confirm('Rebuild all three drafts for the selected focus? Saving will replace your previous drafts.'))return;
    draft=Desk.draft(active(),state.profile,val('focus'));dirty=true;return materials();
  }
- if(a==='tab'){capture();tab=id;return materials()}
+ if(a==='tab'){capture();tab=id;materials();q('.tabs .chosen').focus({preventScroll:true});return}
  if(['copy','pdf','saveDraft'].includes(a)){
    capture();
    if(a==='copy'){await navigator.clipboard.writeText(draft.contact);return notice('Message copied. Replace the name before sending.')}
@@ -216,11 +322,11 @@ root.addEventListener('click',async ev=>{
 root.addEventListener('input',ev=>{
  const id=ev.target.id;
  if(id==='caseSearch'){
-  const key=Desk.norm(ev.target.value);q('#cases').innerHTML=(state.profile.cases||[]).filter(c=>Desk.norm([c.id,c.name,c.process,c.year,...c.tags].join(' ')).includes(key)).map(caseItem).join('')||'<p>No projects matched.</p>';return;
+  searchCases(ev.target.value);return;
  }
  if(id==='search'){if(dirty&&!allow()){ev.target.value=term;return}dirty=false;term=ev.target.value;drawList();return}
  if(id==='filter'){if(dirty&&!allow()){ev.target.value=filter;return}dirty=false;filter=ev.target.value;drawList();return}
- if(!['import','boards','focus'].includes(id))dirty=true;
+ if(!['import','focus'].includes(id))dirty=true;
 });
 window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue=''}});
 try{state=(await api('load')).state;if(!state)return intro();Desk.personalise(state.profile);render()}

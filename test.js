@@ -1,8 +1,15 @@
 const fs=require('node:fs'),D=require('./engine.js'),A=require('node:assert/strict');
 const seed=JSON.parse(fs.readFileSync('private/desk.json'));
+if(fs.existsSync('private/portfolio.json')) Object.assign(seed.profile,JSON.parse(fs.readFileSync('private/portfolio.json')));
 D.personalise(seed.profile);
 const job={id:'fixture',title:'Head of Operational Excellence',company:'Example Europe',location:'Berlin',description:'Lead continuous improvement, standardisation and process mapping. Establish an operating model. Own AI adoption for European markets. Partner with manufacturing and customer experience leaders on process excellence.',url:'https://example.com/job/1'};
 A.equal(D.assess(job).verdict,'Prioritise');
+if(seed.profile.builds){
+ const aiRole={...job,title:'AI Automation Lead',description:'Workflow automation, n8n, prompt engineering and RAG for customer service.'};
+ A.ok(D.stories(aiRole,seed.profile).some(c=>c.id==='IH04'));
+ A.ok(D.stories(aiRole,seed.profile).some(c=>c.id==='IH03'));
+ A.equal(new Set(seed.profile.builds.map(c=>c.id)).size,9);
+}
 A.equal(D.assess({...job,description:"Fluent German required. Master's degree required."}).issues.length,2);
 A.equal(D.assess({...job,description:"German B2 preferred. Master's degree or equivalent experience."}).issues.length,0);
 A.equal(D.assess({...job,description:"Fluent German required. Fluent German is a plus."}).issues.length,1);

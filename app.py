@@ -39,7 +39,15 @@ def validate(state):
 def read():
     if not STATE.exists():
         return None
-    return validate(json.loads(STATE.read_text(encoding="utf-8")))
+    data = validate(json.loads(STATE.read_text(encoding="utf-8")))
+    # An existing installation can pick up the optional private project index
+    # without a database migration. It travels with normal user backups.
+    additions = DATA / "portfolio.json"
+    if additions.is_file() and "builds" not in data["profile"]:
+        profile = json.loads(additions.read_text(encoding="utf-8"))
+        data["profile"]["builds"] = profile["builds"]
+        data["profile"]["github"] = profile["github"]
+    return data
 
 
 def store(data, expected):

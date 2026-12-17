@@ -4,11 +4,19 @@ A single-user Gradio application for reviewing jobs, tracking applications and p
 
 ## Open on a Mac
 
-Double-click **Start_Career_Desk.command**. It uses the existing bootcamp Python environment when present, otherwise it builds a virtual environment using python3. Leave the Terminal window open while working. The Mac version uses the loopback address and no password by default. Anyone with access to that local session could access the app.
+Open **Start_Career_Desk.command** from Finder using Terminal. A code editor will display the file instead of launching the app. It uses the existing bootcamp Python environment when present, otherwise it builds a virtual environment using python3. Leave the Terminal window open while working. The Mac version uses the loopback address and no password by default. Anyone with access to that local session could access the app.
 
 On a fresh installation, choose the private import JSON file in the opening screen. The prepared Mac working directory already contains that private file. The source archive deliberately excludes it. Store the JSON and all backups privately. The file is unencrypted.
 
 For manual setup, use Python 3.11, install requirements.txt, then run `python app.py --open`. The renderer needs Arial on macOS or Liberation Sans on Linux. No server starts until you run the launcher or Python entry point.
+
+## The Today page
+
+Start on **Today**. The first suggestion opens a draft, a role or a scheduled follow-up. It uses saved statuses and dates. The queue opens the lists behind each count. **How it works** explains the workflow and links to each screen.
+
+Use **Saved roles** for new opportunities, the shortlist and drafts. **Applications** contains submitted roles. Its tabs also give access to closed entries and all roles. **Follow-ups** shows reviews due. Use **Review in 7 days** after checking for a reply.
+
+**Portfolio** searches career projects, bootcamp work and independent builds together. GitHub lists linked examples. The profile button opens the full account. This is a curated index. It does not synchronise with GitHub. An installation can load the optional private portfolio.json alongside its desk.json. The combined backup carries the projects into a new installation.
 
 ## A normal work session
 
