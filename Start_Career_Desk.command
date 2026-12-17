@@ -9,5 +9,6 @@ if [[ ! -x "$PY" ]]; then
     "$PY" -m pip install -r requirements.txt
   fi
 fi
+export GRADIO_SERVER_PORT=7863
 echo "Career Desk is starting in your browser. Close this window to stop the app."
 exec "$PY" app.py --open
