@@ -18,7 +18,7 @@ const due=j=>!closed.includes(j.stage)&&(j.next?j.next<=today():older(j));
 const initial=s=>s.replace(/[^\p{L}\p{N} ]/gu,'').split(/ +/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
 const profileLink=j=>Desk.safe(j.url)?'<a class="button" href="'+e(Desk.safe(j.url))+'" target="_blank" rel="noopener noreferrer">'+icon('link')+' Employer posting</a>':'';
 const val=id=>q('#'+id).value.trim();
-let state, view='today',collection='iron',origin='', selected='', term='', filter='', hits=[],scanInfo='',busy=false, dirty=false, edit=null, draft=null,mode='',tab='cv';
+let state, view='today',collection='iron',origin='', selected='', term='', filter='', hits=[],busy=false, dirty=false, edit=null, draft=null,mode='',tab='cv';
 const active=()=>state.jobs.find(j=>j.id===selected);
 async function api(action,values={}){
  const res=await server.command({action,...values});
@@ -96,7 +96,7 @@ function home(){
  const greeting=Number(new Date().toLocaleString('en-GB',{hour:'2-digit',hourCycle:'h23',timeZone:'Europe/Berlin'}));
  const date=new Date(today()+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
  const heading=!job?'Find your next role':writing?'Finish your '+company(job)+' application':following?'Check in on '+company(job):'Review the role at '+company(job);
- const sub=!job?'Scan your saved employer boards for new opportunities.':writing?'Check that the role is still open, then review your CV and cover letter.':following?'Check your inbox for an update. Record the outcome or set another review date.':ready(job)?'Check the requirements and decide whether to prepare an application.':'Add the job description to check the requirements against your experience.';
+ const sub=!job?'Search employer sites and job boards with your saved preferences.':writing?'Check that the role is still open, then review your CV and cover letter.':following?'Check your inbox for an update. Record the outcome or set another review date.':ready(job)?'Check the requirements and decide whether to prepare an application.':'Add the job description to check the requirements against your experience.';
  const call=!job?btn('go','Find jobs '+icon('arrow'),'primary','find'):writing?btn('resume','Open drafts '+icon('arrow'),'primary',job.id):btn('select',following?'Review follow-up '+icon('arrow'):'View role '+icon('arrow'),'primary',job.id);
  const task=(id,k,heading,info)=>btn('go','<span class="tile '+k+'">'+icon(k)+'</span><span class="description"><strong>'+heading+'</strong><span>'+e(info)+'</span></span>'+icon('next'),'task',id);
  const follow=queue(),saved=group('saved'),sent=group('active');
@@ -106,15 +106,15 @@ function home(){
  '<div class="between label"><h3>Your queue</h3>'+btn('go','View all roles '+icon('arrow'),'quiet','all')+'</div><section class="queue">'+
  task('follow','follow',follow.length===0?'No follow-ups due':follow.length+' follow-up'+(follow.length===1?'':'s')+' due',few(follow)||'Scheduled reviews will appear here.')+
  task('saved','saved',saved.length+' saved role'+(saved.length===1?'':'s'),few(saved)||'Save roles from your search or add a posting.')+
- task('active','active',sent.length+' active application'+(sent.length===1?'':'s'),count('interview')?count('interview')+' in interviews':'Update a stage, record a reply or set a review date.')+'</section></div>';
+ task('active','active',sent.length+' active application'+(sent.length===1?'':'s'),count('interview')?count('interview')+' in interviews':'Update a stage, record a reply or set a review date.')+'</section><div class="findStrip">'+btn('go',icon('find')+' Find jobs & daily results '+icon('arrow'),'quiet','find')+'</div></div>';
 }
 function guide(){
  const step=(n,label,desc,action)=>'<div class="step"><b>'+n+'</b><div><h3>'+label+'</h3><p>'+desc+'</p>'+action+'</div></div>';
  q('#canvas').innerHTML=top('Start wherever you are in your job search.',false)+'<section class="guide">'+
- step(1,'Bring in a job','Use Add posting for a link or copied job text. Find jobs scans public Greenhouse boards and skips roles already saved.',btn('add','Add posting','quiet')+btn('go','Find jobs','quiet','find'))+
+ step(1,'Bring in a job','Use Add posting for a link or copied job text. Use Find jobs to search employer feeds and job boards. Choose a focus or start with your profile. Save your preferred filters under Daily search.',btn('add','Add posting','quiet')+btn('go','Find jobs','quiet','find'))+
  step(2,'Decide whether to apply','Choose a saved role. Check the original requirements and any language or location gaps. Shortlist a good fit or dismiss it. The match is a keyword guide.',btn('go','See saved roles','quiet','saved'))+
  step(3,'Prepare your documents','Open the role and choose Prepare application. Review your evidence, edit the CV and letter, then download each PDF. You can also copy a message for outreach.',btn('go','Find a saved draft','quiet','drafts')+btn('go','Explore projects','quiet','stories'))+
- step(4,'Record what happened','Apply on the employer’s site yourself. Set the role to Applied and save the date. Record replies or interviews in Applications. No email or application is sent here.',btn('go','Track applications','quiet','active'))+
+ step(4,'Record what happened','Apply on the employer’s site yourself. Set the role to Applied and save the date. Record replies or interviews in Applications. Only your private job summary can be emailed. Employers are never contacted.',btn('go','Track applications','quiet','active'))+
  step(5,'Check back','Follow-ups lists applications after seven days or on the date you choose. Check your inbox, then update the stage or schedule another review.',btn('go','See follow-ups','quiet','follow'))+'</section>';
 }
 function render(){
@@ -229,16 +229,190 @@ function match(j){
  (j.fit||j.win?'<p class="muted">Original board scores &nbsp; '+(j.fit?'Fit '+e(j.fit):'')+(j.win?' &nbsp; Win '+e(j.win):'')+'</p>':'')+'</div>';
 }
 function form(){
- q('#canvas').innerHTML='<div class="editor">'+goBack(origin==='role'?'Back to role':'Back to '+title[view])+'<h1>'+(edit.id?'Edit posting':'Add posting')+'</h1><p>For Greenhouse, paste the job link and select Fill from link. For other sites, paste the title and full description below.</p><section>'+
+ q('#canvas').innerHTML='<div class="editor">'+goBack(origin==='role'?'Back to role':'Back to '+title[view])+'<h1>'+(edit.id?'Edit posting':'Add posting')+'</h1><p>Paste a Greenhouse, Lever, Ashby or SmartRecruiters link and choose Fill from link. For other sites, paste the title and description.</p><section>'+
  '<div class="inline">'+input('url','Employer link',edit.url,'https://…')+btn('fetch','Fill from link')+'</div><div class="fields">'+input('company','Company',edit.company)+input('location','Location',edit.location,'Berlin or remote')+'</div>'+input('role','Job title',edit.title)+input('description','Job description',edit.description,'Paste the full role, responsibilities and requirements here.',11)+
  '<div class="actions">'+btn('post','Save & review','primary')+btn('back','Cancel')+'</div><div id="dup"></div></section></div>';
 }
-function finder(){
- q('#canvas').innerHTML=top('Scan employer boards, then save interesting jobs to Saved roles. Already have a listing? Choose Add posting.',false)+'<section><div class="inline">'+input('boards','Greenhouse board names, separated by commas',state.boards,'n26, wolt, sumup')+btn('scan',icon('find')+' Scan boards','primary')+btn('add','Add posting')+'</div><p id="scanInfo">'+e(scanInfo||'Up to eight boards per search. Saved roles and duplicates are filtered out.')+'</p></section>'+
- hits.map((j,i)=>'<section class="hit"><div class="between"><div><div class="eyebrow">'+e(j.company)+'</div><h2>'+e(j.title)+'</h2><p>'+e(j.location)+'</p></div>'+btn('keep','Save role','primary',i)+'</div><details><summary>Review match</summary>'+match(j)+'</details><details><summary>Read posting</summary><p class="posting">'+e(j.description)+'</p></details>'+profileLink(j)+'</section>').join('');
+let finderState, searchFilters, searchKind='daily', onlyNew=false, maxResults=12, sortMode='fit', pollTimer, filterOpen=false, scheduleOpen=false;
+const copyFilters=x=>JSON.parse(JSON.stringify(x));
+const chips=(field,items,chosen)=>'<div class="pills">'+items.map(x=>'<button type="button" class="pill" data-act="toggleChoice" data-field="'+field+'" data-id="'+e(x)+'" aria-pressed="'+chosen.includes(x)+'">'+e(x)+'</button>').join('')+'</div>';
+const finderActive=()=>view==='find'&&!mode&&!!q('#canvas');
+function boardLinks(){
+ const f=searchFilters;
+ const terms={'Process excellence':'process excellence','AI transformation':'AI transformation','Strategy & operations':'strategy operations','Customer experience':'customer experience','Transformation & change':'transformation','Program management':'program manager','Quality & risk':'quality manager'};
+ const values=f.keywords.split(',').map(s=>s.trim()).filter(Boolean);
+ const picks=values.length?values:f.focus.map(s=>terms[s]);
+ const choices=picks.length?picks:['operations'];
+ const options=choices.map(x=>'<option>'+e(x)+'</option>').join('');
+ return '<div class="webrow"><div><strong>Search other sites</strong><small>These open separately. Their listings are outside the automatic scan.</small></div><select aria-label="Keyword for external sites" id="webterm">'+options+'</select></div><div class="outside" id="outside"></div>';
 }
+function externalLinks(){
+ if(!q('#outside'))return;
+ const f=searchFilters, city=f.places.includes('Berlin area')?'Berlin':'Germany';
+ const position=[val('webterm'),f.titles.length===1?f.titles[0]:'',f.companies.length===1?f.companies[0]:'', f.places.length===1&&f.places[0]==='Remote in Europe'?'remote':''].filter(Boolean).join(' ');
+ const enc=encodeURIComponent,term=enc(position),area=enc(city),path=enc(position.toLowerCase().replace(/\s+/g,'-'));
+ const links={'LinkedIn':'https://www.linkedin.com/jobs/search/?keywords='+term+'&location='+area+(city==='Berlin'?'%2C%20Germany':'')+'&f_TPR=r604800',
+ 'Stepstone':'https://www.stepstone.de/jobs/'+path+'/in-'+(city==='Berlin'?'berlin':'deutschland'),
+ 'Glassdoor':'https://www.glassdoor.de/Job/jobs.htm?sc.keyword='+term+'&locT='+(city==='Berlin'?'C&locId=2622109':'N&locId=96'),
+ 'Indeed':'https://de.indeed.com/jobs?q='+term+'&l='+area+'&fromage=7',
+ 'Agentur für Arbeit':'https://www.arbeitsagentur.de/jobsuche/suche?angebotsart=1&was='+term+'&wo='+area,
+ 'Berlin Startup Jobs':'https://berlinstartupjobs.com/?s='+term,
+ 'Company sites':'https://www.google.com/search?q='+enc('"'+position+'" '+city+' (inurl:careers OR inurl:jobs) -site:linkedin.com -site:glassdoor.com -site:stepstone.de')};
+ q('#outside').innerHTML=Object.entries(links).map(([label,url])=>ext(url,label)).join('');
+}
+function emailControls(){
+ const m=finderState.mail;
+ if(!m.supported)return '<p>Connect email from the hosted Career Desk. This local copy only runs while it is open.</p>';
+ return '<div class="mailPanel"><strong>Daily email</strong><p>'+(m.connected?'Connected to Google. '+(m.delivered?'Last sent on '+when(m.delivered)+'.':'Delivery is pending.'):'Google sends the summary to your own address. Career Desk has no inbox access.')+'</p>'+
+ (m.connected?'':('<details id="connectSteps" '+(m.active?'open':'')+'><summary>Connect Google</summary><p>Copy your private setup script. Open a new Google Apps Script project, replace the sample with the script, save it and run <b>install</b> once. Approve sending to yourself, connecting to this app and scheduling the delivery check. Keep the script private.</p><div class="actions">'+btn('copyMail',m.active?'Copy replacement script':'Copy private script','outline')+ext('https://script.google.com/home/projects/create','New Google script')+btn('checkMail','Check connection','quiet')+'</div><p role="status" id="mailHint"></p></details>'))+
+ (m.active?btn('stopMail','Disconnect email','quiet'):'')+'</div>';
+}
+function schedulePanel(){
+ const p=finderState.prefs,m=finderState.mail;
+ const title=p.enabled?'Daily at '+p.time+' · Berlin time':'Daily search is off';
+ return '<details id="scheduleBox" class="scheduleBox" '+(scheduleOpen?'open':'')+'><summary>'+e(title)+'<span>'+(p.enabled?(m.connected?'Email on':'Email setup'):'Settings')+'</span></summary>'+
+ '<div class="scheduleBody"><div class="fields"><label>Daily search<select id="autoScan">'+opts({yes:'On',no:'Off'},p.enabled?'yes':'no')+'</select></label>'+input('scanTime','Berlin time',p.time,'',0,'time')+'</div>'+
+ '<p>Daily searches use the filters you save here. Searching now leaves that schedule unchanged. New roles are compared with earlier daily results.</p>'+
+ '<div class="actions">'+btn('scheduleSave','Save current filters & time','primary')+btn('restoreDaily','Use saved filters','quiet')+'</div>'+emailControls()+'</div></details>';
+}
+function rememberFilters(){
+ if(!searchFilters||!q('#words'))return;
+ searchFilters.keywords=val('words');
+ searchFilters.excludeJunior=q('#hideJunior').checked;
+}
+function drawSearch(){
+ if(!finderActive())return;
+ const info=finderState, f=searchFilters, c=info.catalog, n=f.companies.length,showOther=q('.otherBox')?.open;
+ const companyChoices=c.companies.filter(x=>!f.companies.includes(x));
+ const names=companyChoices.map(x=>'<option value="'+e(x)+'">'+e(x)+'</option>').join('');
+ const custom=f.companies.length+f.titles.length+Number(!!f.keywords);
+ const panel='<section id="filters"><div class="between"><strong>What kind of work?</strong>'+btn('resetSearch','Reset to my profile','quiet')+'</div>'+
+ chips('focus',c.focus,f.focus)+'<div class="hintline">'+(f.focus.length?'Matches any selected area. '+btn('clearAreas','Clear areas','quiet'):'All areas included. Choose one to narrow the results.')+'</div>'+
+ '<div class="scopeRow"><strong>Where?</strong>'+chips('places',c.places,f.places)+'</div>'+
+ '<details class="narrow" '+(filterOpen?'open':'')+'><summary>Titles, companies & keywords'+(custom?' · '+custom+' active':'')+'</summary>'+
+ '<strong>Job titles</strong>'+chips('titles',c.titles,f.titles)+'<div class="hintline">Leave all titles off to include other senior roles.</div>'+
+ '<div class="fields"><label>Company<select id="companyChoice"><option value="">'+(n?'Add another company':'All companies')+'</option>'+names+'</select></label>'+
+ input('words','Title or company contains',f.keywords,'e.g. automation, lean, Google')+'</div>'+chips('companies',f.companies,f.companies)+
+ '<p>Use commas for alternatives. Clear the role areas for a keyword-only search.</p><label class="tick"><input type="checkbox" id="hideJunior" '+(f.excludeJunior?'checked':'')+'>Hide internships, student and junior roles</label></details>'+
+ '<div class="searchActions">'+btn('scan',icon('find')+(info.running?' Searching…':' Search now'),'primary')+
+ '<span>'+(n||c.companies.length)+' employer'+(n===1?'':'s')+' + '+c.boards.length+' job boards</span></div>'+schedulePanel()+'</section>';
+ q('#canvas').innerHTML='<div class="jobSearch">'+top('Start with your profile or select the areas you want to explore.',btn('add',icon('add')+'Add posting','outline'))+panel+
+ '<details class="otherBox"><summary>Also search LinkedIn, Stepstone, Glassdoor &amp; more</summary><div class="otherSites">'+boardLinks()+'</div></details><div id="progress" role="status"></div><div id="report"></div></div>';
+ q('#words').maxLength=180;if(showOther)q('.otherBox').open=true;
+ externalLinks(); progress(); drawReport();
+}
+function progress(){
+ const area=q('#progress');if(!area)return;
+ const r=finderState.running;
+ q('[data-act="scan"]').disabled=!!r;
+ area.innerHTML=r?'<div class="progress"><strong>Checking '+(r.kind==='daily'?'your daily search':'job sources')+' · '+r.done+' of '+(r.total||'…')+'</strong><progress value="'+r.done+'" max="'+(r.total||1)+'"></progress>You can keep working while this runs.</div>':finderState.error?'<p class="check">'+e(finderState.error)+'</p>':'';
+}
+function drawReport(){
+ const box=q('#report');if(!box)return;
+ const info=finderState, r=info.report;
+ if(!r){
+   box.innerHTML=info.running?'':'<div class="starter"><h3>Ready to search</h3><p>Choose Search now to check employer sites, Arbeitnow, Berlin Startup Jobs and Remotive. Save the roles worth pursuing.</p></div>';return;
+ }
+ const skipped=r.sources.filter(s=>['failed','partial'].includes(s.status));
+ const available=hits.filter(j=>!Desk.dedup(state.jobs,j)),newCount=available.filter(j=>j.new).length;
+ const shown=onlyNew?available.filter(j=>j.new):available.slice();
+ if(sortMode==='recent') shown.sort((a,b)=>(b.published||'').localeCompare(a.published||''));
+ const stamp=when(r.at.slice(0,10))+' · '+r.at.slice(11);
+ const source=(s)=>'<div><span>'+e(s.name)+(s.via==='Job board'?'':' · '+e(s.via))+'</span><span>'+({failed:'Unavailable',partial:'Partial · ',cached:'Cached · ',ok:''}[s.status]||'')+(s.status==='failed'?'':s.hits+' / '+s.count)+'</span></div>';
+ const list=shown.slice(0,maxResults).map(j=>{
+   const a=Desk.assess(j);
+   const posted=j.published?'Posted '+when(j.published):j.updated?'Updated '+when(j.updated):'First seen '+when(j.first);
+   const warning=a.issues[0]||a.checks.find(x=>x.startsWith('Check whether'));
+   return '<article class="listing"><div class="company">'+avatar(j)+'<strong>'+e(j.company)+'</strong>'+(j.new?'<span class="fresh">New</span>':'')+'</div>'+
+   '<h3>'+e(j.title)+'</h3><p>'+e(j.location)+' · '+e(j.source)+' · '+e(posted)+'</p>'+
+   '<div class="reasons">'+j.tags.map(t=>'<span>'+e(t)+'</span>').join('')+'</div>'+
+   (warning?'<p class="check">'+e(warning)+'</p>':'')+
+   '<div class="actions">'+btn('keep',icon('saved')+'Save role','outline',hits.indexOf(j))+ext(j.url,'Open posting')+'</div>'+
+   '<details><summary>Why it matches</summary>'+match(j)+'</details>'+
+   (j.description?'<details><summary>Read job description</summary><p class="posting">'+e(j.description)+'</p></details>':'<small>Open the posting to check the full requirements.</small>')+'</article>';
+ }).join('');
+ const changed=['focus','titles','places','companies','keywords','excludeJunior'].some(k=>JSON.stringify(searchFilters[k])!==JSON.stringify(r.filters[k]));
+ const using=[...r.filters.places,...r.filters.focus,...r.filters.titles,...r.filters.companies,r.filters.keywords].filter(Boolean).join(' · ');
+ box.innerHTML='<div class="between reportHeading"><h2>'+(r.kind==='daily'?'Daily results':'Search results')+'</h2>'+
+ (info.manualAvailable&&info.dailyAvailable?btn('switchReport',r.kind==='daily'?'View manual search':'View daily results','quiet',r.kind==='daily'?'manual':'daily'):'')+'</div>'+
+ '<div id="scanInfo"><span>'+stamp+' · '+Number(r.checked).toLocaleString('en-GB')+' jobs checked · '+(r.sources.length-skipped.length)+' of '+r.sources.length+' sources complete</span>'+
+ '<details><summary>Search details'+(skipped.length?' · '+skipped.length+' incomplete':'')+'</summary><p>'+e(using)+'</p><p>'+r.duplicates+' saved or duplicate listings removed. Counts show matches before deduplication / jobs checked.</p><div class="sourceList">'+[...skipped,...r.sources.filter(s=>!skipped.includes(s))].map(source).join('')+'</div></details></div>'+
+ (changed?'<p class="check">These results use different filters. Choose Search now to apply your changes.</p>':'')+
+ '<div class="between resultBar"><div class="pills">'+btn('allResults','All '+available.length,onlyNew?'pill':'pill chosen')+btn('newResults','New '+newCount,onlyNew?'pill chosen':'pill')+'</div>'+
+ '<select aria-label="Sort results" id="sortJobs">'+opts({fit:'Best fit first',recent:'Newest posting'},sortMode)+'</select></div>'+
+ (!r.baseline?'<p class="firstSearch">First search. New means first seen here, regardless of posting date.</p>':'')+
+ (list||'<div class="starter"><h3>'+(!r.checked?'No listings could be checked':onlyNew?'No new roles this time':'No unsaved matches')+'</h3><p>'+(!r.checked?'Check the sources above and try again later.':onlyNew?'Choose All to review previous matches.':'Try more locations, clear title filters or search the sites below.')+'</p></div>')+
+ (shown.length>maxResults?btn('moreResults','Show more roles','outline'):'');
+}
+function trackSearch(){
+ clearTimeout(pollTimer);
+ if(!finderState?.running||!finderActive())return;
+ pollTimer=setTimeout(async()=>{
+   if(!finderActive())return;
+   try{
+    const reply=await api('search_status',{full:false});
+    if(!finderActive())return;
+    if(reply.running){Object.assign(finderState,reply);progress();trackSearch()}
+    else {rememberFilters();await finder(true)}
+   }catch(err){notice('Search continues in the background. Reopen Find jobs to refresh.',true)}
+ },2000);
+}
+async function finder(keep=false){
+ clearTimeout(pollTimer);
+ if(!keep)q('#canvas').innerHTML='<p role="status">Opening your job search…</p>';
+ try{
+   const info=await api('search_status',{kind:searchKind});
+   if(!finderActive())return;
+   finderState=info;
+   hits=info.report?.jobs||[];
+   if(!searchFilters)searchFilters=copyFilters(info.prefs.filters);
+   if(!keep&&info.running)searchKind=info.running.kind;
+   if(keep){filterOpen=!!q('.narrow')?.open;scheduleOpen=!!q('#scheduleBox')?.open}
+   drawSearch();trackSearch();
+ }catch(err){if(finderActive())q('#canvas').innerHTML='<p>'+e(err.message)+'</p>'+btn('go','Try again','primary','find')}
+}
+async function searchAction(a,id){
+ rememberFilters();
+ filterOpen=q('.narrow')?.open;scheduleOpen=q('#scheduleBox')?.open;
+ if(a==='clearAreas'){searchFilters.focus=[];return drawSearch()}
+ if(a==='resetSearch'||a==='restoreDaily'){
+   searchFilters=copyFilters(a==='resetSearch'?finderState.catalog.default:finderState.prefs.filters);
+   filterOpen=false;return drawSearch();
+ }
+ if(a==='scan'){
+   await api('search_now',{filters:searchFilters});searchKind='manual';onlyNew=false;maxResults=12;
+   scheduleOpen=false;filterOpen=false;return finder();
+ }
+ if(a==='switchReport'){searchKind=id;onlyNew=false;maxResults=12;return finder()}
+ if(a==='moreResults'){maxResults+=12;return drawReport()}
+ if(a==='allResults'||a==='newResults'){onlyNew=a==='newResults';maxResults=12;return drawReport()}
+ if(a==='scheduleSave'){
+   const reply=await api('search_settings',{filters:searchFilters,enabled:val('autoScan')==='yes',time:val('scanTime')});
+   Object.assign(finderState,reply);drawSearch();return notice(reply.prefs.enabled?'Daily search saved for '+reply.prefs.time+' Berlin time.':'Daily search paused.');
+ }
+ if(a==='copyMail'){
+   if(finderState.mail.active&&!confirm('Replace the private connection? The previous script will stop working.'))return;
+   const content=api('connect_mail').then(r=>r.script);
+   try{
+    if(window.ClipboardItem&&navigator.clipboard.write)await navigator.clipboard.write([new ClipboardItem({'text/plain':content.then(s=>new Blob([s],{type:'text/plain'}))})]);
+    else await navigator.clipboard.writeText(await content);
+   }catch(err){await content;return notice('Allow clipboard access for this site and try again.',true)}
+   finderState.mail.active=true;
+   q('#mailHint').textContent='Copied. Paste only into your own private Google script. Run install once, then check the connection.';return;
+ }
+ if(a==='checkMail')return finder(true);
+ if(a==='stopMail'&&confirm('Stop email delivery? Your daily results will remain here.')){
+   await api('stop_mail');return finder(true);
+ }
+ if(a==='keep'){
+   const j={...newJob(),...hits[Number(id)],id:crypto.randomUUID()};
+   if(Desk.dedup(state.jobs,j)){drawReport();return notice('This role is already on your board.')}
+   await saveJob(j);drawReport();return notice('Saved. Open Saved roles to review the job.');
+ }
+}
+
 function backups(){
- q('#canvas').innerHTML=top('Keep a personal copy of your workspace.',false)+'<section><h2>'+state.jobs.length+' records</h2><p>Download your career profile, job history, notes and saved drafts in one private JSON file. Use it to initialise an empty installation.</p>'+btn('backup','Download backup','primary')+'</section><section><h3>Privacy</h3><p>This board is independent of Lovable and Gmail. Searches send public board names or Greenhouse job numbers. Drafts are prepared from your profile using local rules. Nothing is submitted to employers.</p><p>Keep your backup private and out of GitHub.</p></section>';
+ q('#canvas').innerHTML=top('Keep a personal copy of your workspace.',false)+'<section><h2>'+state.jobs.length+' records</h2><p>Download your career profile, job history, notes and saved drafts in one private JSON file. Use it to initialise an empty installation.</p>'+btn('backup','Download backup','primary')+'</section><section><h3>Privacy</h3><p>Searches request public job listings. Daily searches and delivery settings stay on this installation, separate from your backup. Google can deliver the daily summary without reading your inbox. Drafts are prepared from your profile using local rules. Nothing is submitted to employers.</p><p>Keep your backup private and out of GitHub.</p></section>';
 }
 function capture(){
  if(tab==='cv'){draft.tag=val('tag');draft.intro=val('intro');draft.bullets=draft.bullets.map((_,i)=>val('b'+i))}
@@ -266,7 +440,7 @@ async function action(a,id){
    const data=JSON.parse(await f.text());if(!data.profile?.themes)throw Error('Choose your Career Desk private import.');
    Desk.personalise(data.profile);await save(data);return render();
  }
- if(a==='go'){view=id;mode='';selected=term=filter='';return render()}
+ if(a==='go'){clearTimeout(pollTimer);if(id==='find')searchKind='daily';view=id;mode='';selected=term=filter='';return render()}
  if(a==='backup')return download(JSON.stringify(state),'Career_Desk_'+today()+'.json','application/json');
  if(a==='select'){selected=id;mode='role';return render()}
  if(a==='resume'){selected=id;mode='role';return action('draft','')}
@@ -279,9 +453,9 @@ async function action(a,id){
  }
  if(a==='existing')return openJob(state.jobs.find(x=>x.id===id));
  if(a==='back'){mode=mode==='draft'?'role':mode==='form'?origin:'';return render()}
- if(a==='add'||a==='edit'){origin=mode;edit=a==='edit'?{...active()}:newJob();mode='form';return render()}
+ if(a==='add'||a==='edit'){clearTimeout(pollTimer);origin=mode;edit=a==='edit'?{...active()}:newJob();mode='form';return render()}
  if(a==='fetch'){
-   if(!val('url'))throw Error('Paste a Greenhouse job link first.');
+   if(!val('url'))throw Error('Paste an employer link first.');
    if((val('description')||val('role'))&&!confirm('Replace the posting fields with the linked role?'))return;
    const {job}=await api('fetch',{url:val('url')});edit={...edit,...job};dirty=true;return form();
  }
@@ -301,21 +475,21 @@ async function action(a,id){
    if(j.date&&j.date>today())throw Error('The application date cannot be in the future.');
    await saveJob(j);if(j.stage!==filter&&filter)filter='';if(!group(view).some(x=>x.id===j.id))openJob(j);else render();return notice('Tracking saved.');
  }
- if(a==='scan'){
-   const boards=[...new Set(val('boards').split(/[,\s]+/).filter(Boolean))];
-   if(!boards.length||boards.length>8||boards.some(x=>!(/^[a-zA-Z0-9_-]{1,60}$/).test(x)))throw Error('Use one to eight Greenhouse board names.');
-   await save({...state,boards:boards.join(', ')});q('#scanInfo').textContent='Checking employer boards…';
-   const batch=await Promise.allSettled(boards.map(board=>api('scan',{board})));
-   const missing=boards.filter((_,i)=>batch[i].status==='rejected');
-   const found=batch.flatMap(x=>x.value?.jobs||[]);hits=Desk.shortlist(found,state.jobs);
-   scanInfo=(missing.length===boards.length?'No boards could be reached. Try a pasted description.':found.length+' roles checked · '+hits.length+' new matches.')+(missing.length?' Unavailable boards include '+missing.join(', ')+'.':'');
-   return finder();
+ if(a==='toggleChoice'){
+   const button=[...q('#filters').querySelectorAll('button[data-act="toggleChoice"]')].find(x=>x.dataset.id===id);
+   const name=button.dataset.field;
+   rememberFilters();
+   let choices=searchFilters[name], on=choices.includes(id);
+   if(name==='places'&&on&&choices.length===1)throw Error('Keep at least one location selected.');
+   if(on)choices.splice(choices.indexOf(id),1);else choices.push(id);
+   button.setAttribute('aria-pressed',String(!on));
+   const narrow=q('.narrow').open, settings=q('#scheduleBox').open;
+   const before=[val('autoScan'),val('scanTime')];
+   filterOpen=narrow;scheduleOpen=settings;drawSearch();
+   q('#autoScan').value=before[0];q('#scanTime').value=before[1];
+   [...q('#filters').querySelectorAll('button[data-act="toggleChoice"]')].find(x=>x.dataset.id===id)?.focus({preventScroll:true});return
  }
- if(a==='keep'){
-   const j={...newJob(),...hits[Number(id)],id:crypto.randomUUID()};
-   if(!Desk.dedup(state.jobs,j))await saveJob(j);
-   hits.splice(Number(id),1);finder();return notice('Saved. Open Saved roles to review the job.');
- }
+ if(mode===''&&finderActive()&&q('#filters'))return searchAction(a,id);
  if(a==='draft'){
    if(active().description.trim().length<180)throw Error('Please add the full posting first.');
    mode='draft';tab='cv';draft=active().draft?structuredClone(active().draft):Desk.draft(active(),state.profile);return render();
@@ -356,6 +530,17 @@ root.addEventListener('click',async ev=>{
 });
 root.addEventListener('input',ev=>{
  const id=ev.target.id;
+ if(ev.target.closest('.jobSearch')){
+   if(id==='companyChoice'&&ev.target.value){
+     rememberFilters();searchFilters.companies.push(ev.target.value);filterOpen=true;scheduleOpen=q('#scheduleBox').open;
+     const before=[val('autoScan'),val('scanTime')];drawSearch();
+     q('#autoScan').value=before[0];q('#scanTime').value=before[1];q('#companyChoice').focus({preventScroll:true});return;
+   }
+   if(id==='sortJobs'){sortMode=val('sortJobs');drawReport()}
+   if(id==='webterm')externalLinks();
+   if(id==='words'||id==='hideJunior'){rememberFilters();q('.otherSites').innerHTML=boardLinks();externalLinks();drawReport()}
+   return
+ }
  if(id==='caseSearch'){
   searchCases(ev.target.value);return;
  }
@@ -364,6 +549,8 @@ root.addEventListener('input',ev=>{
  if(!['import','focus'].includes(id))dirty=true;
 });
 window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue=''}});
-try{state=(await api('load')).state;if(!state)return intro();Desk.personalise(state.profile);render()}
+try{state=(await api('load')).state;if(!state)return intro();Desk.personalise(state.profile);
+ if (new URLSearchParams(location.search).get('view')==='find')view='find';
+ render()}
 catch(err){root.textContent='Could not open Career Desk. '+err.message}
 })();

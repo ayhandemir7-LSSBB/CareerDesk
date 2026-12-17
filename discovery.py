@@ -1,0 +1,323 @@
+"""Public vacancies. Network destinations are fixed, never taken from posting URLs."""
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime, timezone
+import hashlib
+import json
+import re
+import time
+import unicodedata
+from urllib.parse import urlsplit, parse_qs, urljoin
+from urllib.robotparser import RobotFileParser
+
+import requests
+from bs4 import BeautifulSoup
+from jobs import plain, BOARD
+
+# Only the adapter needs to know a company's board identifier.
+BOARDS = {
+    'N26':('Greenhouse','n26'), 'SumUp':('Greenhouse','sumup'), 'Wolt':('Greenhouse','wolt'),
+    'GetYourGuide':('Greenhouse','getyourguide'), 'HelloFresh':('Greenhouse','hellofresh'),
+    'Zalando':('Greenhouse','zalando'), 'Flix':('Greenhouse','flixmobility'),
+    'Adyen':('Greenhouse','adyen'), 'Celonis':('Greenhouse','celonis'),
+    'Via':('Greenhouse','ridewithvia'), 'Project A':('Greenhouse','projectaservicesgmbhcokg'),
+    'Flaconi':('Greenhouse','flaconi'), 'GROPYUS':('Greenhouse','gropyus'),
+    'JetBrains':('Greenhouse','jetbrains'), 'AUTO1 Group':('Greenhouse','auto1group'),
+    'n8n':('Ashby','n8n'), 'Qonto':('Ashby','qonto'), 'DeepL':('Ashby','DeepL'),
+    'Doctolib':('Ashby','doctolib'), 'Langdock':('Ashby','langdock'), 'bunch':('Ashby','bunch'),
+    'Almedia':('Ashby','almedia'), 'Taktile':('Ashby','taktile'), 'Peec AI':('Ashby','Peec'),
+    'Oviva':('Ashby','oviva'), 'Lovable':('Ashby','lovable'), 'Mistral AI':('Lever','mistral'),
+    'JustWatch':('Lever','justwatch'), 'Spotify':('Lever','spotify'), 'Malt':('Lever','malt'),
+    'Delivery Hero':('SmartRecruiters','DeliveryHero'), 'Flink':('SmartRecruiters','Flink3'),
+    'Vattenfall':('SmartRecruiters','Vattenfall'), 'SIXT':('SmartRecruiters','SIXT'),
+    'Enpal':('SmartRecruiters','EnpalBV'), 'Bosch':('SmartRecruiters','BoschGroup'),
+}
+REGIONAL = ('Arbeitnow', 'Berlin Startup Jobs', 'Remotive')
+FOCUS = {
+    'Process excellence':r'process|operational excellence|operations excellence|continuous improvement|business excellence|lean (?:six|manager|lead|expert|management)|six sigma|kaizen|prozess\w*|verbesserung\w*',
+    'AI transformation':r'ai|genai|generative ai|artificial intelligence|ki|kunstliche intelligenz|agentic|automation|automatisierung\w*|n8n',
+    'Strategy & operations':r'operations?|ops|business strategy|strategy execution|strategic (?:initiatives|planning|projects)|business planning|business steering|geschaftsprozess\w*|betriebsleiter\w*',
+    'Customer experience':r'customer (?:experience|support|care|journey|service|operations)|cx|service (?:quality|delivery|excellence)|contact cent(?:er|re)|partner support|kundenservice\w*|kundenerlebnis\w*',
+    'Transformation & change':r'transformation\w*|change (?:management|manager|lead)|organisational effectiveness|digitalisierung\w*|operating model',
+    'Program management':r'program(?:me)?s?|programmmanagement|programmleiter\w*|portfolio management|pmo|project lead|projektleiter\w*',
+    'Quality & risk':r'quality (?:manager|management|lead|assurance|control|operations|excellence)|supplier quality|qualitats\w*|trust (?:and )?safety|risk operations|internal controls'
+}
+TITLES = {'Lead':r'lead|leader|leitung|leiter\w*|teamlead','Manager':r'\w*manager\w*|management',
+          'Head of':r'head|bereichsleiter\w*','Consultant':r'consult\w*|berater\w*|beratung\w*|adviso\w*',
+          'Principal':r'principal','Product owner':r'product owner|product manager|produktmanager\w*',
+          'Senior':r'senior|sr|expert\w*'}
+PLACES = ['Berlin area','Germany','Remote in Europe','DACH']
+DEFAULT = {'focus':list(FOCUS)[:6], 'titles':[], 'companies':[], 'keywords':'',
+           'places':['Berlin area','Remote in Europe'],'excludeJunior':True}
+AI_TRACK = r'\b(?:developer|entwickler\w*|engineer|scientist|architect|designer|sales representative|account executive|recruiter|internship)\b'
+JUNIOR = r'\b(?:junior|jr|trainee|student\w*|werkstudent\w*|interns?|internship|ausbildung\w*|praktik\w*|apprentice\w*)\b'
+DE = r'\b(?:de|germany|deutschland|hamburg|munich|munchen|cologne|koln|frankfurt|leipzig|stuttgart|dusseldorf|hannover|bremen|dortmund|dresden|bonn|nurnberg|nuremberg|karlsruhe|mannheim|essen|augsburg|munster|bavaria|sachsen|hessen|baden wurttemberg|bayern|nrw|dach)\b'
+BERLIN = r'\b(?:berlin|potsdam|oranienburg|brandenburg|grunheide|schonefeld|teltow|kleinmachnow)\b'
+EU = r'\b(?:eu|europe|europa|european union|emea|worldwide|anywhere|global|european economic area|eea)\b'
+
+def norm(s):
+    s=unicodedata.normalize('NFKD',str(s or '').casefold())
+    s=''.join(c for c in s if not unicodedata.combining(c))
+    return ' '.join(re.findall(r'[a-z0-9]+',s))
+
+def options(raw):
+    if not isinstance(raw,dict): raise ValueError('Check your search filters.')
+    out={}
+    for key,allowed in [('focus', FOCUS), ('places', PLACES), ('titles', TITLES), ('companies', BOARDS)]:
+        values=raw.get(key,DEFAULT[key])
+        if not isinstance(values,list) or any(v not in allowed for v in values):
+            raise ValueError('Refresh and choose from the available filters.')
+        out[key]=list(dict.fromkeys(values))
+    out['keywords']=str(raw.get('keywords','')).strip()[:180]
+    out['excludeJunior']=bool(raw.get('excludeJunior',True))
+    if not out['places']: raise ValueError('Choose a location.')
+    return out
+
+def safe(url):
+    try:
+        u=urlsplit(url)
+        return bool(u.scheme=='https' and u.hostname and not u.username and not u.password and not re.search(r'[\s\\]',url))
+    except (TypeError,ValueError,AttributeError): return False
+
+def identities(j):
+    company=re.sub(r'\b(gmbh|se|ag|inc|ltd|group|bv|limited)\b','',norm(j['company'].split(' (')[0])).strip()
+    title=re.sub(r'\b([mfwdx] [mfwdx] [mfwdx]|all genders|all gender|gn|gnb)\b','',norm(j['title'])).strip()
+    keys={'t:'+company+'|'+' '.join(title.split())}
+    if safe(j.get('url','')):
+        u=urlsplit(j['url'])
+        ids=parse_qs(u.query)
+        code=next((ids[x][0] for x in ('gh_jid','jobId','id','jk','currentJobId') if ids.get(x)),'')
+        if u.path.strip('/') or code: keys.add('u:'+u.hostname+u.path.rstrip('/')+'|'+code)
+    return keys
+
+def stable(key):
+    return hashlib.sha256(key.encode()).hexdigest()[:24]
+
+def where(loc):
+    loc=norm(loc)
+    if re.search(r'\b(?:usa|united states|canada|australia)\b',loc) and not re.search(r'\b(?:germany|deutschland|emea|europe)\b',loc):return set()
+    local=bool(re.search(BERLIN,loc))
+    de=local or bool(re.search(DE,loc))
+    regions=set()
+    if local: regions.add(PLACES[0])
+    if de: regions.add(PLACES[1])
+    if (re.search(r'\b(?:remote|homeoffice|home office|worldwide|anywhere)\b',loc)
+            and (de or re.search(EU,loc) or loc=='remote')):
+        regions.add(PLACES[2])
+    if de or re.search(r'\b(?:austria|osterreich|switzerland|schweiz|zurich|wien|vienna|basel|ch|at)\b',loc):
+        regions.add(PLACES[3])
+    return regions
+
+def match(j, filters):
+    if not j.get('company') or not j.get('title') or not safe(j.get('url')): return
+    regions=where(j['location'])
+    if not regions.intersection(filters['places']): return
+    if filters['companies'] and not any(norm(c)==norm(j['company']) or norm(j['company']).startswith(norm(c)+' ') for c in filters['companies']): return
+    title=norm(j['title'])
+    if filters['excludeJunior'] and re.search(JUNIOR,title): return
+    if filters['titles'] and not any(re.search(r'\b(?:'+TITLES[k]+r')\b',title) for k in filters['titles']): return
+    phrases=[norm(x) for x in filters['keywords'].split(',') if norm(x)]
+    text=title+' '+norm(j['company'])
+    if phrases and not any(' '+k+' ' in ' '+text+' ' for k in phrases): return
+    tags=[k for k in filters['focus'] if re.search(r'\b(?:'+FOCUS[k]+r')\b',title)]
+    if not tags and filters['focus']: return
+    if not phrases and filters['focus'] and re.search(AI_TRACK,title) and not re.search(r'\b(?:manager|lead|head|principal consultant)\b',title): return
+    senior=bool(re.search(r'\b(?:sr|senior|manager|head|lead|principal|expert|consultant|owner|leiter\w*)\b',title))
+    # Equal weight for AI delivery and process excellence. No employer-based weighting.
+    score=6*int(PLACES[0] in regions)+4*int(senior)+4*int(bool(set(tags)&set(list(FOCUS)[:2])))+min(len(tags),3)
+    if re.search(r'\b(?:director|vice president)\b',title):score-=4
+    if re.search(r'\b(?:sales|revenue|marketing|finance|people|hr|legal) (?:ops|operations)\b',title):score-=4
+    if re.search(r'(?:fluent|native|c1|c2|b2).{0,18}german|german.{0,18}(?:required|c1|c2|b2)|verhandlungssicher\w* deutsch',j.get('description',''),re.I):score-=4
+    return dict(j,tags=tags,rank=score)
+
+def date(value):
+    if isinstance(value,(int,float)):
+        return datetime.fromtimestamp(value/1000 if value>1e11 else value,timezone.utc).date().isoformat()
+    return str(value or '')[:10] if re.match(r'^\d{4}-\d{2}-\d{2}',str(value)) else ''
+
+def row(company, title, loc, url, source, description='', published='', **extra):
+    return dict(company=str(company or '')[:150],title=str(title or '')[:250],location=str(loc or '')[:350],
+                url=url or '',source=source,description=plain(description)[:25000],published=date(published),**extra)
+
+def download(url,limit=16000000,**query):
+    with requests.get(url, params=query, timeout=(3.1,8), allow_redirects=False, stream=True,
+                      headers={'User-Agent':'CareerDesk/1.0 (personal job search)'}) as r:
+        if r.status_code!=200: raise ValueError('Source unavailable')
+        buf=bytearray()
+        for part in r.iter_content(65536):
+            buf.extend(part)
+            if len(buf)>limit: raise ValueError('Feed too large')
+        return bytes(buf)
+
+def get(url,**kwargs): return json.loads(download(url,**kwargs))
+
+GH='https://boards-api.greenhouse.io/v1/boards/'
+ASH='https://api.ashbyhq.com/posting-api/job-board/'
+LEV='https://api.lever.co/v0/postings/'
+SMART='https://api.smartrecruiters.com/v1/companies/'
+
+def smart_job(company,slug,j):
+    loc=j.get('location') or {}
+    location=', '.join(filter(None,[loc.get('city'),loc.get('region'),loc.get('country'),'Remote' if loc.get('remote') else '']))
+    number=str(j['id'])
+    if not re.fullmatch(r'[\w-]{1,60}',number):raise ValueError('Invalid posting number')
+    parts=j.get('jobAd',{}).get('sections',{})
+    desc='\n'.join((v or {}).get('text','') or '' for v in parts.values())
+    return row(company,j.get('name'),location,j.get('postingUrl') or 'https://jobs.smartrecruiters.com/'+slug+'/'+number,
+               'SmartRecruiters',desc,j.get('releasedDate'),ref=number)
+
+def employer(company,provider,slug):
+    if not BOARD.fullmatch(slug):raise ValueError('Invalid company')
+    if provider=='Greenhouse':
+        data=get(GH+slug+'/jobs')['jobs']
+        for j in data:
+            yield row(company,j['title'],(j.get('location') or {}).get('name'),j.get('absolute_url'),provider,
+                      updated=date(j.get('updated_at')),ref=str(j['id']))
+    elif provider=='Ashby':
+        for j in get(ASH+slug)['jobs']:
+            if j.get('isListed') is False:continue
+            loc=[j.get('location'),*[(s or {}).get('location') for s in j.get('secondaryLocations') or []]]
+            if j.get('isRemote') or j.get('workplaceType')=='Remote':loc.append('Remote')
+            yield row(company,j.get('title'),', '.join(dict.fromkeys(filter(None,loc))),j.get('jobUrl'),provider,
+                      j.get('descriptionPlain') or j.get('descriptionHtml'),j.get('publishedAt'))
+    elif provider=='Lever':
+        for offset in range(0,1000,100):
+            chunk=get(LEV+slug+'?mode=json&limit=100',skip=offset)
+            for j in chunk:
+                c=j.get('categories') or {}
+                loc=', '.join(filter(None,(c.get('location'),j.get('country'),j.get('workplaceType'))))
+                desc='\n'.join(filter(None,[j.get('descriptionPlain'),*[x.get('content') for x in j.get('lists',[])],j.get('additionalPlain')]))
+                yield row(company,j.get('text'),loc,j.get('hostedUrl'),provider,desc,j.get('createdAt'))
+            if len(chunk)<100: break
+    elif provider=='SmartRecruiters':
+        for offset in range(0,1000,100):
+            data=get(SMART+slug+'/postings?country=de&limit=100',offset=offset)
+            for j in data['content']:yield smart_job(company,slug,j)
+            if not data['content'] or offset+len(data['content'])>=int(data.get('totalFound',0)):break
+
+def details(j):
+    provider,slug=BOARDS[j['company']]
+    ref=j['ref']
+    if not re.fullmatch(r'[\w-]{1,60}',ref):return j
+    if provider=='Greenhouse' and ref.isdigit():
+        data=get(GH+slug+'/jobs/'+ref)
+        return dict(j,description=plain(data.get('content'))[:25000])
+    if provider=='SmartRecruiters':
+        data=get(SMART+slug+'/postings/'+ref)
+        return dict(j,description=smart_job(j['company'],slug,data)['description'])
+    return j
+
+def berlin_jobs():
+    site='https://berlinstartupjobs.com/'
+    rules=RobotFileParser()
+    rules.parse(download(site+'robots.txt',300000).decode('utf-8','replace').splitlines())
+    for path in ('operations/','product-management/','skill-areas/business-development/'):
+        if not rules.can_fetch('CareerDesk',site+path):continue
+        soup=BeautifulSoup(download(site+path,2500000),'html.parser')
+        for anchor in soup.select('h4 a[href]'):
+            link=urljoin(site,anchor['href'])
+            card=anchor.find_parent('li') or anchor.find_parent('article')
+            if not card or not link.startswith(site):continue
+            org=card.select_one('a[href*="/companies/"], a[href*="/company/"], a[class*="company"]')
+            if org:yield row(org.get_text(strip=True),anchor.get_text(' ',strip=True),'Berlin',link,'Berlin Startup Jobs')
+
+def feed(source):
+    if source=='Arbeitnow':
+        for pg in range(1,7):
+            data=get('https://www.arbeitnow.com/api/job-board-api',page=pg)
+            for j in data['data']:
+                loc=(j.get('location') or '')+(' · Remote' if j.get('remote') else '')
+                yield row(j.get('company_name'),j.get('title'),loc,j.get('url'),source,j.get('description'),j.get('created_at'))
+            if not data.get('links',{}).get('next'):break
+    elif source=='Remotive':
+        for j in get('https://remotive.com/api/remote-jobs',limit=32000000)['jobs']:
+            loc=(j.get('candidate_required_location') or 'Worldwide')+' · Remote'
+            if where(loc):
+                yield row(j.get('company_name'),j.get('title'),loc,j.get('url'),source,j.get('description'),j.get('publication_date'))
+    elif source=='Berlin Startup Jobs':
+        yield from berlin_jobs()
+    else:yield from employer(source,*BOARDS[source])
+
+# Cache jobs on the private disk, including during deployment restarts. A scan
+# retains only matching rows in memory and never treats a failed feed as empty.
+import gzip
+import os
+import tempfile
+
+def replace(path,raw):
+    path.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=path.parent,delete=False) as t:
+        t.write(raw)
+        t.flush()
+        os.fsync(t.fileno())
+    os.replace(t.name,path)
+
+def cache_rows(path,source,now):
+    ttl={'Remotive': 21600,'Berlin Startup Jobs': 7200,'Arbeitnow': 3600}.get(source,1200)
+    file=path/(stable(source)+'.gz')
+    if file.exists() and now-file.stat().st_mtime<ttl:
+        try:return json.loads(gzip.decompress(file.read_bytes())),True,False
+        except (ValueError,OSError,EOFError):pass
+    rows=[]
+    partial=False
+    try:
+        for j in feed(source):
+            if j['title'] and j['company'] and safe(j.get('url')): rows.append(j)
+    except Exception:
+        if not rows: raise
+        partial=True
+    if not rows and source in REGIONAL:raise ValueError('Feed returned no usable listings')
+    if not partial:
+        replace(file,gzip.compress(json.dumps(rows,ensure_ascii=False).encode(),compresslevel=2))
+    return rows,False,partial
+
+def run(path,filters,saved,progress=lambda done,total:None):
+    cache=path/'sources'
+    if cache.exists():
+        for item in cache.iterdir():
+            if item.suffix in {'.txt','.gz'} and item.stat().st_mtime<time.time()-7*86400:item.unlink(missing_ok=True)
+    selected=(filters['companies'] or list(BOARDS))+list(REGIONAL)
+    checked=0
+    sources={}
+    matches=[]
+    def collect(source):
+        rows,reused,partial=cache_rows(cache,source,time.time())
+        filtered=[r for j in rows if (r:=match(j,filters))]
+        return dict(name=source,via=BOARDS.get(source,('Job board',))[0],count=len(rows),hits=len(filtered),
+                    status='partial' if partial else 'cached' if reused else 'ok'),filtered
+    progress(0,len(selected))
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        futures={pool.submit(collect,name):name for name in selected}
+        for f in as_completed(futures):
+            name=futures[f]
+            try:
+                meta,found=f.result()
+                checked+=meta['count']
+                matches.extend(found)
+                sources[name]=meta
+            except Exception:
+                sources[name]=dict(name=name,via=BOARDS.get(name,('Job board',))[0],status='failed',count=0,hits=0)
+            progress(len(sources),len(selected))
+    seen=set().union(*(identities(j) for j in saved))
+    unique=[]
+    for j in sorted(matches,key=lambda j:(j['source'] in REGIONAL,-j['rank'],j['url'])):
+        keys=identities(j)
+        if not seen.intersection(keys):unique.append(j)
+        seen.update(keys)
+    unique.sort(key=lambda j:(j['rank'],j['published']),reverse=True)
+    # Only request details from trusted employer endpoints and only for matches.
+    def enrich(j):
+        if not j.get('ref') or j.get('description'):return
+        file=cache/(stable(j['url']+j.get('updated',''))+'.txt')
+        try:
+            if file.exists() and time.time()-file.stat().st_mtime<86400:
+                j['description']=file.read_text()
+            else:
+                j.update(details(j))
+                if j.get('description'):replace(file,j['description'].encode())
+            j.update(match(j,filters) or {})
+        except Exception:pass  # Keep a usable source link even if details failed.
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        list(pool.map(enrich, [j for j in unique if j.get('ref')][:40]))
+    unique.sort(key=lambda j:(j['rank'],j['published']),reverse=True)
+    return dict(checked=checked, jobs=unique, sources=[sources[n] for n in selected],
+                duplicates=len(matches)-len(unique))

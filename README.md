@@ -1,6 +1,6 @@
 # Career Desk
 
-A single-user Gradio application for reviewing jobs, tracking applications and preparing PDF drafts. All matching and drafting run from the private profile and local rules. No hosted language model, API key, Gmail access or submission service is used.
+A single-user Gradio application for reviewing jobs, tracking applications and preparing PDF drafts. All matching and drafting run from the private profile and local rules. Public feeds supply job searches. The optional Google sender only receives the daily summary and never reads the inbox.
 
 ## Open on a Mac
 
@@ -20,11 +20,11 @@ Use **Saved roles** for new opportunities, the shortlist and drafts. **Applicati
 
 ## A normal work session
 
-1. Open **Find jobs** to scan up to eight Greenhouse boards. Board names are the tokens in the employer's Greenhouse URL. Results filter by title and geography. Verify the posting, language requirement and remote work location yourself. A remote listing may have country restrictions.
-2. Select **Save role**, or use **Add posting** with an employer link and the job text. Greenhouse links can fill the fields. Paste the description for other sites. Search **All roles** first for an existing application. The duplicate check considers similar company and job names or the same link.
+1. Open **Find jobs** and choose **Search now**. Select areas or locations to narrow results. Use **Titles, companies & keywords** for extra filters. A match needs one selection from each active group. Keywords separated by commas search title or company. Check remote eligibility and language requirements at the source.
+2. Select **Save role**, or use **Add posting** with an employer link and the job text. Greenhouse, Lever, Ashby and SmartRecruiters links can fill the fields. Paste the description for other sites. Search **All roles** first for an existing application. The duplicate check considers similar company and job names or the same link.
 3. Review the evidence and gaps. New priorities come from keyword overlap, title and geography. Company tier is ignored. Historic Fit and Win scores remain separate. Use **Portfolio** to search the project index.
 4. Open **Prepare application** after entering at least 180 characters of posting text. Check that the input really is complete. A saved summary can be shorter than the full vacancy. Review the headline, evidence and letter. Change the evidence focus and click **Rebuild drafts** to replace the current edits. Save your changes before leaving. Use the CV and cover letter tabs for individual PDF downloads. The renderer refuses overflow. Check the files before applying.
-5. You decide whether to apply. Record the date, stage and next review in **Tracking**. **Follow-ups** shows applications after seven days unless you set a different review date. The app never sends reminders or contacts employers.
+5. You decide whether to apply. Record the date, stage and next review in **Tracking**. **Follow-ups** shows applications after seven days unless you set a different review date. The app never contacts employers.
 6. Download the private JSON from **Your data** regularly. Import on an empty installation only. A second tab with older changes is prevented from overwriting the first one.
 
 ## Render deployment
@@ -38,3 +38,15 @@ The Docker blueprint requests one paid Starter web service in Frankfurt with a 1
 ## Verification
 
 Run `python test_app.py` for the in-process Gradio tests. With the original private snapshot in private/workspace/desk.json, run `node test.js` first to add PDF cases. Use Node 22 or newer and jsdom for `node test_ui.js`. The snapshot tests assume the initial application counts and sample draft. They run against copies in memory or temporary directories. The UI tests use mocked responses. Job-board availability, deployment and real browser startup require a network-enabled runtime.
+
+## Daily search
+
+A single background worker in the Render web process starts at 08:00 Europe/Berlin by default. It catches up after startup if today's check is overdue. The local scheduler starts disabled. Change the time, pause it or save filters in **Find jobs**. Search results, delivery settings and history are on the persistent disk under discovery/. They do not modify desk.json or travel with a board export. A manual search and a daily search have independent histories. First seen means new to this search history, regardless of the listing date. Refresh the browser to see a later completed daily run.
+
+Search uses public employer postings from Greenhouse, Ashby, Lever and SmartRecruiters plus Arbeitnow, Berlin Startup Jobs and Remotive. Data coverage varies. Search details shows unavailable and partial feeds. Listings are cached for 20 minutes for employers, one hour for Arbeitnow, two hours for the Berlin listings and six hours for Remotive. Employer detail requests are bounded. SmartRecruiters focuses on Germany. External search links, including LinkedIn, Stepstone and Glassdoor, open independently and are excluded from the automated counts. The CV is never sent as a search query.
+
+## Optional private delivery
+
+From the hosted app, open the daily settings and choose **Connect Google**. Paste the private script into your own new script.google.com project. Save and run install once using the Google account on the CV. The script checks the day's digest every ten minutes. Google requests permissions for external requests, identifying the current email address, triggers and sending email. It needs no mailbox reading. The report goes to the same account. First connection can send the current day's digest. No mail is sent when daily search is off. Disconnect in Career Desk to invalidate the read-only summary token. Remove the trigger from the Google project to explicitly stop the checks. Keep the script private. Do not commit credentials.
+
+Run python test_search.py to verify filters, source adapters, scheduling, persistence and delivery with isolated fixtures.

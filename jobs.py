@@ -1,4 +1,4 @@
-"""Public Greenhouse requests only. No private data is passed to the boards."""
+"""Public employer requests. No private data is passed to the boards."""
 import html
 import re
 from urllib.parse import urlparse
@@ -55,3 +55,27 @@ def resolve(url):
     if not roles:
         raise ValueError("Posting unavailable. Paste its text below.")
     return roles[0]
+
+
+def resolve_public(url):
+    """Autofill only from known public endpoints, never from arbitrary URLs."""
+    import discovery as d
+    u=urlparse(url)
+    parts=u.path.strip('/').split('/')
+    if u.scheme!='https' or len(parts)<2 or not BOARD.fullmatch(parts[0]):
+        raise ValueError('Paste the full vacancy from the original site.')
+    if u.netloc in {'boards.greenhouse.io','job-boards.greenhouse.io','job-boards.eu.greenhouse.io'}:
+        return resolve(url)
+    supported={'jobs.ashbyhq.com':'Ashby','jobs.lever.co':'Lever','jobs.smartrecruiters.com':'SmartRecruiters'}
+    provider=supported.get(u.netloc)
+    if provider:
+        slug,ref=parts[:2]
+        name=next((k for k,p in d.BOARDS.items() if p==(provider,slug)),slug)
+        try:
+            if provider=='SmartRecruiters' and re.fullmatch(r'\d{1,20}',ref.split('-')[0]):
+                return d.smart_job(name,slug,d.get(d.SMART+slug+'/postings/'+ref.split('-')[0]))
+            for j in d.employer(name,provider,slug):
+                if d.safe(j['url']) and urlparse(j['url']).path.strip('/').split('/')[:2]==parts[:2]:return j
+        except Exception:
+            pass
+    raise ValueError('This link could not be filled automatically. Paste the company, job title and description.')

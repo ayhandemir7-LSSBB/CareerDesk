@@ -7,3 +7,6 @@
 !desk.js
 !style.css
 !Dockerfile
+!discovery.py
+!schedule.py
+!mailer.py

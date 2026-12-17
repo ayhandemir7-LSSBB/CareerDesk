@@ -9,13 +9,21 @@ let downloaded='';
 w.HTMLAnchorElement.prototype.click=function(){downloaded=this.download};
 let stored=JSON.parse(fs.readFileSync('private/workspace/desk.json'));
 if(fs.existsSync('private/workspace/portfolio.json')) Object.assign(stored.profile,JSON.parse(fs.readFileSync('private/workspace/portfolio.json')));
+const defaults={focus:['AI transformation','Process excellence'],titles:[],places:['Berlin area'],companies:[],keywords:'',excludeJunior:true};
+let prefs={enabled:true,time:'08:00',filters:defaults},report;
+const catalog={default:defaults,boards:['Arbeitnow'],companies:['Wolt','N26'],places:['Berlin area','Germany'],titles:['Lead'],focus:defaults.focus};
 const job={company:'Test Studio',title:'Head of Process Excellence',location:'Berlin',url:'https://example.com/1',source:'Greenhouse',description:'Lead customer operations and process improvement across Germany. Own the operating model, AI adoption and change management. Work with senior leaders to test new service standards across multiple markets.'};
 w.server={command: async data=>{
  switch(data.action){
  case 'load':return {state:structuredClone(stored)};
  case 'fetch':return {job};
  case 'save':assert.equal(data.expected,stored?.revision??-1);stored=structuredClone(data.state);stored.revision=data.expected+1;return {revision:stored.revision};
- case 'scan':if(data.board==='wolt')return {error:'offline'};return {jobs:[job,{...job,title:'AI Adoption Lead',url:'https://example.com/2'}]};
+ case 'search_status':return structuredClone({catalog,prefs,report,mail:{supported:true},running:null});
+ case 'search_settings':prefs=structuredClone(data);return {prefs};
+ case 'search_now':
+  report={kind:'manual',at:'2026-12-17 08:00',filters:structuredClone(data.filters),checks:3,checked:33,duplicates:1,sources:[{name:'Wolt',status:'failed',hits:0,count:0,via:'Greenhouse'},{name:'N26',status:'ok',count:33,hits:1,via:'Greenhouse'}],
+  jobs:[{...job,title:'AI Adoption Lead',url:'https://example.com/2',new:true,first:'2026-12-17',tags:['AI transformation']}]};
+  return {running:null};
  case 'pdf':assert.ok(data.rows.length>5);return {bytes:Buffer.from('%PDF-').toString('base64')};
  default:throw Error('Unexpected request');
  }
@@ -42,7 +50,15 @@ const field=(id,text)=>{let x=query('#'+id);x.value=text;x.dispatchEvent(new w.E
  await click('saveDraft');await click('back');
  field('stage','applied');await click('track');assert.equal(stored.jobs[0].stage,'applied');assert.ok(stored.jobs[0].date);
  await click('back');await click('add');field('company',job.company);field('role',job.title);await click('post');assert.ok(query('#dup').textContent.includes('Already'));await click('existing');
- await click('go','find');await click('scan');assert.ok(query('#scanInfo').textContent.includes('wolt'));
+ await click('go','find');assert(!d.querySelector('#boards'));
+ assert.equal(query('button[data-id="AI transformation"]').getAttribute('aria-pressed'),'true');
+ await click('toggleChoice','Process excellence');await click('toggleChoice','Lead');
+ field('companyChoice','N26');field('words','adoption');field('scanTime','07:15');
+ await click('scheduleSave');assert.equal(prefs.time,'07:15');assert.deepEqual([...prefs.filters.companies],['N26']);
+ assert.ok(query('a[href*="linkedin.com"]').href.includes('adoption'));
+ await click('scan');assert.ok(query('#scanInfo').textContent.includes('Wolt'));
+ assert.deepEqual([...report.filters.titles],['Lead']);assert.equal(report.filters.keywords,'adoption');
+ await click('newResults');
  assert.equal(d.querySelectorAll('button[data-act="keep"]').length,1);await click('keep');assert.equal(stored.jobs.length,104);
  await click('go','stories');
  if(stored.profile.builds){

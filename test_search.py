@@ -1,0 +1,128 @@
+"""Public-feed fixtures and isolated daily search and delivery tests."""
+import json, os, re, tempfile, unittest
+from pathlib import Path
+from unittest.mock import patch
+from datetime import datetime
+import gradio as gr
+from fastapi.testclient import TestClient
+import app
+import discovery as d
+from schedule import Search, clock, digest, eligible, ZONE
+from mailer import Mail
+from jobs import resolve_public
+
+def vacancy(i=1, **fields):
+    j=d.row('N26','Process Excellence Manager','Berlin','https://example.org/'+str(i),'Greenhouse')
+    return {**j,**fields}
+
+def board():
+    return dict(jobs=[],profile={'head':['','','Test · owner@example.org']})
+
+class DiscoveryTests(unittest.TestCase):
+    def setUp(self):
+        temp=tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root=Path(temp.name)
+        self.s=Search(self.root,board,True)
+    def test_geo_focus_titles(self):
+        f=d.options({})
+        self.assertTrue(d.match(vacancy(title='Senior KI Transformation Consultant'),f))
+        self.assertTrue(d.match(vacancy(title='Prozessmanager (m/w/d)'),f))
+        self.assertTrue(d.match(vacancy(location='Remote · Germany'),f))
+        self.assertTrue(d.match(vacancy(location='Remote · Europe'),f))
+        for loc in ('Remote USA','Remote London, UK','Munich','Paris','Europe','Remote India'):
+            self.assertFalse(d.match(vacancy(location=loc),f))
+        for title in ('AI Engineer','Junior Strategy Manager','Working Student AI', 'Lead Generation Specialist','Retail Assistant'):
+            self.assertFalse(d.match(vacancy(title=title),f))
+        self.assertTrue(d.match(vacancy(location='München'),dict(f,places=['Germany'])))
+        self.assertFalse(d.match(vacancy(),dict(f,titles=['Consultant'])))
+        self.assertFalse(d.match(vacancy(),dict(f,companies=['Wolt'])))
+        self.assertTrue(d.match(vacancy(),dict(f,keywords='N26, lean')))
+        self.assertFalse(d.match(vacancy(),dict(f,keywords='change')))
+        self.assertFalse(d.match(vacancy(url='javascript:alert(1)'),f))
+        self.assertRaises(ValueError,d.options,{'companies':['../bad']})
+        self.assertRaises(ValueError,d.options,{'places':[]})
+    def test_sources(self):
+        with patch.object(d,'get',return_value={'jobs':[dict(jobUrl='https://jobs.ashbyhq.com/n8n/12',title='AI Lead',location='Berlin',descriptionPlain='Build workflows'),dict(title='Private',isListed=False)]}):
+            self.assertEqual(len(list(d.feed('n8n'))),1)
+            self.assertEqual(resolve_public('https://jobs.ashbyhq.com/n8n/12')['description'],'Build workflows')
+        with patch.object(d,'get',return_value=[dict(text='Strategy & Operations',categories={'location':'Berlin'},hostedUrl='https://jobs.lever.co/justwatch/2',lists=[dict(content='<p>Lead</p>')])]):
+            self.assertEqual(next(d.feed('JustWatch'))['description'],'Lead')
+        with patch.object(d,'get',return_value=dict(totalFound=1,content=[dict(id='100',name='AI Adoption Consultant',location={'city':'Berlin','country':'de'})])):
+            self.assertEqual(next(d.feed('Flink'))['url'],'https://jobs.smartrecruiters.com/Flink3/100')
+        with patch.object(d,'get',return_value={'data':[dict(company_name='Other',title='AI Consultant',location='Germany',remote=True,url='https://example.org/job',description='<p>consulting</p>')]}):
+            self.assertEqual(next(d.feed('Arbeitnow'))['description'],'consulting')
+        with patch.object(d,'get',return_value={'jobs':[dict(company_name='Other',title='AI Consultant',candidate_required_location='Europe',url='https://remotive.com/job')]}):
+            self.assertIn('Remote',next(d.feed('Remotive'))['location'])
+        with patch.object(d,'download',side_effect=[b'User-agent: *\nAllow: /',b'<ul><li><h4><a href="/operations/role">AI Manager</a></h4><a href="/companies/n26">N26</a></li></ul>']):
+            self.assertEqual(next(d.feed('Berlin Startup Jobs'))['company'],'N26')
+        self.assertRaises(ValueError,resolve_public,'https://jobs.ashbyhq.com.bad.org/n8n/12')
+    def test_partial_dedup(self):
+        def fake(source):
+            if source=='Arbeitnow':yield vacancy(2,source=source,company='N26 GmbH',title='Process Excellence Manager (m/f/d)')
+            elif source=='N26':yield vacancy()
+            else:raise IOError()
+        with patch.object(d,'feed',side_effect=fake):
+            r=d.run(self.root,d.options({'companies':['N26']}),[])
+            self.assertEqual(len(r['jobs']),1)
+            self.assertEqual(r['jobs'][0]['source'],'Greenhouse')
+            self.assertEqual(r['duplicates'],1)
+            self.assertEqual(sum(m['status']=='failed' for m in r['sources']),2)
+            self.assertFalse(d.run(self.root,d.options({'companies':['N26']}),[vacancy()])['jobs'])
+    def test_schedule(self):
+        prefs=self.s.data['prefs']
+        for day in [(2026,3,29),(2026,10,25)]:
+            now=datetime(*day,8,0,tzinfo=ZONE)
+            self.assertTrue(eligible(prefs,'',now))
+            self.assertFalse(eligible(prefs,now.date().isoformat(),now))
+            self.assertFalse(eligible(prefs,'',now.replace(hour=7)))
+        self.s.change(d.DEFAULT,False,'07:30')
+        self.assertFalse(eligible(self.s.data['prefs'],'',now))
+        self.assertRaises(ValueError,self.s.change,d.DEFAULT,True,'24:10')
+    def test_history(self):
+        def scan(*args):
+            return dict(checked=len(rows),jobs=[dict(r) for r in rows],sources=[])
+        rows=[vacancy()]
+        with patch.object(d,'run',side_effect=scan):
+            self.s.start('manual',sync=True)
+            self.s.start('daily',sync=True)
+            first=self.s.reports['daily']
+            self.assertTrue(first['jobs'][0]['new'])
+            self.assertFalse(first['baseline'])
+            s=Search(self.root,board,True)
+            rows.clear()
+            s.start('daily',sync=True)
+            rows.extend([vacancy(),vacancy(2,title='AI Transformation Lead')])
+            s.start('daily',sync=True)
+            r=s.reports['daily']
+            self.assertTrue(r['baseline'])
+            self.assertEqual([j['new'] for j in r['jobs']],[False,True])
+            email=digest(r,'https://example.org')
+            self.assertIn('AI Transformation Lead',email['body'])
+            self.assertNotIn('Process Excellence Manager',email['body'])
+            self.assertIn('view=find',email['body'])
+            self.assertNotIn('owner@example.org',email['body'])
+    def test_mail(self):
+        with patch.dict(os.environ,RENDER_EXTERNAL_URL='https://career-test.onrender.com'):
+            m=Mail(self.s)
+        ui=app.make_app()
+        ui.auth=lambda *_:False
+        ui.auth_message=None
+        client=TestClient(gr.routes.App.create_app(ui,app_kwargs={'routes':[m.route()]}))
+        url='/daily-summary'
+        self.assertEqual(client.post(url).status_code,403)
+        script=m.setup()
+        self.assertIn('MailApp.sendEmail({to:owner',script)
+        self.assertNotIn('GmailApp',script)
+        token=re.search(r'Bearer ([\w-]+)',script)[1]
+        self.assertNotIn(token,m.file.read_text())
+        headers={'Authorization':'Bearer '+token}
+        with patch.object(d,'run',return_value=dict(checked=1,jobs=[vacancy()],sources=[])):self.s.start('daily',sync=True)
+        sent=client.post(url,headers=headers)
+        self.assertEqual(sent.status_code,200,sent.text[:100])
+        self.assertIn('1 new match',sent.json()['subject'])
+        self.assertEqual(client.post(url,headers={**headers,'X-Delivered':sent.json()['id']}).json(),{})
+        self.assertEqual(client.post(url,headers=headers).json(),{})
+        m.disconnect()
+        self.assertEqual(client.post(url,headers=headers).status_code,403)
+if __name__=='__main__':unittest.main()

@@ -15,7 +15,9 @@ from collections import deque
 from threading import RLock
 import gradio as gr
 from documents import render
-from jobs import read_board, resolve
+from jobs import read_board, resolve_public
+from schedule import Search
+from mailer import Mail
 
 ROOT = Path(__file__).resolve().parent
 DATA = Path(os.environ.get("DESK_DATA", ROOT / "private" / "workspace")).resolve()
@@ -78,6 +80,10 @@ def store(data, expected):
         return data["revision"]
 
 
+search = Search(DATA, read, CLOUD)
+mail = Mail(search)
+
+
 def command(payload):
     """Only registered via the authenticated Gradio component endpoint."""
     try:
@@ -91,7 +97,21 @@ def command(payload):
         if action == "scan":
             return {"jobs": read_board(payload["board"])}
         if action == "fetch":
-            return {"job": resolve(payload["url"])}
+            return {"job": resolve_public(payload["url"])}
+        if action == "search_status":
+            kind = "daily" if payload.get("kind") == "daily" else "manual"
+            return {**search.status(kind,payload.get("full", True)), "mail": mail.status()}
+        if action == "search_now":
+            search.start("manual",payload["filters"])
+            return search.status(full=False)
+        if action == "search_settings":
+            search.change(payload["filters"], payload["enabled"], payload["time"])
+            return search.status(full=False)
+        if action == "connect_mail":
+            return {"script":mail.setup()}
+        if action == "stop_mail":
+            mail.disconnect()
+            return {"mail":mail.status()}
         if action == "pdf":
             result = render(payload["rows"], {"cv": 2, "letter": 1}[payload["kind"]], read()["profile"]["rules"])
             return {"bytes": base64.b64encode(result).decode("ascii")}
@@ -187,7 +207,8 @@ if __name__ == "__main__":
         setup()
     auth = access()
     demo = make_app()
-    demo.launch(css=(ROOT / "style.css").read_text(), server_name="0.0.0.0" if CLOUD else "127.0.0.1",
+    search.launch()
+    demo.launch(app_kwargs={"routes":[mail.route()]},css=(ROOT / "style.css").read_text(), server_name="0.0.0.0" if CLOUD else "127.0.0.1",
                 server_port=int(os.environ.get("PORT", "10000")) if CLOUD else None, share=False,
                 auth=auth, auth_message="Career Desk · Sign in to your private workspace", inbrowser=not CLOUD and "--open" in sys.argv, blocked_paths=[str(DATA), str(ROOT / "private"), str(ROOT / ".build"), str(ROOT / ".git")],
                 show_error=False, footer_links=[], enable_monitoring=False, ssr_mode=False, run_history=False)
