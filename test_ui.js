@@ -24,6 +24,11 @@ w.server={command: async data=>{
   report={kind:'manual',at:'2026-12-17 08:00',filters:structuredClone(data.filters),checks:3,checked:33,duplicates:1,sources:[{name:'Wolt',status:'failed',hits:0,count:0,via:'Greenhouse'},{name:'N26',status:'ok',count:33,hits:1,via:'Greenhouse'}],
   jobs:[{...job,title:'AI Adoption Lead',url:'https://example.com/2',scores:{fit:81,win:60,match:72,recorded:[]},new:true,first:'2026-12-17',tags:['AI transformation']}]};
   return {running:null};
+ case 'application_log':
+  assert.equal(data.revision,stored.revision);
+  assert.ok(data.ids.every(id=>stored.jobs.some(j=>id===j.id&&j.date>=data.start&&j.date<=data.end)));
+  w.lastReport=structuredClone(data);
+  return {bytes:Buffer.from('test').toString('base64')};
  case 'pdf':assert.ok(data.rows.length>5);return {bytes:Buffer.from('%PDF-').toString('base64')};
  default:throw Error('Unexpected request');
  }
@@ -83,6 +88,32 @@ const field=(id,text)=>{let x=query('#'+id);x.value=text;x.dispatchEvent(new w.E
  await click('select');await click('later');assert.equal(d.querySelectorAll('#rows button').length,firstCount-1);
  await click('go','saved');await click('select');await click('shortlist');assert.equal(query('#stage').value,'shortlisted');
  await click('go','active');await click('go','all');assert.equal(d.querySelectorAll('#rows button').length,104);assert.equal(d.querySelectorAll('#rows .scoreStrip').length,104);
+ const snapshot=structuredClone(stored);
+ await click('go','analysis');
+ const n=stored.jobs.filter(r=>r.date&&['applied','interview','offer','rejected','withdrawn'].includes(r.stage)).length;
+ assert.equal(+query('.anKpi b').textContent,n);
+ assert.equal([...d.querySelectorAll('.anPlot b')].reduce((v,b)=>v+Number(b.textContent),0),n);
+ await click('anReview');assert.equal(d.querySelectorAll('button.anRow').length,6);
+ assert(!d.querySelector('[data-act=anDownload]'));
+ await click('anEdit');assert.equal(query('#logDate').value,'');
+ field('logDate','2026-07-14');field('method','online');await click('anSave');
+ assert.equal(+query('.anKpi b').textContent,n+1);
+ field('anPeriod','custom');field('anFrom','2026-08-01');field('anTo','2026-08-31');
+ assert.equal(+query('.anKpi b').textContent,17);
+ await click('anPreview');await click('anDownload','pdf');assert.equal(w.lastReport.ids.length,17);
+ assert.equal(downloaded,'Bewerbungen_2026-08-01_2026-08-31.pdf');
+ await click('anDownload','csv');assert.equal(downloaded,'Bewerbungen_2026-08-01_2026-08-31.csv');
+ await click('anCancel');field('anTo','2026-07-01');assert(query('#anBody').textContent.includes('valid date'));
+ field('anTo','2026-08-31');const firstBar=query('.anBar b').textContent;await click('anBar');assert.equal(query('#anLog h3').textContent,'Application log · '+firstBar);
+ await click('anClear');await click('anStatus','rejected');assert.equal(query('#anStage').value,'rejected');
+ field('anText','google');assert(query('.anJob').textContent.includes('Google'));
+ await click('anNew');field('logCompany','Example GmbH');field('logTitle','Lead <b>test</b>');field('logDate','2026-08-06');field('method','email');
+ await click('anSave');assert.equal(stored.jobs[0].method,'email');assert.equal(stored.jobs[0].logChanges.length,1);
+ field('anText','Example GmbH');assert(!d.querySelector('.anJob b b'));await click('anEdit');
+ field('logStage','interview');await click('anSave');assert.equal(stored.jobs[0].logChanges.length,2);
+ await click('anEdit');await click('anRole');assert.equal(query('#method').value,'email');
+ await click('back');assert(query('#anLog'));stored=snapshot;
+ console.log('Passed analysis, drill-down, date review, method history, filtered PDF and CSV checks.');
  const seed=stored;stored=null;
  w.element.innerHTML='<div id="career-desk"></div>';w.eval(js);await tick();Object.defineProperty(query('#import'),'files',{value:[{size:1024,text:async()=>JSON.stringify(seed)}]});
  await click('import');assert.equal(stored.jobs.length,104);await click('go','active');assert.equal(d.querySelectorAll('#rows button').length,22);

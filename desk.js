@@ -5,8 +5,8 @@ const q=(sel)=>root.querySelector(sel);
 const e=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const stages={new:'New',shortlisted:'Shortlisted',applied:'Applied',interview:'Interview',offer:'Offer',rejected:'Rejected',withdrawn:'Withdrawn',dismissed:'Dismissed'};
 const closed=['rejected','withdrawn','dismissed'];
-const title={today:'Today',active:'Applications',new:'New',shortlisted:'Shortlist',drafts:'Drafts',saved:'Saved roles',follow:'Follow-ups',closed:'Archive',all:'All roles',find:'Find jobs',stories:'Portfolio',guide:'How it works',backup:'Your data'};
-const paths={mark:'M3 9l9-5 9 5-9 5z M3 14l9 5 9-5',today:'M3 10l9-7 9 7v10h-7v-7h-4v7H3z',saved:'M6 4h12v17l-6-4-6 4z',guide:'M12 2a10 10 0 1 1 0 20a10 10 0 1 1 0-20 M9 9a3 3 0 1 1 4 2.8q-1 .5-1 2 M12 17v.2',arrow:'M4 12h16l-6-6 M20 12l-6 6',next:'M9 5l7 7-7 7',stories:'M4 5h6v6H4z M14 5h6v6h-6z M4 15h6v5H4z M14 15h6v5h-6z',active:'M4 7h16v13H4z M9 7V4h6v3 M4 12h16 M10 12v2h4v-2',new:'M3 5h18v14H3z M3 13h5l2 3h4l2-3h5',shortlisted:'M6 4h12v17l-6-4-6 4z',follow:'M5 6h14v14H5z M9 3v5 M15 3v5 M5 10h14 M9 15l2 2 4-4',closed:'M3 4h18v5H3z M5 9v11h14V9 M10 13h4',all:'M5 6h14 M5 12h14 M5 18h14',find:'M10 3a7 7 0 1 0 0 14a7 7 0 1 0 0-14 M15 15l6 6',backup:'M5 5h14v15H5z M9 5v6h6V5 M9 20v-5h6v5',add:'M12 5v14 M5 12h14',back:'M19 12H5l6-6 M5 12l6 6',link:'M4 7h7M4 7v13h13v-7 M14 4h6v6 M20 4l-10 10'};
+const title={analysis:'Analysis',today:'Today',active:'Applications',new:'New',shortlisted:'Shortlist',drafts:'Drafts',saved:'Saved roles',follow:'Follow-ups',closed:'Archive',all:'All roles',find:'Find jobs',stories:'Portfolio',guide:'How it works',backup:'Your data'};
+const paths={analysis:'M3 3v18h18 M8 16v-5 M13 16V4 M18 16V8',log:'M12 3v12 M7 10l5 5 5-5 M4 15v5h16v-5',mark:'M3 9l9-5 9 5-9 5z M3 14l9 5 9-5',today:'M3 10l9-7 9 7v10h-7v-7h-4v7H3z',saved:'M6 4h12v17l-6-4-6 4z',guide:'M12 2a10 10 0 1 1 0 20a10 10 0 1 1 0-20 M9 9a3 3 0 1 1 4 2.8q-1 .5-1 2 M12 17v.2',arrow:'M4 12h16l-6-6 M20 12l-6 6',next:'M9 5l7 7-7 7',stories:'M4 5h6v6H4z M14 5h6v6h-6z M4 15h6v5H4z M14 15h6v5h-6z',active:'M4 7h16v13H4z M9 7V4h6v3 M4 12h16 M10 12v2h4v-2',new:'M3 5h18v14H3z M3 13h5l2 3h4l2-3h5',shortlisted:'M6 4h12v17l-6-4-6 4z',follow:'M5 6h14v14H5z M9 3v5 M15 3v5 M5 10h14 M9 15l2 2 4-4',closed:'M3 4h18v5H3z M5 9v11h14V9 M10 13h4',all:'M5 6h14 M5 12h14 M5 18h14',find:'M10 3a7 7 0 1 0 0 14a7 7 0 1 0 0-14 M15 15l6 6',backup:'M5 5h14v15H5z M9 5v6h6V5 M9 20v-5h6v5',add:'M12 5v14 M5 12h14',back:'M19 12H5l6-6 M5 12l6 6',link:'M4 7h7M4 7v13h13v-7 M14 4h6v6 M20 4l-10 10'};
 const icon=k=>'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[k]+'"/></svg>';
 const btn=(a,t,c='',id='')=>'<button type="button" class="'+c+'" data-act="'+a+'" data-id="'+e(id)+'">'+t+'</button>';
 const input=(id,label,v='',hint='',lines=0,type='text')=>'<label>'+e(label)+(lines?'<textarea id="'+id+'" rows="'+lines+'" placeholder="'+e(hint)+'">'+e(v)+'</textarea>':'<input id="'+id+'" type="'+type+'" value="'+e(v)+'" placeholder="'+e(hint)+'">')+'</label>';
@@ -30,6 +30,14 @@ async function save(next){
  ratings=reply.ratings||ratings;state={...next,revision:reply.revision};Desk.personalise(state.profile);dirty=false;
 }
 async function saveJob(job){
+ const previous=state.jobs.find(x=>x.id===job.id);
+ const changes=[];
+ if(previous?.stage!==job.stage)changes.push((previous?stages[previous.stage]+' → ':'')+stages[job.stage]);
+ if((previous?.date||'')!==(job.date||''))changes.push(job.date?'Applied on '+when(job.date):'Application date removed');
+ if((previous?.method||'')!==(job.method||''))changes.push('Method updated');
+ if(changes.length&&(job.date||previous?.date||submitted(job)||closed.includes(job.stage))){
+   job={...job,logChanges:[...(previous?.logChanges||[]),{on:today(),summary:changes.join(' · ')}]};
+ }
  const list=state.jobs.some(x=>x.id===job.id)?state.jobs.map(x=>x.id===job.id?job:x):[job,...state.jobs];
  await save({...state,jobs:list});
 }
@@ -72,7 +80,7 @@ const nav=(k,number=false)=>btn('go',icon(k)+'<span>'+title[k]+'</span>'+(number
 const goBack=(label)=>btn('back',icon('back')+label,'quiet');
 function frame(){
  root.innerHTML='<div class="shell"><aside><div class="brand"><b>'+icon('mark')+'</b>Career Desk</div>'+
- '<nav aria-label="Workspace">'+nav('today')+nav('find')+nav('saved',true)+nav('active',true)+nav('follow',true)+'<hr>'+nav('stories')+'</nav>'+
+ '<nav aria-label="Workspace">'+nav('today')+nav('find')+nav('saved',true)+nav('active',true)+nav('follow',true)+nav('analysis')+'<hr>'+nav('stories')+'</nav>'+
  '<nav class="extras" aria-label="Settings and help">'+nav('guide')+nav('backup')+btn('logout',icon('back')+'Sign out')+'</nav>'+
  '<div class="who"><b>'+e(initial(state.profile.head[0]))+'</b><div>'+e(state.profile.head[0])+'<small>Berlin · Private workspace</small></div></div></aside>'+
  '<main id="canvas" tabindex="-1" aria-label="Career Desk workspace"></main></div><div id="notice" role="status" hidden></div>';
@@ -114,7 +122,7 @@ function guide(){
  step(1,'Bring in a job','Use Add posting for a link or copied job text. Use Find jobs to search employer feeds and job boards. Choose a focus or start with your profile. Save your preferred filters under Daily search.',btn('add','Add posting','quiet')+btn('go','Find jobs','quiet','find'))+
  step(2,'Decide whether to apply','Choose a saved role. Check the original requirements and any language or location gaps. Shortlist a good fit or dismiss it. The match is a keyword guide.',btn('go','See saved roles','quiet','saved'))+
  step(3,'Prepare your documents','Open the role and choose Prepare application. Review your evidence, edit the CV and letter, then download each PDF. You can also copy a message for outreach.',btn('go','Find a saved draft','quiet','drafts')+btn('go','Explore projects','quiet','stories'))+
- step(4,'Record what happened','Apply on the employer’s site yourself. Set the role to Applied and save the date. Record replies or interviews in Applications. Only your private job summary can be emailed. Employers are never contacted.',btn('go','Track applications','quiet','active'))+
+ step(4,'Record what happened','Apply on the employer’s site yourself. Set the role to Applied and save the date. Record replies or interviews in Applications. Only your private job summary can be emailed. Employers are never contacted.',btn('go','Track applications','quiet','active')+btn('go','Review your application log','quiet','analysis'))+
  step(5,'Check back','Follow-ups lists applications after seven days or on the date you choose. Check your inbox, then update the stage or schedule another review.',btn('go','See follow-ups','quiet','follow'))+'</section>';
 }
 function render(){
@@ -123,6 +131,7 @@ function render(){
  else if(mode==='draft')materials();
  else if(mode==='role')role();
  else if(view==='today')home();
+ else if(view==='analysis')analysis.screen();
  else if(view==='guide')guide();
  else if(view==='find')finder();
  else if(view==='backup')backups();
@@ -227,7 +236,7 @@ function role(){
  const write=ready(j)?btn('draft',j.draft?'Open drafts':'Prepare application','primary'):btn('edit','Add description','primary');
  const stageActions=done?'':ahead?(due(j)?btn('later','Review in 7 days','outline'):''):write+(j.stage==='new'?btn('shortlist','Shortlist','outline'):'');
  const career='<details class="fold" '+(!ahead&&!done&&ready(j)&&!j.draft?'open':'')+'><summary>Match &amp; project evidence</summary>'+match(j)+'</details>';
- const tracking='<details class="fold" '+(ahead||done?'open':'')+'><summary>'+(done?'Update status':ahead?'Status &amp; notes':'Record application or change stage')+'</summary><div class="fields"><label>Stage<select id="stage">'+opts(stages,j.stage)+'</select></label>'+input('date','Applied on',j.date,'',0,'date')+input('next','Next review',j.next,'',0,'date')+'</div>'+input('note','Notes',j.note,'Contact, next action or interview notes',3)+'<p class="hint">Only choose Applied after submitting on the employer’s website.</p>'+btn('track','Save tracking','primary')+'</details>';
+ const tracking='<details class="fold" '+(ahead||done?'open':'')+'><summary>'+(done?'Update status':ahead?'Status &amp; notes':'Record application or change stage')+'</summary><div class="fields"><label>Stage<select id="stage">'+opts(stages,j.stage)+'</select></label>'+input('date','Applied on',j.date,'',0,'date')+analysis.details(j)+input('next','Next review',j.next,'',0,'date')+'</div>'+input('note','Notes',j.note,'Contact, next action or interview notes',3)+'<p class="hint">Only choose Applied after submitting on the employer’s website.</p>'+btn('track','Save tracking','primary')+'</details>';
  q('#canvas').innerHTML='<div class="editor" id="detail">'+goBack('Back to '+title[view])+
  '<div class="between roleHeading"><div class="company">'+avatar(j)+'<strong>'+e(j.company)+'</strong><span class="badge">'+stages[j.stage]+'</span></div>'+btn('edit','Edit posting','quiet')+'</div><h2>'+e(j.title)+'</h2><p>'+e(j.location||'Location unconfirmed')+' · '+e(j.source)+(j.date?' · Applied '+when(j.date):'')+'</p>'+
  '<div class="roleScores">'+scoreStrip(j)+scoreHelp(j)+'</div><section class="next"><h3>'+titleText+'</h3><p>'+note+'</p><div class="actions">'+stageActions+profileLink(j)+'</div></section>'+
@@ -453,7 +462,205 @@ function openJob(j){
 }
 function newJob(){return {id:'',company:'',title:'',location:'',description:'',url:'',date:'',stage:'new',source:'Manual',note:'',fit:'',win:''}}
 function allow(){return !dirty||confirm('Leave without saving these changes?')}
+// Application reporting is a view over the tracker. Nothing is counted from
+// discovery results, drafts, saved roles, reminders or estimated scores.
+const analysis = (()=>{
+ const outcomes={applied:'Applied',interview:'Interview',offer:'Offer',rejected:'Rejected',withdrawn:'Withdrawn'};
+ const methods={'':'Not recorded',online:'Online',email:'Email',post:'Post',person:'In person',phone:'Phone',other:'Other'};
+ const groups={'':'All statuses',open:'Open applications',...outcomes,closed:'Closed applications'};
+ const periods={all:'All time',month:'This month',previous:'Last month',recent:'Last 90 days',custom:'Custom dates'};
+ const initial=()=>({period:'all',from:'',to:'',stage:'',text:'',part:null,limit:12,review:false});
+ let f=initial(),editing=null,preview=false;
+ const dateOK=s=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s&&s<=today();
+ const reportable=j=>dateOK(j.date)&&j.company.trim()&&j.title.trim();
+ const match=j=>Desk.norm(j.company+' '+j.title+' '+j.location).includes(Desk.norm(f.text));
+ const applicable=()=>state.jobs.filter(j=>Object.hasOwn(outcomes,j.stage));
+ const details=(j)=>'<label>Application method<select id="method">'+opts(methods,j.method||'')+'</select></label>';
+ const day=n=>new Date(n).toISOString().slice(0,10);
+ const time=s=>Date.parse(s+'T00:00:00Z'),unit=86400000;
+ const short=s=>new Date(time(s)).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
+ const monthStart=(s,n)=>{const t=new Date(time(s));t.setUTCDate(1);t.setUTCMonth(t.getUTCMonth()+n);return day(t)};
+ const inside=(j,r)=>j.date>=r.start&&j.date<=r.end;
+ function bounds(rows){
+  const t=today(),first=t.slice(0,8)+'01';
+  if(f.period==='month')return {start:first,end:t};
+  if(f.period==='previous')return {start:monthStart(t,-1),end:day(time(first)-unit)};
+  if(f.period==='recent')return {start:days(-89),end:t};
+  if(f.period==='custom')return {start:f.from,end:f.to};
+  return {start:rows.map(j=>j.date).sort()[0]||first,end:t};
+ }
+ function model(){
+  const all=applicable(),valid=all.filter(reportable),missing=all.filter(j=>!reportable(j));
+  const period=bounds(valid);
+  const invalid=!dateOK(period.start)||!dateOK(period.end)||period.start>period.end;
+  const dated=invalid?[]:valid.filter(j=>inside(j,period));
+  const base=(f.review?missing:dated).filter(match);
+  const filtered=base.filter(j=>!f.stage||(f.stage==='open'?submitted(j):f.stage==='closed'?closed.includes(j.stage):j.stage===f.stage));
+  const range=f.part||period;
+  const rows=filtered.filter(j=>f.review||inside(j,range)).sort((a,b)=>b.date.localeCompare(a.date)||a.company.localeCompare(b.company));
+  return {period,range,invalid,missing,base,filtered,rows};
+ }
+ const labelRange=r=>when(r.start)+' – '+when(r.end);
+ function buckets(period,rows){
+  const {start,end}=period,span=1+(time(end)-time(start))/unit;
+  const kind=span<=10?'Day':span<=92?'Week':span<=365?'Month':span<=1095?'Quarter':'Year';
+  let cursor=start,result=[];
+  while(cursor<=end){
+   const t=new Date(time(cursor)),year=t.getUTCFullYear(),m=t.getUTCMonth();
+   let stop,caption;
+   if(kind==='Day'||kind==='Week'){
+    const left=kind==='Day'?0:(7-t.getUTCDay())%7;
+    stop=day(time(cursor)+unit*left);caption=short(cursor);
+   }else{
+    const months=kind==='Month'?1:kind==='Quarter'?3:12;
+    stop=day(Date.UTC(year,m+months-m%months,0));
+    caption=kind==='Month'?t.toLocaleString('en-GB',{month:'short',timeZone:'UTC'}):kind==='Quarter'?'Q'+(1+Math.floor(m/3))+' '+String(year).slice(-2):String(year);
+   }
+   const part={start:cursor,end:stop>end?end:stop};
+   result.push({...part,caption,count:rows.filter(j=>inside(j,part)).length});
+   cursor=day(time(part.end)+unit);
+  }
+  return {kind,result};
+ }
+ function charts(m){
+  const {kind,result}=buckets(m.period,m.filtered);
+  const max=Math.max(1,...result.map(b=>b.count));
+  const bars=result.map(b=>{
+   const name=labelRange(b)+' · '+b.count+' applications';
+   return '<button type="button" class="anBar" data-act="anBar" data-id="'+b.start+'|'+b.end+'" title="'+name+'" aria-label="'+name+'" aria-pressed="'+(f.part?.start===b.start)+'"><span class="anPlot"><b>'+b.count+'</b><i style="height:'+Math.max(1,Math.round(92*b.count/max))+'px"></i></span><small>'+b.caption+'</small></button>';
+  }).join('');
+  const totals=m.base.filter(j=>!f.part||inside(j,f.part));
+  const n=totals.length,open=totals.filter(submitted).length,companies=new Set(totals.map(j=>j.company.trim().toLowerCase())).size;
+  const stats=[['','Submitted',n,'Dated applications'],['open','Open',open,'Applied, interview or offer'],['closed','Closed',n-open,'Rejected or withdrawn']];
+  const kpis=stats.map(([k,label,value,hint])=>'<button type="button" class="anKpi" data-act="anStatus" data-id="'+k+'" aria-pressed="'+(k===f.stage)+'"><span>'+label+'</span><b>'+value+'</b><small>'+hint+'</small></button>').join('');
+  const mix=Object.entries(outcomes).map(([k,label])=>{
+   const count=totals.filter(j=>j.stage===k).length;
+   return '<button type="button" class="anSegment an-'+k+'" data-act="anStatus" data-id="'+k+'" aria-pressed="'+(k===f.stage)+'"><span>'+label+'</span><i><em style="width:'+(n?count*100/n:0)+'%"></em></i><b>'+count+'</b></button>';
+  }).join('');
+  return '<div class="anStats">'+kpis+'<div class="anKpi"><span>Employers</span><b>'+companies+'</b><small>Distinct company names</small></div></div>'+
+   '<div class="anCharts"><section><div class="between"><h3>Applications over time</h3><small>By '+kind.toLowerCase()+'</small></div><div class="anScroll"><div class="anTrend" style="min-width:'+result.length*44+'px">'+bars+'</div></div><p>Choose a bar to see its applications.</p></section>'+
+   '<section><h3>Current status</h3><div class="anMix">'+mix+'</div></section></div>';
+ }
+ function row(j){
+  return '<button type="button" class="anRow" data-act="anEdit" data-id="'+e(j.id)+'"><span class="anWhen">'+(dateOK(j.date)?when(j.date):'Check date')+'</span><span class="anJob"><b>'+e(j.company)+'</b><small>'+e(j.title)+'</small></span><span class="anMethod">'+e(methods[j.method||''])+'</span><span class="anTag an-'+j.stage+'">'+outcomes[j.stage]+'</span>'+icon('next')+'</button>';
+ }
+ function draw(){
+  const m=model();
+  const topButton=q('.anControls button[data-act="anPreview"]');
+  if(topButton)topButton.hidden=!!(m.invalid||f.review||!m.rows.length);
+  const noticeText=m.missing.length+' application'+(m.missing.length===1?' needs':'s need')+' review';
+  const warning=m.missing.length?'<div class="anReview"><span><b>'+noticeText+'</b> · Excluded from reports until the date, employer and role are complete.</span>'+btn('anReview',f.review?'Back to report':'Review records','quiet')+'</div>':'';
+  if(m.invalid&&!f.review){q('#anBody').innerHTML='<p role="alert">Choose a valid date range ending today or earlier.</p>';return}
+  const action=m.rows.length&&!f.review?btn('anPreview',icon('log')+'Review export · '+m.rows.length,'primary'):'';
+  const extra=f.part?btn('anBar','Clear '+labelRange(f.part)+' ×','quiet'):'';
+  const n=m.rows.length;
+  const rows=n?'<div class="anRow anColumns"><span>Applied on</span><span>Employer &amp; role</span><span>Method</span><span>Status</span></div>'+m.rows.slice(0,f.limit).map(row).join(''):'<div class="anBlank"><h3>No matching applications</h3><p>Try a different period or clear the filters.</p>'+btn('anReset','Show all applications')+'</div>';
+  q('#anBody').innerHTML=warning+(f.review?'':charts(m))+
+   '<section id="anLog"><div class="between anHead"><div><h3>'+(f.review?'Records to review':'Application log')+' · '+n+'</h3><p>'+(f.review?'All periods · Open a record to check it.':labelRange(m.range)+' · '+e(groups[f.stage]))+'</p></div>'+action+'</div>'+
+   '<div class="anOptions"><select id="anStage" aria-label="Filter application status">'+opts(groups,f.stage)+'</select>'+extra+
+   (f.stage||f.text||f.part?btn('anClear','Clear filters','quiet'):'')+'</div>'+rows+
+   (n>f.limit?'<div class="anMore">'+btn('anMore','Show more · '+(n-f.limit)+' left')+'</div>':'')+'</section>'+
+   '<p class="anFoot">Only applications recorded in Career Desk are included. Status reflects the latest update, even for an earlier reporting period. Saved roles and dismissed jobs are excluded.</p>';
+ }
+ function screen(){
+  if(f.review&&!applicable().some(j=>!reportable(j)))f=initial();
+  if(editing)return editor();
+  if(preview)return review();
+  const m=model();
+  const action='<div class="anControls">'+btn('anNew',icon('add')+'Log application','outline')+(!f.review?btn('anPreview',icon('log')+'Export log','primary','top'):'')+'</div>';
+  q('#canvas').innerHTML='<div class="analysis">'+top('Track applications and prepare your log for the Agentur für Arbeit.',action)+
+   '<div class="anFilters">'+(f.review?'':'<select aria-label="Report period" id="anPeriod">'+opts(periods,f.period)+'</select>')+
+   (f.period==='custom'&&!f.review?'<div class="anDates"><label>From<input type="date" id="anFrom" max="'+today()+'" value="'+e(f.from)+'"></label><label>To<input type="date" id="anTo" max="'+today()+'" value="'+e(f.to)+'"></label></div>':f.review?'':'<small>'+labelRange(m.period)+'</small>')+
+   '<input id="anText" type="search" aria-label="Search applications" placeholder="Employer, role or location" value="'+e(f.text)+'"></div><div id="anBody"></div></div>';
+  draw();
+ }
+ function editor(){
+  const j=editing;
+  const past=(j.logChanges||[]).slice().reverse().map(x=>'<div class="anPast"><small>'+when(x.on)+'</small><span>'+e(x.summary)+'</span></div>').join('');
+  q('#canvas').innerHTML='<div class="analysis editor">'+btn('anCancel',icon('back')+'Back to analysis','quiet')+
+   '<h1>'+(j.id?'Review application':'Log application')+'</h1><p>Use the actual submission date. Choose “Not recorded” if the method is unclear.</p><section>'+
+   '<div class="fields">'+input('logCompany','Employer',j.company)+input('logTitle','Job title',j.title)+'</div><div class="fields">'+input('logDate','Applied on',dateOK(j.date)?j.date:'','',0,'date')+
+   details(j)+'<label>Current status<select id="logStage">'+opts(outcomes,j.stage)+'</select></label></div>'+
+   input('logLocation','Location (optional)',j.location)+
+   '<div class="actions">'+btn('anSave','Save application','primary')+btn('anCancel','Cancel')+(j.id?btn('anRole','Open full role '+icon('arrow'),'quiet',j.id):'')+'</div><div id="logDup"></div></section>'+
+   (past?'<section><h3>Tracking changes</h3>'+past+'</section>':'')+'</div>';
+  q('#logDate').max=today();
+ }
+ function review(){
+  const m=model(),unknown=m.rows.filter(j=>!j.method).length;
+  if(m.invalid||f.review||!m.rows.length){preview=false;return screen()}
+  q('#canvas').innerHTML='<div class="analysis">'+btn('anCancel',icon('back')+'Back to analysis','quiet')+
+   '<h1>Review your application log</h1><p>'+e(state.profile.head[0])+' · '+labelRange(m.range)+' · '+m.rows.length+' applications</p>'+
+   '<section class="anExport"><h3>Nachweis der Bewerbungen / Application log</h3><p>German and English · '+e(groups[f.stage])+(f.text?' · Search “'+e(f.text)+'”':'')+'</p>'+
+   '<p>The PDF leaves a line for your customer number. Private notes, links and scores stay out of both files. Nothing is sent.</p>'+
+   (unknown?'<p>'+unknown+' without a method will show “Keine Angabe / Not recorded”.</p>':'')+
+   (m.missing.length?'<p>'+m.missing.length+' incomplete records excluded across all dates.</p>':'')+
+   '<div class="actions">'+btn('anDownload',icon('log')+'Download PDF','primary','pdf')+btn('anDownload','Download CSV','','csv')+'</div></section>'+
+   '<section id="anLog"><div class="anHead"><h3>Included records</h3><p>Check the employer, title and status before sharing. Select a row to correct it.</p></div>'+
+   [...m.rows].sort((a,b)=>a.date.localeCompare(b.date)||a.company.localeCompare(b.company)).map(row).join('')+'</section></div>';
+ }
+ function inputChange(target){
+  if(!target.closest('.analysis')||editing)return false;
+  const id=target.id;
+  f.limit=12;
+  if(id==='anText'){f.text=target.value.trim();draw()}
+  if(id==='anStage'){f.stage=target.value;draw();q('#anStage')?.focus({preventScroll:true})}
+  if(id==='anPeriod'){
+   const prev=model().period;f.period=target.value;f.part=null;
+   if(f.period==='custom'){f.from=prev.start;f.to=prev.end}
+   screen();q('#anPeriod')?.focus({preventScroll:true});
+  }
+  if(id==='anFrom'||id==='anTo'){f[id==='anFrom'?'from':'to']=target.value;f.part=null;draw()}
+  return true;
+ }
+ function leave(){editing=null;preview=false}
+ async function handle(a,id){
+  if(a==='anDownload'){
+   const m=model();
+   if(!preview||f.review||!m.rows.length||m.invalid)return;
+   const reply=await api('application_log',{format:id,revision:state.revision,ids:m.rows.map(j=>j.id),...m.range});
+   download(Uint8Array.from(atob(reply.bytes),c=>c.charCodeAt(0)),'Bewerbungen_'+m.range.start+'_'+m.range.end+'.'+id,id==='pdf'?'application/pdf':'text/csv;charset=utf-8');
+   return notice('Downloaded '+m.rows.length+' applications. Nothing was sent.');
+  }
+  if(a==='anSave'){
+   const j={...editing,company:val('logCompany'),title:val('logTitle'),date:val('logDate'),location:val('logLocation'),method:val('method'),stage:val('logStage')};
+   if(!j.company||!j.title||!dateOK(j.date))throw Error('Enter the employer, role and actual application date, no later than today.');
+   const twin=state.jobs.find(x=>x.id!==j.id&&Desk.norm(x.company)===Desk.norm(j.company)&&Desk.norm(x.title)===Desk.norm(j.title)&&(!x.date||x.date===j.date));
+   if(twin){q('#logDup').innerHTML='<p>This role already exists. Update the original to avoid counting it twice.</p>'+btn('anRole','Open existing role','',twin.id);return}
+   if(!j.id)j.id=crypto.randomUUID();
+   await saveJob(j);
+   if(f.review||!editing.id){f=initial()}
+   else if(!model().rows.some(x=>x.id===j.id)){f=initial()}
+   dirty=false;leave();render();return notice('Application saved in your tracker.');
+  }
+  if(a==='anCancel'||a==='anRole'){
+   if(!allow())return;
+   dirty=false;leave();
+   if(a==='anRole'){selected=id;mode='role'}
+   return render();
+  }
+  if(a==='anNew'||a==='anEdit'){
+   editing=a==='anNew'?{...newJob(),stage:'applied'}:{...state.jobs.find(j=>j.id===id)};
+   return render();
+  }
+  if(a==='anPreview'){const m=model();if(!m.rows.length||m.invalid||f.review)throw Error('Choose a period with dated applications.');preview=true;return render()}
+  if(a==='anMore'){f.limit+=25;return draw()}
+  f.limit=12;
+  if(a==='anStatus')f.stage=f.stage===id?'':id;
+  if(a==='anReset')f=initial();
+  if(a==='anReview')f={...f,review:!f.review,stage:'',text:'',part:null};
+  if(a==='anClear')f={...f,stage:'',text:'',part:null};
+  if(a==='anBar'){
+   const [start,end]=id.split('|');
+   f.part=!id||f.part?.start===start?null:{start,end};
+  }
+  screen();
+  if(a==='anBar'||a==='anStatus')q('#anLog')?.scrollIntoView?.({block:'nearest'});
+ }
+ return {screen,handle,details,inputChange,leave};
+})();
 async function action(a,id){
+ if(a.startsWith('an')&&view==='analysis'&&!mode)return analysis.handle(a,id);
  if(['go','add','select','back','draft','edit','existing','later','shortlist','resume'].includes(a)){if(!allow())return;dirty=false}
  if(a==='logout'){if(allow()){dirty=false;window.location.replace('/logout')}return}
  if(a==='import'){
@@ -461,7 +668,7 @@ async function action(a,id){
    const data=JSON.parse(await f.text());if(!data.profile?.themes)throw Error('Choose your Career Desk private import.');
    Desk.personalise(data.profile);await save(data);return render();
  }
- if(a==='go'){clearTimeout(pollTimer);if(id==='find')searchKind='daily';view=id;mode='';selected=term=filter='';return render()}
+ if(a==='go'){analysis.leave();clearTimeout(pollTimer);if(id==='find')searchKind='daily';view=id;mode='';selected=term=filter='';return render()}
  if(a==='backup')return download(JSON.stringify(state),'Career_Desk_'+today()+'.json','application/json');
  if(a==='select'){selected=id;mode='role';return render()}
  if(a==='resume'){selected=id;mode='role';return action('draft','')}
@@ -491,10 +698,10 @@ async function action(a,id){
    await saveJob(j);openJob(j);return notice(j.draft?'Posting saved. Review your previous drafts.':'Posting saved.');
  }
  if(a==='track'){
-   const j={...active(),note:val('note'),stage:val('stage'),date:val('date'),next:val('next')};
-   if(j.stage==='applied'&&active().stage!=='applied'&&!j.date)j.date=today();
+   const j={...active(),note:val('note'),stage:val('stage'),method:val('method'),date:val('date'),next:val('next')};
+   if(j.stage==='applied'&&['new','shortlisted','dismissed'].includes(active().stage)&&!j.date)j.date=today();
    if(j.date&&j.date>today())throw Error('The application date cannot be in the future.');
-   await saveJob(j);if(j.stage!==filter&&filter)filter='';if(!group(view).some(x=>x.id===j.id))openJob(j);else render();return notice('Tracking saved.');
+   await saveJob(j);if(j.stage!==filter&&filter)filter='';if(view!=='analysis'&&!group(view).some(x=>x.id===j.id))openJob(j);else render();return notice('Tracking saved.');
  }
  if(a==='toggleChoice'){
    const button=[...q('#filters').querySelectorAll('button[data-act="toggleChoice"]')].find(x=>x.dataset.id===id);
@@ -551,6 +758,7 @@ root.addEventListener('click',async ev=>{
 });
 root.addEventListener('input',ev=>{
  const id=ev.target.id;
+ if(analysis.inputChange(ev.target))return;
  if(ev.target.closest('.jobSearch')){
    if(id==='companyChoice'&&ev.target.value){
      rememberFilters();searchFilters.companies.push(ev.target.value);filterOpen=true;scheduleOpen=q('#scheduleBox').open;
@@ -571,7 +779,8 @@ root.addEventListener('input',ev=>{
 });
 window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue=''}});
 try{const loaded=await api('load');ratings=loaded.ratings||{};state=loaded.state;if(!state)return intro();Desk.personalise(state.profile);
- if (new URLSearchParams(location.search).get('view')==='find')view='find';
+ const destination=new URLSearchParams(location.search).get('view');
+ if (['find','analysis'].includes(destination))view=destination;
  render()}
 catch(err){root.textContent='Could not open Career Desk. '+err.message}
 })();

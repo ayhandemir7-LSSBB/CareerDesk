@@ -14,7 +14,7 @@ from time import monotonic
 from collections import deque
 from threading import RLock
 import gradio as gr
-from documents import render
+from documents import render, log_export, METHODS
 from jobs import read_board, resolve_public
 from schedule import Search
 from discovery import rate
@@ -39,7 +39,7 @@ def validate(state):
     if len({r["id"] for r in state["jobs"]}) != len(state["jobs"]):
         raise ValueError("Duplicate record IDs found. Keep the existing file.")
     for row in state["jobs"]:
-        if row["stage"] not in STAGES or not all(isinstance(row[k], str) for k in
+        if row["stage"] not in STAGES or row.get("method","") not in METHODS or not all(isinstance(row[k], str) for k in
                 ("id", "company", "title", "location", "description", "note", "url", "source", "date")):
             raise ValueError("Invalid job entry. Check the backup file.")
     return state
@@ -118,6 +118,9 @@ def command(payload):
         if action == "stop_mail":
             mail.disconnect()
             return {"mail":mail.status()}
+        if action == "application_log":
+            result = log_export(read(), payload)
+            return {"bytes": base64.b64encode(result).decode("ascii")}
         if action == "pdf":
             result = render(payload["rows"], {"cv": 2, "letter": 1}[payload["kind"]], read()["profile"]["rules"])
             return {"bytes": base64.b64encode(result).decode("ascii")}

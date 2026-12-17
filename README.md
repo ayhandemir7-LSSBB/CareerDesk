@@ -50,3 +50,11 @@ Search uses public employer postings from Greenhouse, Ashby, Lever and SmartRecr
 From the hosted app, open the daily settings and choose **Connect Google**. Paste the private script into your own new script.google.com project. Save and run install once using the Google account on the CV. The script checks the day's digest every ten minutes. Google requests permissions for external requests, identifying the current email address, triggers and sending email. It needs no mailbox reading. The report goes to the same account. First connection can send the current day's digest. No mail is sent when daily search is off. Disconnect in Career Desk to invalidate the read-only summary token. Remove the trigger from the Google project to explicitly stop the checks. Keep the script private. Do not commit credentials.
 
 Run python test_search.py to verify filters, source adapters, scheduling, persistence and delivery with isolated fixtures.
+
+## Analysis and application log
+
+Open Analysis or use `?view=analysis`. The time chart uses the actual submission date in the tracker. Choose a bar or current status to narrow the log, then review the selected entries before exporting. A month refers to the Berlin calendar. Employer counts use case-insensitive company names. An employer with two different names can count twice.
+
+The log counts dated applications in Applied, Interview, Offer, Rejected or Withdrawn. It leaves out incomplete entries until you review them. Current statuses can change after the reporting period. New tracking changes are recorded locally in the private job record. Older stage history is not reconstructed. Log application adds an already submitted role to the same tracker. Select a row to edit it or open the full role.
+
+The bilingual A4 PDF and spreadsheet-compatible CSV use the selected records from the current revision. Reports contain submission date, employer, role, method and current status. The PDF also includes your name and a blank line for the customer number. Check employer names and job titles for any personal comments before sharing. Missing methods stay unspecified. Nothing is submitted to an agency. Use a particular form if your adviser requests one.

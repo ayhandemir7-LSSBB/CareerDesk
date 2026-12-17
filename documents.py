@@ -104,3 +104,162 @@ def _render(rows, pages, rules):
     if re.search(r"—|\bL[4-7]\b|fully compliant|\$8B\b", text, re.I):
         raise ValueError("Review internal levels, compliance guarantees, broad estimates or em dashes.")
     return out.getvalue()
+
+
+# Agency log exports deliberately use a small allow-list. A discovery source
+# such as Greenhouse does not tell us how an application was submitted.
+METHODS = {
+    "": ("Keine Angabe", "Not recorded"),
+    "online": ("Online", "Online"),
+    "email": ("E-Mail", "Email"),
+    "post": ("Post", "Post"),
+    "phone": ("Telefonisch", "Phone"),
+    "person": ("Persönlich", "In person"),
+    "other": ("Sonstige", "Other"),
+}
+RESULTS = {
+    "applied": ("Beworben", "Applied"),
+    "interview": ("Gespräch", "Interview"),
+    "offer": ("Angebot", "Offer"),
+    "rejected": ("Absage", "Rejected"),
+    "withdrawn": ("Zurückgezogen", "Withdrawn"),
+}
+
+
+def log_export(state, request):
+    """Export a reviewed selection from the same private revision as the screen."""
+    import csv
+    from io import StringIO
+    from datetime import date, datetime
+    from zoneinfo import ZoneInfo
+    now = datetime.now(ZoneInfo("Europe/Berlin")).date()
+    if not state or request.get("revision") != state["revision"]:
+        raise ValueError("Your board changed. Reload and review the log before downloading.")
+    ids = request["ids"]
+    if not isinstance(ids, list) or not ids or len(ids) != len(set(ids)):
+        raise ValueError("Choose at least one dated application without duplicate IDs.")
+    by_id = {j["id"]: j for j in state["jobs"]}
+    start, end = (date.fromisoformat(request[k]) for k in ("start", "end"))
+    if start > end:
+        raise ValueError("Check your report dates.")
+    rows = []
+    for key in ids:
+        job = by_id[key]
+        try:
+            d = date.fromisoformat(job["date"])
+        except (ValueError,TypeError):
+            raise ValueError("Check the application dates before exporting.") from None
+        if not (start <= d <= min(end,now) and job["stage"] in RESULTS
+                and job["title"].strip() and job["company"].strip()):
+            raise ValueError("Only dated applications in the selected period can be exported.")
+        rows.append((d,job["company"].strip(),job["title"].strip(),
+                     METHODS[job.get("method","")],RESULTS[job["stage"]]))
+    rows.sort(key=lambda x:(x[0],x[1].casefold(),x[2].casefold()))
+    if request["format"] == "csv":
+        def cell(v):
+            clean=" ".join(v.split())
+            return "'"+clean if clean.startswith(("=","+","-","@","＝","＋","－","＠")) else clean
+        data=StringIO(newline="")
+        writer=csv.writer(data,delimiter=";",lineterminator="\r\n")
+        writer.writerow(["Datum / Date","Arbeitgeber / Employer","Tätigkeit / Role",
+                         "Art der Bewerbung / Method","Stand / Status"])
+        for d,firm,role,method,result in rows:
+            writer.writerow([d.isoformat(),cell(firm),cell(role),
+                             " / ".join(dict.fromkeys(method))," / ".join(result)])
+        return data.getvalue().encode("utf-8-sig")
+    if request["format"] != "pdf":
+        raise ValueError("Choose PDF or CSV.")
+    with LOCK:
+        return _log_pdf(state["profile"]["head"][0],start,end,rows,now)
+
+
+def _log_pdf(name,start,end,rows,now):
+    from reportlab.lib.colors import HexColor
+    from reportlab.lib.pagesizes import landscape
+    size=landscape(A4)
+    w,h=size
+    margin=31
+    navy,teal,muted="#18363D","#086557","#50656B"
+    out=BytesIO()
+    pdf=Canvas(out,pagesize=size)
+    pdf.setTitle("Nachweis der Bewerbungen / Application log")
+    pdf.setAuthor(name)
+    labels=[("Datum","Date"),("Arbeitgeber","Employer"),("Tätigkeit","Role"),
+            ("Bewerbungsart","Method"),("Stand","Status")]
+    widths=[83,186,w-2*margin-83-186-108-107,108,107]
+    rows_top=h-132
+    date_text=lambda d:d.strftime("%d.%m.%Y")
+
+    def paragraph(text,width,bold=False,small=False):
+        font="DeskB" if bold else "Desk"
+        text=" ".join(text.split())
+        if len(text)>1500 or any(ord(c) not in pdfmetrics.getFont(font).face.charToGlyph for c in text):
+            raise ValueError("Review long fields and unsupported characters before export.")
+        p=Paragraph(escape(text),ParagraphStyle("log",fontName=font,fontSize=8.5 if small else 9.5,
+                    textColor=HexColor(muted if small else navy),leading=10.6 if small else 12.2))
+        p.wrap(width-18,9999)
+        return p
+
+    # Measure before painting. Never split one application between pages.
+    pages=[[]]
+    remaining=rows_top-48
+    for d,firm,role,method,result in rows:
+        cells=[]
+        for i,v in enumerate([(date_text(d),),(firm,),(role,),method,result]):
+            cells.append([paragraph(t,widths[i],i==1,j==1)
+                          for j,t in enumerate(dict.fromkeys(v))])
+        row_h=max(sum(p.height for p in cell) for cell in cells)+12
+        if row_h>rows_top-48:
+            raise ValueError("Shorten the employer name or job title before export.")
+        if remaining<row_h:
+            pages.append([])
+            remaining=rows_top-48
+        pages[-1].append((row_h,cells))
+        remaining-=row_h
+
+    def line(x,y,value,sz=9,font="Desk",color=navy,right=False):
+        pdf.setFillColor(HexColor(color))
+        pdf.setFont(font,sz)
+        (pdf.drawRightString if right else pdf.drawString)(x,y,value)
+
+    for number,page in enumerate(pages,1):
+        line(margin,h-36,"Nachweis der Bewerbungen",19,"DeskB")
+        line(margin,h-52,"Application log",10,"Desk",teal)
+        line(w-margin,h-34,date_text(start)+"  –  "+date_text(end),13,"DeskB",teal,True)
+        line(w-margin,h-51,f"{len(rows)} Bewerbungen / Applications",9,"Desk",muted,True)
+        line(margin,h-79,"Name",9,"Desk",muted)
+        line(margin+40,h-79,name,11,"DeskB")
+        line(w-337,h-79,"Kundennummer / Customer number",9,"Desk",muted)
+        pdf.setStrokeColor(HexColor("#AFBDBB"))
+        pdf.line(w-180,h-81,w-margin,h-81)
+        pdf.setFillColor(HexColor(navy))
+        pdf.roundRect(margin,rows_top,w-2*margin,34,4,fill=1,stroke=0)
+        x=margin
+        for width,(de,en) in zip(widths,labels):
+            line(x+9,rows_top+20,de,9.5,"DeskB","#FFFFFF")
+            line(x+9,rows_top+8,en,8,"Desk","#C5E7E1")
+            x+=width
+        y=rows_top
+        for i,(height,cells) in enumerate(page):
+            if i%2:
+                pdf.setFillColor(HexColor("#F0F6F4"))
+                pdf.rect(margin,y-height,w-2*margin,height,fill=1,stroke=0)
+            x=margin
+            for width,cell in zip(widths,cells):
+                top=y-6
+                for p in cell:
+                    top-=p.height
+                    p.drawOn(pdf,x+9,top)
+                x+=width
+            y-=height
+            pdf.setStrokeColor(HexColor("#D7E2DF"))
+            pdf.setLineWidth(.4)
+            pdf.line(margin,y,w-margin,y)
+        line(margin,25,"Eigene Angaben / Self-reported     ·     Stand / As of "+date_text(now),8.5,"Desk",muted)
+        line(w-margin,25,f"Seite / Page {number} / {len(pages)}",8.5,"DeskB",navy,True)
+        pdf.showPage()
+    pdf.save()
+    result=out.getvalue()
+    if len(PdfReader(BytesIO(result)).pages)!=len(pages):
+        raise ValueError("Could not verify the log. Try a shorter period.")
+    return result

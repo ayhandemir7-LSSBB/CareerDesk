@@ -118,5 +118,32 @@ class TestCareerDesk(unittest.TestCase):
         with self.assertRaises(ValueError):
             app.render([dict(kind="letter", text="overflow " * 480)] * 8, 1, rules)
 
+    def test_application_log(self):
+        import csv
+        sample={"profile":{"head":["Example User"]},"revision":5,"jobs":[
+            dict(id=str(i),date="2025-03-08",company="=test; sample",title=f"Sales & Ops <Manager> {i}",
+                 method="online",stage="rejected",note="Private secret",fit=99)
+            for i in range(32)]}
+        req=dict(action="application_log",revision=5,format="pdf",start="2025-03-01",
+                 end="2025-03-31",ids=[j["id"] for j in sample['jobs']])
+        with patch.object(app,"read",return_value=sample):
+            result=app.command(req)
+            doc=PdfReader(io.BytesIO(base64.b64decode(result["bytes"])))
+            text=" ".join(page.extract_text() for page in doc.pages)
+            self.assertGreater(len(doc.pages),1)
+            self.assertEqual(text.count('Sales & Ops'),32)
+            self.assertNotIn("Private secret",text)
+            self.assertIn("Absage",text)
+            csvfile=base64.b64decode(app.command(dict(req,format="csv"))["bytes"]).decode("utf-8-sig")
+            rows=list(csv.reader(io.StringIO(csvfile),delimiter=";"))
+            self.assertEqual(len(rows),33)
+            self.assertEqual(rows[1][1],"'=test; sample")
+            self.assertNotIn("Private secret",csvfile)
+            for rev in [dict(revision=3),dict(ids=[]),dict(ids=['1','1']),dict(start="2025-03-09")]:
+                self.assertIn("error",app.command(dict(req,**rev)))
+            for invalid in [dict(stage="dismissed"),dict(stage="new"),dict(date=""),dict(date="2099-01-01")]:
+                with patch.dict(sample["jobs"][0],invalid):
+                    self.assertIn("error",app.command(req))
+
 if __name__ == "__main__":
     unittest.main()
