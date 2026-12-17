@@ -1,70 +1,87 @@
 # Career Desk
 
-A single-user Gradio application for reviewing jobs, tracking applications and preparing PDF drafts. All matching and drafting run from the private profile and local rules. Public feeds supply job searches. The optional Google sender only receives the daily summary and never reads the inbox.
+**A private workspace for deciding which jobs deserve an application.**
 
-## Open on a Mac
+Which roles justify an hour of tailoring, and what evidence from my work would make the strongest case? I built Career Desk to help me make that call while the vacancy is still open.
 
-Open **Start_Career_Desk.command** from Finder using Terminal. A code editor will display the file instead of launching the app. It uses the existing bootcamp Python environment when present, otherwise it builds a virtual environment using python3. The launcher starts at http://127.0.0.1:7863/ and uses the next free port if necessary. Leave the Terminal window open while working. The Mac app only listens on the loopback address and requires a login. On first launch choose a username and password. Run `python app.py --set-login` from the project directory and restart to change them. The password verifier is stored separately from your backups in private/workspace/login.json. Application data and exported backups are not encrypted.
+**Today** brings the next decision to the top. In this example, a promising role already has a draft. I can open the draft or go back to the posting to check a requirement.
 
-On a fresh installation, choose the private import JSON file in the opening screen. Existing Mac installations keep their board in private/workspace/desk.json. Before upgrading an older instance, stop it and move its desk.json and optional portfolio.json into private/workspace/. The source archive deliberately excludes it. Store the JSON and all backups privately. The file is unencrypted.
+![Today suggests finishing the Cedar Works application, with Match 91, Fit 86 and Win 68 above the draft button.](career-today.png)
 
-For manual setup, use Python 3.11, install requirements.txt, then run `python app.py --open`. The renderer needs Arial on macOS or Liberation Sans on Linux. No server starts until you run the launcher or Python entry point.
+*Both screens use a fictional profile and sample applications. The public repository contains the app code. The working board and career documents stay private.*
 
-## The Today page
+## From a listing to an application
 
-Start on **Today**. The first suggestion opens a draft, a role or a scheduled follow-up. It uses saved statuses and dates. The queue opens the lists behind each count. **How it works** explains the workflow and links to each screen.
+1. **Find jobs.** Combine a location with a focus such as operational excellence or continuous improvement. Narrow the search by company or title. For a vacancy found elsewhere, use **Add posting** and paste the full text.
+2. **Check the evidence.** Save a role and review its requirements. A posting can mention Lean Six Sigma throughout and still require a language or tool I lack. The score breakdown flags what to check. **Portfolio** brings up the relevant project examples.
+3. **Prepare application.** Choose the evidence to feature and edit the drafts. The renderer checks the two-page CV and one-page cover letter for overflow before producing each PDF. I check the files and submit the application myself.
+4. **Track the outcome.** Record the submission date in **Applications**. **Follow-ups** brings it back for review after seven days unless I choose another date. Career Desk never contacts employers.
 
-Use **Saved roles** for new opportunities, the shortlist and drafts. **Applications** contains submitted roles. Its tabs also give access to closed entries and all roles. **Follow-ups** shows reviews due. Use **Review in 7 days** after checking for a reply.
+### What the scores mean
 
-**Portfolio** searches career projects, bootcamp work and independent builds together. GitHub lists linked examples. The profile button opens the full account. This is a curated index. It does not synchronise with GitHub. An installation can load the optional private portfolio.json alongside its desk.json. The combined backup carries the projects into a new installation.
+| Score out of 100 | Question it helps answer |
+| --- | --- |
+| **Match** | How much of the posting overlaps with the skills in my profile? |
+| **Fit** | Do the discipline, seniority and location suit me? |
+| **Win** | How competitive might this application be for a shortlist, given the requirements and gaps? |
 
-## A normal work session
+Win is a ranking aid. A score of 60 does **not** mean a 60% chance of getting hired. Recorded Fit and Win values take precedence independently. The rules cap estimated Win at 70. Sparse postings can leave Match and Win blank. Employer prestige carries no weight.
 
-1. Open **Find jobs** and choose **Search now**. Select areas or locations to narrow results. Use **Titles, companies & keywords** for extra filters. A match needs one selection from each active group. Keywords separated by commas search title or company. Check remote eligibility and language requirements at the source.
-2. Select **Save role**, or use **Add posting** with an employer link and the job text. Greenhouse, Lever, Ashby and SmartRecruiters links can fill the fields. Paste the description for other sites. Search **All roles** first for an existing application. The duplicate check considers similar company and job names or the same link.
-3. Review the evidence and gaps. Match measures overlap with six skill areas. Fit considers discipline, level and location. Win estimates competitive standing on the shortlist. Scores are out of 100. Original Fit and Win scores take precedence independently. Other scores are rule-based estimates. Match and Win stay blank for a short posting without a recorded value. Company tier is ignored. Review the original text to verify language, level and tools before applying. Use **Portfolio** to search the project index.
-4. Open **Prepare application** after entering at least 180 characters of posting text. Check that the input really is complete. A saved summary can be shorter than the full vacancy. Review the headline, evidence and letter. Change the evidence focus and click **Rebuild drafts** to replace the current edits. Save your changes before leaving. Use the CV and cover letter tabs for individual PDF downloads. The renderer refuses overflow. Check the files before applying.
-5. You decide whether to apply. Record the date, stage and next review in **Tracking**. **Follow-ups** shows applications after seven days unless you set a different review date. The app never contacts employers.
-6. Download the private JSON from **Your data** regularly. Import on an empty installation only. A second tab with older changes is prevented from overwriting the first one.
+## Which applications lead to conversations?
 
-## Render deployment
+![Analysis shows weekly submission bars for 60 fictional applications, score averages and a breakdown of their current status.](career-analysis.png)
 
-The Docker blueprint requests one paid Starter web service in Frankfurt with a 1 GB persistent disk. Review costs before provisioning. Changing from local to hosted use does not sync the two copies. Import the latest local backup once and use one instance as the working board.
+Select a week to inspect its applications, then filter by employer or role category. Switch to a cumulative view to see how quickly the total grew. **Current status** shows where each application stands today. The **funnel** preserves the furthest recorded round, including interviews that ended in rejection. Unknown interview histories stay out of the conversation and offer rate denominators.
 
-- Add the source files to a private Git repository, keeping render.yaml and Dockerfile in its root. Keep private data, backups, documents and credentials outside the repository. The Docker context also restricts files to the runtime code.
-- Create a Blueprint in Render from that repository. Set DESK_USER and a unique DESK_PASSWORD inside Render. Use a long random password. The minimum length is eight characters. Six failed attempts in one minute pause sign-in for the remainder of the window. The app refuses cloud startup without both settings and the DESK_DATA path. It reads PORT from Render.
-- Sign in over HTTPS, then import the private backup. Verify counts, download a sample PDF and check persistence after a restart. Hosting uses a public web address with a login screen. The single process writes its JSON file under /var/data. Keep your separate backups.
+Each role also has a private **discipline fit** label. Strong means direct experience, Adjacent means transferable experience, and Mismatch means a different discipline. Open a row to see where a label came from or correct it. An edit leaves the numerical scores intact.
 
-## Verification
+### A separate report for an adviser
 
-Run `python test_app.py` for the in-process Gradio tests. With the original private snapshot in private/workspace/desk.json, run `node test.js` first to add PDF cases. Use Node 22 or newer and jsdom for `node test_ui.js`. The snapshot tests assume the initial application counts and sample draft. They run against copies in memory or temporary directories. The UI tests use mocked responses. Job-board availability, deployment and real browser startup require a network-enabled runtime.
+Choose a period in **Analysis**, open **Caseworker report** and check the selected rows. The German and English PDF includes a chart summary and a dated log. A log-only PDF and a comma-separated values (CSV) file are also available.
 
-## Daily search
+Each row contains **submission date, employer, job title and current status**. The PDF has a name and a blank line for the customer number. Private notes, assessments and interview history stay out of the export. Incomplete applications appear under **Review records** until corrected. The user decides what to share.
 
-A single background worker in the Render web process starts at 08:00 Europe/Berlin by default. It catches up after startup if today's check is overdue. The local scheduler starts disabled. Change the time, pause it or save filters in **Find jobs**. Search results, delivery settings and history are on the persistent disk under discovery/. They do not modify desk.json or travel with a board export. A manual search and a daily search have independent histories. First seen means new to this search history, regardless of the listing date. Refresh the browser to see a later completed daily run.
+## How it runs
 
-Search uses public employer postings from Greenhouse, Ashby, Lever and SmartRecruiters plus Arbeitnow, Berlin Startup Jobs and Remotive. Data coverage varies. Search details shows unavailable and partial feeds. Listings are cached for 20 minutes for employers, one hour for Arbeitnow, two hours for the Berlin listings and six hours for Remotive. Employer detail requests are bounded. SmartRecruiters focuses on Germany. External search links, including LinkedIn, Stepstone and Glassdoor, open independently and are excluded from the automated counts. The CV is never sent as a search query.
+Python and Gradio serve a single-user workspace. JavaScript handles the interactive views and draft selection. Matching and writing use local rules and private project evidence. ReportLab renders the PDFs. The app does not send the CV to job boards or an external language model.
 
-## Optional private delivery
+<details>
+<summary><strong>Search coverage, daily checks and optional email</strong></summary>
 
-From the hosted app, open the daily settings and choose **Connect Google**. Paste the private script into your own new script.google.com project. Save and run install once using the Google account on the CV. The script checks the day's digest every ten minutes. Google requests permissions for external requests, identifying the current email address, triggers and sending email. It needs no mailbox reading. The report goes to the same account. First connection can send the current day's digest. No mail is sent when daily search is off. Disconnect in Career Desk to invalidate the read-only summary token. Remove the trigger from the Google project to explicitly stop the checks. Keep the script private. Do not commit credentials.
+The automated search reads public postings from Greenhouse, Ashby, Lever and SmartRecruiters, plus Arbeitnow, Berlin Startup Jobs and Remotive. **Search details** identifies unavailable or partial feeds. LinkedIn, Stepstone and Glassdoor open as separate searches and stay outside the automated totals.
 
-Run python test_search.py to verify filters, source adapters, scheduling, persistence and delivery with isolated fixtures.
+The hosted scheduler defaults to **08:00 Europe/Berlin** and catches up after a restart. Local scheduling starts off. Change the time or pause the search in **Find jobs**. Manual and scheduled searches maintain separate histories. “New” means first seen in that history, even if an employer posted the role earlier.
 
-## Analysis and application log
+For private delivery, select **Connect Google** in the hosted daily settings. Copy the script into a private Google Apps Script project and run `install` once with the Google account on the CV. The script checks for a digest every ten minutes. It needs permission to identify the account, make external requests, install triggers and send email. It has no inbox access. The first connection can send the current summary to that same account. Disconnect in Career Desk to invalidate the summary token, then remove the trigger in Google to stop the checks.
 
-Open Analysis or use `?view=analysis`. The time chart uses the actual submission date in the tracker. Choose a bar or current status to narrow the log, then review the selected entries before exporting. A month refers to the Berlin calendar. Employer counts use case-insensitive company names. An employer with two different names can count twice.
+</details>
 
-The log counts dated applications in Applied, Interview, Offer, Rejected or Withdrawn. It leaves out incomplete entries until you review them. Current statuses can change after the reporting period. New tracking changes are recorded locally in the private job record. Older stage history is not reconstructed. Log application adds an already submitted role to the same tracker. Select a row to edit it or open the full role.
+<details>
+<summary><strong>Local setup and private data</strong></summary>
 
-The bilingual A4 PDF and spreadsheet-compatible CSV use the selected records from the current revision. Reports contain submission date, employer, role, method and current status. The PDF also includes your name and a blank line for the customer number. Check employer names and job titles for any personal comments before sharing. Missing methods stay unspecified. Nothing is submitted to an agency. Use a particular form if your adviser requests one.
+A working board requires a compatible private Career Desk import or backup in JSON format. It is intentionally excluded from this repository. On macOS, open `Start_Career_Desk.command` with Terminal and leave the window open. For manual setup, use Python 3.11 and Arial on macOS or Liberation Sans on Linux.
 
-### Private analytics and caseworker view
+```sh
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python app.py --set-login
+python app.py --open
+```
 
-The Analysis dashboard starts with dated submissions. Switch between day, Monday-based week and calendar month. Count shows activity per period. Cumulative shows the running total. The three averages divide by the number of calendar days, weeks or months touched, including quiet and partial periods. The timeline retains the full selected period when a bar is selected. The log, scores and detailed charts focus on the selection. The outcome ring retains all statuses for comparison.
+The local server listens on `127.0.0.1`, starting at port `7863`. Import your backup only into an empty workspace. The board lives in `private/workspace/desk.json`. An optional `portfolio.json` sits alongside it. **Your data** exports a combined board backup. Local and hosted copies do not sync.
 
-Score averages exclude unavailable values and include genuine zeroes. Match measures skill signals. Fit measures alignment and Win estimates competitive standing. Scores use recorded ratings first and otherwise the same estimates as the tracker. A score of 65 in Fit and 55 in Win defines the strong group. The plots group today's ratings by submission date, not by assessment date. The funnel uses the furthest recorded round and counts every application at or above each level. The denominator for conversation and offer rates includes only applications with stage history, even after rejection or withdrawal. The current status chart reports the present stage separately.
+Keep the workspace and unencrypted backups outside source control. The password verifier stays separate. Search history and delivery settings live under `discovery/` and are excluded from board exports. Before upgrading an older installation, take a backup and stop the app before moving any workspace files.
 
-Under Your data, Check history previews a private Job Match Board backup. Matching requires the exact ID, date, company and trimmed role. Applying it only fills missing milestones, role categories and discipline labels. The file is parsed in the browser. The original source file stays on the device. Update furthest stage in either tracking editor when recording new activity.
+</details>
 
-Caseworker report produces a bilingual chart summary and detailed log by default. Log only PDF omits the summary. CSV exports the rows only. The charts use exactly the selected report rows. None of these files includes private assessments, notes or hiring history.
+<details>
+<summary><strong>Deployment, reporting rules and tests</strong></summary>
+
+The [Render blueprint](render.yaml) specifies one paid Docker service in Frankfurt, manual deployment and a 1 GB disk at `/var/data`. Set `DESK_DATA` to the mount path. Configure `DESK_USER` and a strong `DESK_PASSWORD` through the hosting environment. Sign in over HTTPS, import a private backup and verify that the board survives a restart. Keep one writer per disk.
+
+The dashboard groups by submission date in Berlin. Weeks start on Monday. Activity averages include quiet and partial periods. Score averages omit missing values and retain zeroes. The charts group current scores by submission date. **Your data → Check history** can fill missing classifications and milestones from a matching private board export. The record identifier, employer, title and date must agree.
+
+Run `python -m unittest test_app test_search` for the server and search checks. The JavaScript regression tests use the original private snapshot and its expected counts. With that fixture available, run `node test.js` before the Python tests to include document cases. Use Node.js 22 or later with `jsdom` for `node test_ui.js`. Live feed availability and deployment require separate checks.
+
+</details>
