@@ -17,6 +17,7 @@ def eligible(prefs,last,now):
     return prefs['enabled'] and now.strftime('%H:%M')>=prefs['time'] and last!=now.date().isoformat()
 
 def digest(report,url):
+    report=d.rated_report(report)
     fresh=[j for j in report['jobs'] if j['new']]
     count=len(fresh)
     title=f"Career Desk · {count} new {'match' if count==1 else 'matches'} · {report['at'][:10]}"
@@ -28,9 +29,12 @@ def digest(report,url):
     if not report['baseline']:body.append('First daily search. These are currently available results, not necessarily newly posted.')
     elif not count and report['checked']:body.append('No new matches since your previous daily search.')
     body+=['', 'Review the daily results',url.rstrip('/')+'/?view=find&daily=1','']
+    body+=['Scores out of 100 · Match = skill signals · Fit = role alignment · Win = competitive standing.',
+           'Estimates based on the posting. Win is not a probability. A dash means more information is needed.','']
     for j in fresh[:15]:
         details=' · '.join([j['location'],j['source']]+list(j.get('tags',[]))[:2])
-        body.extend([j['title']+' · '+j['company'],details,j['url'],''])
+        marks='    '.join(k.title()+' '+(str(j['scores'][k])+'/100' if j['scores'][k] is not None else '–') for k in ('match','fit','win'))
+        body.extend([j['title']+' · '+j['company'],marks,details,*j['scores']['checks'][:1],j['url'],''])
     if count>15:body.append(f'Open Career Desk to see the other {count-15} results.')
     from urllib.parse import quote
     names={'Strategy & operations':'strategy operations','Transformation & change':'transformation',
@@ -44,7 +48,7 @@ def digest(report,url):
              'LinkedIn · https://www.linkedin.com/jobs/search/?keywords='+quote(words,safe='')+'&location='+region+'&f_TPR=r604800',
              'Stepstone · https://www.stepstone.de/jobs/'+quote('-'.join(words.lower().split()),safe='')+'/in-'+('berlin' if region=='Berlin' else 'deutschland'),
              'Glassdoor · https://www.glassdoor.de/Job/jobs.htm?sc.keyword='+quote(words,safe='')+'&locT='+('C&locId=2622109' if region=='Berlin' else 'N&locId=96')]
-    return {'id':report['at'][:10],'subject':title,'body':'\n'.join(body)}
+    return {'id':report['at'][:10],'subject':title,'body':'\n'.join(body), 'html':email_html(body, fresh, count, report, url)}
 
 class Search:
     def __init__(self,path,board,hosted=False):
@@ -81,7 +85,7 @@ class Search:
             if full:
                 info.update(catalog=dict(focus=list(d.FOCUS),titles=list(d.TITLES),companies=sorted(d.BOARDS),
                                          places=d.PLACES,default=d.DEFAULT,boards=list(d.REGIONAL)),
-                            report=report)
+                            report=d.rated_report(report) if report else None)
             return info
     def start(self,kind,filters=None,sync=False):
         with self.lock:
@@ -147,3 +151,32 @@ class Search:
             sleep(30 if not self.error else 300)
     def launch(self):
         Thread(target=self.loop,daemon=True,name='daily-search').start()
+
+def email_html(body,fresh,count,report,url):
+    from html import escape as esc
+    def link(href,label):
+        return '<a style="color:#07675c;font-weight:600" href="'+esc(href,quote=True)+'">'+esc(label)+'</a>'
+    parts=['<div style="background:#f5f7f5;padding:16px;font:15px/1.5 Arial,sans-serif;color:#193537"><div style="max-width:610px;margin:auto">',
+        '<div style="background:#124a43;color:white;padding:22px;border-radius:14px"><b>Career Desk &nbsp; · &nbsp; '+esc(report['at'][:10])+'</b>',
+        '<h1 style="font-size:26px;margin:6px 0">'+str(count)+' new '+('match' if count==1 else 'matches')+'</h1>',
+        esc(body[2])+' '+esc(body[3])+'</div><p>'+link(url.rstrip('/')+'/?view=find&daily=1','Review daily results in Career Desk')+'</p>']
+    if not report['baseline']:parts.append('<p>Your first report includes earlier postings seen for the first time.</p>')
+    parts.append('<p style="font-size:14px"><b>Match</b> measures skill overlap. <b>Fit</b> weighs the role, level and location. <b>Win</b> estimates competitive standing. Scores are estimates out of 100. Win is not a probability. A dash means the posting needs more detail.</p>')
+    for j in fresh[:15]:
+        scores=j['scores']
+        parts.append('<div style="background:white;border:1px solid #dfe6e2;padding:16px;border-radius:12px;margin:12px 0"><b>'+esc(j['company'])+'</b><h2 style="margin:5px 0 12px;font-size:18px">'+esc(j['title'])+'</h2>')
+        parts.append('<table role="presentation" width="100%" style="border-spacing:3px"><tr>')
+        for k,bg,fg in [('match','#edf1f8','#284d76'),('fit','#ddf3e7','#075c4f'),('win','#f2eefb','#513a7c')]:
+            score=scores[k]
+            parts.append(f'<td width="33%" align="center" style="border-radius:8px;padding:8px 2px;background:{bg};color:{fg}"><b>{k.title()}</b><br><span style="font-size:23px;font-weight:bold">{score if score is not None else "–"}</span></td>')
+        parts.append('</tr></table><p style="font-size:14px">'+esc(j['location'][:120])+' · '+esc(j['source'])+'</p>')
+        if scores['checks']:parts.append('<p style="color:#805314">'+esc(scores['checks'][0])+'</p>')
+        if d.safe(j['url']):parts.append(link(j['url'],'Open posting'))
+        parts.append('</div>')
+    if count>15:parts.append('<p>'+link(url.rstrip('/')+'/?view=find&daily=1','Review all '+str(count)+' new matches')+'</p>')
+    parts.append('<p>'+esc(body[-4])+'</p>')
+    for item in body[-3:]:
+        name,href=item.split(' · ',1)
+        if d.safe(href):parts.append(link(href,name)+' &nbsp; ')
+    parts.append('</div></div>')
+    return ''.join(parts)

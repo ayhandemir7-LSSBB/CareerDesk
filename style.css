@@ -261,3 +261,38 @@ body:has(#career-desk),.gradio-container:has(#career-desk) { background:#f6f7f5!
 #career-desk .jobSearch .otherSites {padding:17px 20px;margin-top:8px;background:white;border-radius:12px;border:1px solid var(--line)}
 #career-desk .jobSearch .hintline .quiet {font-size:13px;font-weight:550;min-height:20px;margin-left:4px;padding:0}
 #career-desk .findStrip {margin:17px 0 6px}
+
+/* Comparable scales with distinct labels, visible without expanding a posting. */
+#career-desk .scoreStrip {display:flex;align-items:stretch;gap:8px;flex-shrink:0;margin:13px 0;max-width:100%;width:fit-content}
+#career-desk .scoreStrip .rating {display:inline-flex;align-items:center;justify-content:space-between;gap:13px;padding:8px 13px;border-radius:10px;font-size:13px;line-height:1.2;font-weight:600;min-width:91px}
+#career-desk .scoreStrip .match {color:#234f79;background:#e8f1fb}
+#career-desk .scoreStrip .fit {color:#075b4d;background:#dcf4e7}
+#career-desk .scoreStrip .win {color:#563989;background:#eee9fc}
+#career-desk .scoreStrip .blank {background:#f3f5f5;color:#596569}
+#career-desk .rating b {font-weight:690;font-size:21px;font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+#career-desk .scoreStrip.compact {gap:5px;margin:0}
+#career-desk .compact .rating {min-width:55px;gap:3px;padding:6px 8px;flex-direction:column;font-size:12px}
+#career-desk .compact .rating b {font-size:17px}
+#career-desk .focus .scoreStrip.compact {margin:12px 0}
+#career-desk .focus .compact .rating {flex-direction:row;gap:7px}
+#career-desk .scoreHelp {padding:5px 0 8px;margin:0;border:0}
+#career-desk .scoreHelp summary {font-size:13px}
+#career-desk .scoreHelp p,#career-desk .trackerKey {font-size:13px;color:var(--muted);margin:7px 0 12px}
+#career-desk .roleScores {padding:5px 0 0}
+#career-desk .roleScores .scoreStrip {margin:0 0 5px}
+#career-desk .roleScores .rating {padding:11px 17px;gap:22px}
+@media(max-width:930px){
+ #career-desk .row {display:grid;grid-template-columns:1fr auto;align-items:center}
+ #career-desk .row .avatar,#career-desk .row>svg {display:none}
+ #career-desk .row .description {grid-column:1/-1}
+ #career-desk .row .compact .rating {flex-direction:row;gap:5px;min-width:0}
+}
+@media(max-width:590px){
+ #career-desk .scoreStrip {gap:5px;width:100%}
+ #career-desk .scoreStrip .rating {min-width:0;flex:1;padding:7px 6px;gap:4px;justify-content:center;flex-direction:column}
+ #career-desk .compact .rating {min-width:45px;padding:6px;font-size:11px}
+ #career-desk .row .compact .rating {flex-direction:column}
+ #career-desk .compact .rating b {font-size:16px}
+ #career-desk .row .badge{font-size:12px}
+ #career-desk .focus .scoreStrip .rating {flex-direction:column}
+}

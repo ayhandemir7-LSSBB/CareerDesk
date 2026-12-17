@@ -17,6 +17,7 @@ import gradio as gr
 from documents import render
 from jobs import read_board, resolve_public
 from schedule import Search
+from discovery import rate
 from mailer import Mail
 
 ROOT = Path(__file__).resolve().parent
@@ -91,9 +92,11 @@ def command(payload):
             payload = payload[0]
         action = payload["action"]
         if action == "load":
-            return {"state": read()}
+            data=read()
+            return {"state":data, "ratings":{j["id"]:rate(j) for j in data["jobs"]} if data else {}}
         if action == "save":
-            return {"revision": store(payload["state"], payload["expected"])}
+            revision=store(payload["state"], payload["expected"])
+            return {"revision":revision, "ratings":{j["id"]:rate(j) for j in payload["state"]["jobs"]}}
         if action == "scan":
             return {"jobs": read_board(payload["board"])}
         if action == "fetch":
@@ -109,6 +112,9 @@ def command(payload):
             return search.status(full=False)
         if action == "connect_mail":
             return {"script":mail.setup()}
+        if action == "copy_digest":
+            mail.request_copy()
+            return {"mail":mail.status()}
         if action == "stop_mail":
             mail.disconnect()
             return {"mail":mail.status()}

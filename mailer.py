@@ -40,7 +40,7 @@ function checkJobs() {
     const last = prefs.getProperty("lastDaily")
     const report = poll(last)
     if (!report.id || report.id === last) return
-    MailApp.sendEmail({to:owner,subject:report.subject,body:report.body,name:"Career Desk"})
+    MailApp.sendEmail({to:owner,subject:report.subject,body:report.body,htmlBody:report.html,name:"Career Desk"})
     prefs.setProperty("lastDaily",report.id)
     poll(report.id)
   } finally {guard.releaseLock()}
@@ -59,7 +59,8 @@ class Mail:
     def status(self):
         return {'supported':bool(re.fullmatch(r'https://[a-z0-9-]+\.onrender\.com',self.base)),
                 'active':bool(self.config.get('hash')),'connected':self.config.get('connected',''),
-                'delivered':self.config.get('delivered','')}
+                'delivered':self.config.get('delivered',''),
+                'copyRequested':self.config.get('scoredRequest',''), 'copySent':self.config.get('scoredSent','')}
     def save(self):
         replace(self.file,json.dumps(self.config).encode())
     def setup(self):
@@ -76,6 +77,14 @@ class Mail:
         with self.search.lock:
             self.config.update(hash='',connected='')
             self.save()
+    def request_copy(self):
+        with self.search.lock:
+            day=clock().date().isoformat()
+            if (self.config.get('delivered')!=day or not self.config.get('hash')
+                    or not self.search.data['prefs']['enabled'] or self.config.get('scoredRequest')==day):
+                raise ValueError('A copy can be requested once after today’s scheduled email.')
+            self.config['scoredRequest']=day
+            self.save()
     async def endpoint(self,request):
         def reply(data,status=200):return JSONResponse(data,status_code=status,headers={'Cache-Control':'no-store'})
         token=request.headers.get('authorization','').removeprefix('Bearer ')
@@ -89,7 +98,16 @@ class Mail:
                 self.save()
             report=self.search.reports['daily']
             if not self.search.data['prefs']['enabled'] or not report or report['at'][:10]!=key:return reply({})
-            if self.config.get('delivered')==key:return reply({})
+            if self.config.get('delivered')==key:
+                if self.config.get('scoredRequest')!=key or self.config.get('scoredSent')==key:
+                    return reply({})
+                if request.headers.get('x-delivered')==key+'-scores':
+                    self.config['scoredSent']=key
+                    self.save()
+                    return reply({})
+                result=digest(report,self.base)
+                result.update(id=key+'-scores',subject='Scores · '+result['subject'])
+                return reply(result)
             if request.headers.get('x-delivered')==key:
                 self.config['delivered']=key
                 self.save()

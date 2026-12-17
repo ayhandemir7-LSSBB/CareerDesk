@@ -18,7 +18,7 @@ const due=j=>!closed.includes(j.stage)&&(j.next?j.next<=today():older(j));
 const initial=s=>s.replace(/[^\p{L}\p{N} ]/gu,'').split(/ +/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
 const profileLink=j=>Desk.safe(j.url)?'<a class="button" href="'+e(Desk.safe(j.url))+'" target="_blank" rel="noopener noreferrer">'+icon('link')+' Employer posting</a>':'';
 const val=id=>q('#'+id).value.trim();
-let state, view='today',collection='iron',origin='', selected='', term='', filter='', hits=[],busy=false, dirty=false, edit=null, draft=null,mode='',tab='cv';
+let ratings={}, state, view='today',collection='iron',origin='', selected='', term='', filter='', hits=[],busy=false, dirty=false, edit=null, draft=null,mode='',tab='cv';
 const active=()=>state.jobs.find(j=>j.id===selected);
 async function api(action,values={}){
  const res=await server.command({action,...values});
@@ -27,7 +27,7 @@ async function api(action,values={}){
 }
 async function save(next){
  const reply=await api('save',{expected:state?state.revision:-1,state:next});
- state={...next,revision:reply.revision};Desk.personalise(state.profile);dirty=false;
+ ratings=reply.ratings||ratings;state={...next,revision:reply.revision};Desk.personalise(state.profile);dirty=false;
 }
 async function saveJob(job){
  const list=state.jobs.some(x=>x.id===job.id)?state.jobs.map(x=>x.id===job.id?job:x):[job,...state.jobs];
@@ -47,7 +47,7 @@ function group(key){
 }
 function rows(){
  const list=group(view).filter(j=>(!term||Desk.norm([j.company,j.title,j.location,j.note].join(' ')).includes(Desk.norm(term)))&&(!filter||j.stage===filter));
- const score=j=>{const a=Desk.assess(j);return a.priority-(a.issues.length?100:0)};
+ const score=j=>{const a=scoreData(j);return (Number(a.fit)||0)*101+(Number(a.win)||0)};
  return list.sort((a,b)=>['new','shortlisted','saved','drafts'].includes(view)?score(b)-score(a):view==='follow'?reviewDate(a).localeCompare(reviewDate(b)):b.date.localeCompare(a.date)||a.company.localeCompare(b.company));
 }
 function intro(){
@@ -102,7 +102,7 @@ function home(){
  const follow=queue(),saved=group('saved'),sent=group('active');
  const few=list=>list.slice(0,2).map(company).join(', ')+(list.length>2?' and '+(list.length-2)+' more':'');
  q('#canvas').innerHTML='<div class="home"><header><div><div class="date">'+e(date)+'</div><h1>Good '+(greeting<12?'morning':greeting<18?'afternoon':'evening')+', '+e(state.profile.head[0].split(' ')[0])+'</h1></div>'+btn('add',icon('add')+'Add posting','outline')+'</header>'+
- '<section class="focus"><div class="story"><div class="eyebrow"><i></i>Suggested next step</div><h2>'+e(heading)+'</h2>'+(job?'<div class="jobtitle">'+e(job.title)+'</div>':'')+'<p>'+e(sub)+'</p><div class="actions">'+call+(writing?btn('select','View role','quiet',job.id):'')+'</div></div>'+art+'</section>'+
+ '<section class="focus"><div class="story"><div class="eyebrow"><i></i>Suggested next step</div><h2>'+e(heading)+'</h2>'+(job?'<div class="jobtitle">'+e(job.title)+'</div>'+scoreStrip(job,true):'')+'<p>'+e(sub)+'</p><div class="actions">'+call+(writing?btn('select','View role','quiet',job.id):'')+'</div></div>'+art+'</section>'+
  '<div class="between label"><h3>Your queue</h3>'+btn('go','View all roles '+icon('arrow'),'quiet','all')+'</div><section class="queue">'+
  task('follow','follow',follow.length===0?'No follow-ups due':follow.length+' follow-up'+(follow.length===1?'':'s')+' due',few(follow)||'Scheduled reviews will appear here.')+
  task('saved','saved',saved.length+' saved role'+(saved.length===1?'':'s'),few(saved)||'Save roles from your search or add a posting.')+
@@ -138,8 +138,26 @@ function tracker(){
  const parent=here('saved')?'saved':here('active')?'active':'follow';
  const toggle=tabs.length?'<div class="tabs">'+tabs.map(k=>btn('go',title[k]+' <small>'+count(k)+'</small>',view===k?'chosen':'',k)).join('')+'</div>':'';
  q('#canvas').innerHTML='<header><div><h1>'+title[parent]+'</h1><p>'+hints[parent]+'</p></div>'+btn('add',icon('add')+'Add posting','outline')+'</header>'+toggle+
- '<section class="list"><div class="tools"><input type="search" id="search" aria-label="Search jobs" placeholder="Search company, job title or notes" value="'+e(term)+'">'+(Object.keys(choices).length>1?'<select id="filter" aria-label="Stage"><option value="">All stages</option>'+opts(choices,filter)+'</select>':'')+'</div><div id="rows"></div></section>';
+ '<div class="trackerKey">Scores out of 100 · Open a role to see which scores came from your original board.</div><section class="list"><div class="tools"><input type="search" id="search" aria-label="Search jobs" placeholder="Search company, job title or notes" value="'+e(term)+'">'+(Object.keys(choices).length>1?'<select id="filter" aria-label="Stage"><option value="">All stages</option>'+opts(choices,filter)+'</select>':'')+'</div><div id="rows"></div></section>';
  drawList();
+}
+function scoreData(j){
+ return ratings[j.id]||j.scores||{match:null,fit:j.fit||null,win:j.win||null,recorded:[],checks:[],evidence:[]};
+}
+function scoreStrip(j,compact=false){
+ const s=scoreData(j);
+ return '<span class="scoreStrip'+(compact?' compact':'')+'">'+['match','fit','win'].map(k=>{
+   const name=k[0].toUpperCase()+k.slice(1),value=s[k],empty=value===null||value===undefined||value==='';
+   const note=empty?'More posting detail needed':(s.recorded?.includes(name)?'Recorded on your original board':'Rule-based estimate');
+   return '<span class="rating '+k+(empty?' blank':'')+'" title="'+name+' · '+note+'" aria-label="'+name+' '+(empty?'unavailable':e(value)+' out of 100')+' · '+note+'"><span>'+name+'</span><b>'+(empty?'–':e(value))+'</b></span>'
+ }).join('')+'</span>';
+}
+function scoreHelp(j){
+ const s=j?scoreData(j):null;
+ const source=s?.recorded?.length?'Original board scores · '+e(s.recorded.join(' and '))+'. Other numbers are estimates.':'These are rule-based estimates.';
+ const explain=s?.evidence?.length?'<p><b>Skill signals</b> · '+e(s.evidence.join(' · '))+'</p>':'';
+ const checks=s?.checks?.length?'<p class="check">'+e(s.checks.join(' · '))+'</p>':'';
+ return '<details class="scoreHelp"><summary>How to read the scores</summary><p>All scores are out of 100. A dash means more posting detail is needed. '+source+'</p><p><b>Match</b> measures overlap with your skills. <b>Fit</b> weighs the role, seniority and location. <b>Win</b> estimates your competitive standing for the shortlist. It is not a hiring probability.</p><p>A Fit of 65 or more signals strong alignment. A Win of 55 or more suggests you could be in contention. A hard requirement can cap estimated Win at 25.</p>'+explain+checks+'</details>';
 }
 function avatar(j){return '<b class="avatar shade'+(j.company.charCodeAt(0)%4)+'">'+e(initial(company(j))||'?')+'</b>'}
 function drawList(){
@@ -147,7 +165,7 @@ function drawList(){
  q('#rows').innerHTML=list.map(j=>{
    const dueLabel=due(j)?'Review due':j.draft&&!submitted(j)&&!closed.includes(j.stage)?'Draft saved':'';
    const date=view==='follow'?reviewDate(j):j.date;
-   return btn('select',avatar(j)+'<span class="description"><strong>'+e(j.company)+'</strong><span>'+e(j.title)+'</span></span><span class="status"><span class="badge '+(due(j)?'warn':'')+'">'+e(dueLabel||stages[j.stage])+'</span><small>'+e(date?when(date):dueLabel?stages[j.stage]:'')+'</small></span>'+icon('next'),'row',j.id);
+   return btn('select',avatar(j)+'<span class="description"><strong>'+e(j.company)+'</strong><span>'+e(j.title)+'</span></span>'+scoreStrip(j,true)+'<span class="status"><span class="badge '+(due(j)?'warn':'')+'">'+e(dueLabel||stages[j.stage])+'</span><small>'+e(date?when(date):dueLabel?stages[j.stage]:'')+'</small></span>'+icon('next'),'row',j.id);
  }).join('')||'<div class="empty"><h3>'+(term||filter?'No matches':view==='follow'?'You’re up to date':view==='drafts'?'No saved drafts yet':view==='shortlisted'?'No shortlisted roles yet':'No roles here yet')+'</h3><p>'+(term||filter?'Try a different search or stage.':view==='follow'?'Scheduled reviews will appear here.':view==='drafts'?'Open a saved role and choose Prepare application.':view==='shortlisted'?'Open a saved role and choose Shortlist.':'Scan your employer boards or add a posting.')+'</p>'+btn('go',here('saved')&&view!=='saved'?'View saved roles':'Find jobs','outline',here('saved')&&view!=='saved'?'saved':'find')+'</div>';
 }
 const diagrams={
@@ -212,7 +230,7 @@ function role(){
  const tracking='<details class="fold" '+(ahead||done?'open':'')+'><summary>'+(done?'Update status':ahead?'Status &amp; notes':'Record application or change stage')+'</summary><div class="fields"><label>Stage<select id="stage">'+opts(stages,j.stage)+'</select></label>'+input('date','Applied on',j.date,'',0,'date')+input('next','Next review',j.next,'',0,'date')+'</div>'+input('note','Notes',j.note,'Contact, next action or interview notes',3)+'<p class="hint">Only choose Applied after submitting on the employer’s website.</p>'+btn('track','Save tracking','primary')+'</details>';
  q('#canvas').innerHTML='<div class="editor" id="detail">'+goBack('Back to '+title[view])+
  '<div class="between roleHeading"><div class="company">'+avatar(j)+'<strong>'+e(j.company)+'</strong><span class="badge">'+stages[j.stage]+'</span></div>'+btn('edit','Edit posting','quiet')+'</div><h2>'+e(j.title)+'</h2><p>'+e(j.location||'Location unconfirmed')+' · '+e(j.source)+(j.date?' · Applied '+when(j.date):'')+'</p>'+
- '<section class="next"><h3>'+titleText+'</h3><p>'+note+'</p><div class="actions">'+stageActions+profileLink(j)+'</div></section>'+
+ '<div class="roleScores">'+scoreStrip(j)+scoreHelp(j)+'</div><section class="next"><h3>'+titleText+'</h3><p>'+note+'</p><div class="actions">'+stageActions+profileLink(j)+'</div></section>'+
  (ahead||done?tracking+career:career+tracking)+
  (j.description?'<details class="fold"><summary>'+e(j.source==='Archived summary'?'Saved summary':'Job description')+'</summary><p class="posting">'+e(j.description)+'</p></details>':'')+
  ((ahead||done)&&ready(j)?'<details class="fold"><summary>Application materials</summary>'+write+'</details>':'')+'</div>';
@@ -265,6 +283,7 @@ function emailControls(){
  if(!m.supported)return '<p>Connect email from the hosted Career Desk. This local copy only runs while it is open.</p>';
  return '<div class="mailPanel"><strong>Daily email</strong><p>'+(m.connected?'Connected to Google. '+(m.delivered?'Last sent on '+when(m.delivered)+'.':'Delivery is pending.'):'Google sends the summary to your own address. Career Desk has no inbox access.')+'</p>'+
  (m.connected?'':('<details id="connectSteps" '+(m.active?'open':'')+'><summary>Connect Google</summary><p>Copy your private setup script. Open a new Google Apps Script project, replace the sample with the script, save it and run <b>install</b> once. Approve sending to yourself, connecting to this app and scheduling the delivery check. Keep the script private.</p><div class="actions">'+btn('copyMail',m.active?'Copy replacement script':'Copy private script','outline')+ext('https://script.google.com/home/projects/create','New Google script')+btn('checkMail','Check connection','quiet')+'</div><p role="status" id="mailHint"></p></details>'))+
+ (m.connected&&m.delivered===today()&&finderState.prefs.enabled?'<div class="actions">'+(m.copySent===today()?'<p>Scored copy sent today.</p>':m.copyRequested===today()?'<p>Scored copy queued for the next email check.</p>':btn('copyDigest','Email today’s scored results again','outline'))+'</div>':'')+
  (m.active?btn('stopMail','Disconnect email','quiet'):'')+'</div>';
 }
 function schedulePanel(){
@@ -316,15 +335,16 @@ function drawReport(){
  const skipped=r.sources.filter(s=>['failed','partial'].includes(s.status));
  const available=hits.filter(j=>!Desk.dedup(state.jobs,j)),newCount=available.filter(j=>j.new).length;
  const shown=onlyNew?available.filter(j=>j.new):available.slice();
+ if(['match','fit','win'].includes(sortMode))shown.sort((a,b)=>(scoreData(b)[sortMode]??-1)-(scoreData(a)[sortMode]??-1));
  if(sortMode==='recent') shown.sort((a,b)=>(b.published||'').localeCompare(a.published||''));
  const stamp=when(r.at.slice(0,10))+' · '+r.at.slice(11);
  const source=(s)=>'<div><span>'+e(s.name)+(s.via==='Job board'?'':' · '+e(s.via))+'</span><span>'+({failed:'Unavailable',partial:'Partial · ',cached:'Cached · ',ok:''}[s.status]||'')+(s.status==='failed'?'':s.hits+' / '+s.count)+'</span></div>';
  const list=shown.slice(0,maxResults).map(j=>{
    const a=Desk.assess(j);
    const posted=j.published?'Posted '+when(j.published):j.updated?'Updated '+when(j.updated):'First seen '+when(j.first);
-   const warning=a.issues[0]||a.checks.find(x=>x.startsWith('Check whether'));
+   const warning=a.issues[0]||j.scores?.checks?.[0]||a.checks.find(x=>x.startsWith('Check whether'));
    return '<article class="listing"><div class="company">'+avatar(j)+'<strong>'+e(j.company)+'</strong>'+(j.new?'<span class="fresh">New</span>':'')+'</div>'+
-   '<h3>'+e(j.title)+'</h3><p>'+e(j.location)+' · '+e(j.source)+' · '+e(posted)+'</p>'+
+   '<h3>'+e(j.title)+'</h3><p>'+e(j.location)+' · '+e(j.source)+' · '+e(posted)+'</p>'+scoreStrip(j)+
    '<div class="reasons">'+j.tags.map(t=>'<span>'+e(t)+'</span>').join('')+'</div>'+
    (warning?'<p class="check">'+e(warning)+'</p>':'')+
    '<div class="actions">'+btn('keep',icon('saved')+'Save role','outline',hits.indexOf(j))+ext(j.url,'Open posting')+'</div>'+
@@ -339,8 +359,8 @@ function drawReport(){
  '<details><summary>Search details'+(skipped.length?' · '+skipped.length+' incomplete':'')+'</summary><p>'+e(using)+'</p><p>'+r.duplicates+' saved or duplicate listings removed. Counts show matches before deduplication / jobs checked.</p><div class="sourceList">'+[...skipped,...r.sources.filter(s=>!skipped.includes(s))].map(source).join('')+'</div></details></div>'+
  (changed?'<p class="check">These results use different filters. Choose Search now to apply your changes.</p>':'')+
  '<div class="between resultBar"><div class="pills">'+btn('allResults','All '+available.length,onlyNew?'pill':'pill chosen')+btn('newResults','New '+newCount,onlyNew?'pill chosen':'pill')+'</div>'+
- '<select aria-label="Sort results" id="sortJobs">'+opts({fit:'Best fit first',recent:'Newest posting'},sortMode)+'</select></div>'+
- (!r.baseline?'<p class="firstSearch">First search. New means first seen here, regardless of posting date.</p>':'')+
+ '<select aria-label="Sort results" id="sortJobs">'+opts({fit:'Highest Fit',win:'Highest Win',match:'Highest Match',recent:'Newest posting'},sortMode)+'</select></div>'+
+ scoreHelp(null)+(!r.baseline?'<p class="firstSearch">First search. New means first seen here, regardless of posting date.</p>':'')+
  (list||'<div class="starter"><h3>'+(!r.checked?'No listings could be checked':onlyNew?'No new roles this time':'No unsaved matches')+'</h3><p>'+(!r.checked?'Check the sources above and try again later.':onlyNew?'Choose All to review previous matches.':'Try more locations, clear title filters or search the sites below.')+'</p></div>')+
  (shown.length>maxResults?btn('moreResults','Show more roles','outline'):'');
 }
@@ -400,12 +420,13 @@ async function searchAction(a,id){
    finderState.mail.active=true;
    q('#mailHint').textContent='Copied. Paste only into your own private Google script. Run install once, then check the connection.';return;
  }
+ if(a==='copyDigest'){await api('copy_digest');return finder(true)}
  if(a==='checkMail')return finder(true);
  if(a==='stopMail'&&confirm('Stop email delivery? Your daily results will remain here.')){
    await api('stop_mail');return finder(true);
  }
  if(a==='keep'){
-   const j={...newJob(),...hits[Number(id)],id:crypto.randomUUID()};
+   const j={...newJob(),...hits[Number(id)],id:crypto.randomUUID()};delete j.scores;
    if(Desk.dedup(state.jobs,j)){drawReport();return notice('This role is already on your board.')}
    await saveJob(j);drawReport();return notice('Saved. Open Saved roles to review the job.');
  }
@@ -549,7 +570,7 @@ root.addEventListener('input',ev=>{
  if(!['import','focus'].includes(id))dirty=true;
 });
 window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue=''}});
-try{state=(await api('load')).state;if(!state)return intro();Desk.personalise(state.profile);
+try{const loaded=await api('load');ratings=loaded.ratings||{};state=loaded.state;if(!state)return intro();Desk.personalise(state.profile);
  if (new URLSearchParams(location.search).get('view')==='find')view='find';
  render()}
 catch(err){root.textContent='Could not open Career Desk. '+err.message}

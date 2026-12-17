@@ -376,3 +376,97 @@ def run(path,filters,saved,progress=lambda done,total:None):
     unique.sort(key=lambda j:(j['rank'],j['published']),reverse=True)
     return dict(checked=checked, jobs=unique, sources=[sources[n] for n in selected],
                 duplicates=len(matches)-len(unique))
+
+# Compare advertised responsibilities with the owner's target workplace and
+# evidence. The two main disciplines share a weight. Employer prestige is ignored.
+TOPICS={
+    'Process improvement': r'\b(?:process excellence|operational excellence|operations excellence|continuous improvement|process improvement|process optimi\w*|process management|process design|lean six sigma|six sigma|kaizen|black belt|root cause|dmaic|prozess\w*|kontinuierliche verbesserung|lean management|kvp)\b',
+    'AI delivery': r'\b(?:ai adoption|ai enablement|ai strategy|ai transformation|ai solutions?|generative ai|genai|agentic|workflow automation|n8n|langgraph|rag|llms?|artificial intelligence|ki|automatisierung\w*|automation|ai)\b',
+    'Strategy': r'\b(?:strategy|strategic planning|stakeholder management|stakeholder engagement|cross functional|business case|executive leadership|leadership|operating model|business operations|strategi\w*)\b',
+    'Delivery': r'\b(?:program(?:me)? management|project management|change management|program manager|transformation|governance|pmo|rollout|delivery|implementation|umsetzung|projektmanagement)\b',
+    'Customer operations': r'\b(?:customer experience|contact cent(?:er|re)|customer service|customer support|customer operations|service quality|customer care|cx|kundenservice|support operations|customer journey)\b',
+    'Quality and controls':r'\b(?:quality management|supplier quality|compliance|quality assurance|risk management|manufacturing|quality control|cost reduction|audit|fraud|loss prevention|qualitats\w*)\b'
+}
+
+def previous(value):
+    if str(value).strip().isdigit() and 0<=int(value)<=100:return int(value)
+
+def rate(j):
+    """Preserve each recorded score independently. No scores represent probabilities."""
+    title=norm(j.get('title',''))
+    body=str(j.get('description') or '')
+    full=len(body.strip())>=180 and j.get('source')!='Archived summary'
+    content=title+' '+norm(body[:25000])
+    found={name:set(re.findall(pattern,content)) for name,pattern in TOPICS.items()}
+    active=[name for name,words in found.items() if words]
+    core=sum(len(found[x]) for x in ('Process improvement','AI delivery'))
+    focus=[k for k,pat in FOCUS.items() if re.search(r'\b(?:'+pat+r')\b',title)]
+    target=bool(re.search(r'\b(?:senior|sr|head|lead|principal|expert|berater\w*|consultant|leiter\w*)\b',title))
+    junior=bool(re.search(JUNIOR,title))
+    wrong=bool(re.search(AI_TRACK+r'|\b(?:sales manager|software engineering|account manager|product designer|recruiter)\b',title))
+    stretch=bool(re.search(r'\b(?:director|vice president|chief|vp)\b',title))
+    adjacent=bool(re.search(r'\b(?:finance|tax|legal|creative|marketing|sales|accounting|trading|fund|banking|security|recruiting|payroll|real estate)\b',title))
+    geo=where(j.get('location') or '')
+    local=PLACES[0] in geo
+    remote=PLACES[2] in geo
+    screens=[]
+    checks=[]
+    sentences=[s for s in re.split(r'[.;!\n]',body.lower()) if not re.search(
+        r'preferred|advantage|optional|a plus|nice to have|not (?:required|necessary)|ideally|wunschenswert|wünschenswert|von vorteil',s)]
+    def hard(pattern):
+        return any(re.search(pattern,s) for s in sentences)
+    if hard(r'\b(?:fluent|native|business.level|professional fluency|proficien\w*|excellent|c1|c2|b2).{0,32}german\b|\bgerman\b.{0,34}(?:required|mandatory|fluency|c1|c2|b2|fluent|native)|(?:verhandlungssicher\w*|fließend\w*|sehr gut\w*) deutsch|deutsch\w*.{0,22}\b(?:b2|c1|c2)\b'):
+        screens.append('German requirement above B1')
+    if hard(r'(?:own(?:ing|ership of)?|responsible for|manag(?:e|ing)).{0,25}\bp\s*&\s*l|\bp\s*&\s*l ownership'):
+        screens.append('Direct profit and loss ownership')
+    if hard(r'(?:managed|led|managing|leading) (?:a )?teams? of (?:at least )?\d{2,}|\d{2,}\+? direct reports'):
+        screens.append('Prior direct team size required')
+    if hard(r'(?:advanced|expert|proficien\w*|daily|strong) .{0,15}\bsql\b|\bsql\b.{0,15}(?:mandatory|required|daily)'):
+        screens.append('Advanced SQL requirement')
+    if hard(r'\b(?:celonis|process mining|power bi)\b'):checks.append('Verify tool experience')
+    if hard(r"\bmaster[’']?s? (?:degree|abschluss)|\bph\.?d\b"):checks.append('Check degree requirement')
+    if hard(r'board.level|executive presence|c.level|influencing without authority'):checks.append('Executive influence needs evidence')
+    if not local:checks.append('Verify work location' if not remote else 'Confirm remote eligibility')
+    if stretch:checks.append('Stretch seniority')
+    if adjacent:checks.append('Specialist domain')
+    if junior:checks.append('Below target level')
+    if wrong:checks.append('Different career track')
+    # Match measures the number and variety of concrete skill signals.
+    signal=sum(min(3,len(words)) for words in found.values())
+    match=min(100,signal*4+len(active)*4+min(2,core)*2) if full else None
+    thematic=bool(set(focus)&{'AI transformation','Process excellence','Operational excellence',
+                               'Lean Six Sigma','Continuous improvement','Transformation & change','Customer experience'})
+    # Fit weighs discipline, scope and location. Win uses screens and the
+    # strength of transferable evidence, independently of the computed Fit.
+    discipline=(42 if thematic else 33 if focus else 22 if core else 12)
+    coverage=min(15,signal*2)
+    level=16 if target else 10 if 'manager' in title else 5
+    fit=discipline+coverage+level+(13 if local else 10 if remote else 3)+(8 if full else 0)
+    fit-=int(junior)*25+int(wrong)*38+int(adjacent)*13+int(stretch)*7+min(8,3*len(checks))
+    if screens:fit=min(fit,39 if 'German requirement above B1' in screens else 60)
+    if len(checks)>1:fit=min(84,fit)
+    if not full:fit=min(62,fit)
+    fit=max(0,min(100,fit))
+    close=thematic and core>=2 and not adjacent and not wrong
+    win=55+(10 if close else 0 if thematic or (focus and core) else -10)
+    if close and found['Process improvement'] and found['AI delivery']:win+=5
+    if not target:win-=7
+    if adjacent or stretch:win-=10
+    if junior or wrong:win-=20
+    if not local and not remote:win-=12
+    if 'Executive influence needs evidence' in checks:win-=8
+    if 'Verify tool experience' in checks:win-=5
+    if screens:win=min(25,win-26-11*(len(screens)-1))
+    win=max(0,min(70,win)) if full else None
+    priorFit,priorWin=previous(j.get('fit')),previous(j.get('win'))
+    stored=[name for name,value in [('Fit',priorFit),('Win',priorWin)] if value is not None]
+    return dict(match=match,fit=priorFit if priorFit is not None else fit,
+                win=priorWin if priorWin is not None else win,recorded=stored,
+                evidence=active,checks=screens+checks,full=full)
+
+def rated_report(report):
+    results=[]
+    for j in report['jobs']:
+        results.append(dict(j,scores=rate(j)))
+    results.sort(key=lambda j: (j['scores']['fit'],j['scores']['win'] or 0,j['rank'] if 'rank' in j else 0),reverse=True)
+    return dict(report,jobs=results)
