@@ -11,7 +11,7 @@ import gradio as gr
 from fastapi.testclient import TestClient
 from pypdf import PdfReader
 import app
-import jobs
+from backend import jobs
 
 
 class TestCareerDesk(unittest.TestCase):
@@ -103,7 +103,7 @@ class TestCareerDesk(unittest.TestCase):
             rows = json.loads(Path(".build/tests.json").read_text())[0]["cv"]
             self.assertTrue(base64.b64decode(send(action="pdf", kind="cv", rows=rows).json()["bytes"]).startswith(b"%PDF-"))
 
-    @unittest.skipUnless(Path(".build/tests.json").exists(), "Run node test.js with the private import first.")
+    @unittest.skipUnless(Path(".build/tests.json").exists(), "Run node tests/test.js with the private import first.")
     def test_pdfs(self):
         rules = json.loads(Path("private/workspace/desk.json").read_text())["profile"]["rules"]
         for pair in json.loads(Path(".build/tests.json").read_text()):
@@ -120,7 +120,7 @@ class TestCareerDesk(unittest.TestCase):
 
     def test_activity_intervals(self):
         from datetime import date
-        from documents import _activity_bins
+        from backend.documents import _activity_bins
         for to,unit in [("2026-01-03","day"),("2026-02-13","week"),("2026-12-11","month"),("2028-07-04","year")]:
             start,end=date(2025,12,30),date.fromisoformat(to)
             title,items=_activity_bins(start,end,[(start,),(end,),(end,)])

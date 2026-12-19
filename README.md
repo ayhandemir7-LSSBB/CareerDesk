@@ -6,7 +6,7 @@ Which roles justify an hour of tailoring, and what evidence from my work would m
 
 **Today** brings the next decision to the top. In this example, a promising role already has a draft. I can open the draft or go back to the posting to check a requirement.
 
-![Today suggests finishing the Cedar Works application, with Match 91, Fit 86 and Win 68 above the draft button.](career-today.png)
+![Today suggests finishing the Cedar Works application, with Match 91, Fit 86 and Win 68 above the draft button.](brand/screenshots/career-today.png)
 
 *Both screens use a fictional profile and sample applications. The public repository contains the app code. The working board and career documents stay private.*
 
@@ -29,7 +29,7 @@ Win is a ranking aid. A score of 60 does **not** mean a 60% chance of getting hi
 
 ## Which applications lead to conversations?
 
-![Analysis shows weekly submission bars for 60 fictional applications, score averages and a breakdown of their current status.](career-analysis.png)
+![Analysis shows weekly submission bars for 60 fictional applications, score averages and a breakdown of their current status.](brand/screenshots/career-analysis.png)
 
 Select a week to inspect its applications, then filter by employer or role category. Switch to a cumulative view to see how quickly the total grew. **Current status** shows where each application stands today. The **funnel** preserves the furthest recorded round, including interviews that ended in rejection. Unknown interview histories stay out of the conversation and offer rate denominators.
 
@@ -82,6 +82,18 @@ The [Render blueprint](render.yaml) specifies one paid Docker service in Frankfu
 
 The dashboard groups by submission date in Berlin. Weeks start on Monday. Activity averages include quiet and partial periods. Score averages omit missing values and retain zeroes. The charts group current scores by submission date. **Your data → Check history** can fill missing classifications and milestones from a matching private board export. The record identifier, employer, title and date must agree.
 
-Run `python -m unittest test_app test_search` for the server and search checks. The JavaScript regression tests use the original private snapshot and its expected counts. With that fixture available, run `node test.js` before the Python tests to include document cases. Use Node.js 22 or later with `jsdom` for `node test_ui.js`. Live feed availability and deployment require separate checks.
+Run `python -m unittest discover` for the server and search checks. The JavaScript regression tests use the original private snapshot and its expected counts. With that fixture available, run `node tests/test.js` before the Python tests to include document cases. Use Node.js 22 or later with `jsdom` for `node tests/test_ui.js`. Live feed availability and deployment require separate checks.
 
 </details>
+
+## Repository guide
+
+| Folder | Contents |
+| --- | --- |
+| [backend](backend/) | Job sources, scoring, scheduling, email delivery and document generation |
+| [frontend](frontend/) | Workspace interface, browser-side rules and styles |
+| [tests](tests/) | Python and JavaScript regression tests. Run the commands above from the repository root. |
+| [brand](brand/) | [Product screenshots](brand/screenshots/) with fictional data |
+| [docs](docs/) | Business case and compliance documentation |
+
+Keep `app.py` and the macOS launcher at the root. The Docker build includes only runtime files. Keep private application records, CVs, credentials and generated reports outside the tracked folders.

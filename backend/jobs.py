@@ -59,7 +59,7 @@ def resolve(url):
 
 def resolve_public(url):
     """Autofill only from known public endpoints, never from arbitrary URLs."""
-    import discovery as d
+    from backend import discovery as d
     u=urlparse(url)
     parts=u.path.strip('/').split('/')
     if u.scheme!='https' or len(parts)<2 or (not BOARD.fullmatch(parts[0]) and parts[0]!='mistral.ai'):

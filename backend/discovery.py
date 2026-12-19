@@ -11,7 +11,7 @@ from urllib.robotparser import RobotFileParser
 
 import requests
 from bs4 import BeautifulSoup
-from jobs import plain, BOARD
+from backend.jobs import plain, BOARD
 
 # Only the adapter needs to know a company's board identifier.
 BOARDS = {

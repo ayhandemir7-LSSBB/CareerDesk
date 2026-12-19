@@ -8,8 +8,8 @@ import secrets
 from pathlib import Path
 from starlette.responses import JSONResponse
 from starlette.routing import Route
-from schedule import clock,digest
-from discovery import replace
+from backend.schedule import clock,digest
+from backend.discovery import replace
 
 SCRIPT="""// Career Desk • Private daily job summary. Keep this script private.
 function install() {

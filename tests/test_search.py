@@ -6,10 +6,10 @@ from datetime import datetime
 import gradio as gr
 from fastapi.testclient import TestClient
 import app
-import discovery as d
-from schedule import Search, clock, digest, eligible, ZONE
-from mailer import Mail
-from jobs import resolve_public
+from backend import discovery as d
+from backend.schedule import Search, clock, digest, eligible, ZONE
+from backend.mailer import Mail
+from backend.jobs import resolve_public
 
 def vacancy(i=1, **fields):
     j=d.row('N26','Process Excellence Manager','Berlin','https://example.org/'+str(i),'Greenhouse')

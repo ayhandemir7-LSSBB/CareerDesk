@@ -34,7 +34,7 @@ w.server={command: async data=>{
  }
 }};
 w.element=d.querySelector('#component');
-const js=fs.readFileSync('engine.js','utf8')+'\n'+fs.readFileSync('desk.js','utf8');
+const js=fs.readFileSync('frontend/engine.js','utf8')+'\n'+fs.readFileSync('frontend/desk.js','utf8');
 const tick=()=>new Promise(r=>setImmediate(r));
 const query=s=>{const el=d.querySelector(s);assert.ok(el,'Missing '+s+' '+d.querySelector('#notice')?.textContent);return el};
 const click=async (key,id)=>{query('button[data-act="'+key+'"]'+(id?'[data-id="'+id+'"]':'')).click();await tick()};

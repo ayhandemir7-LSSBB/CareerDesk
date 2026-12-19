@@ -1,4 +1,4 @@
-const fs=require('node:fs'),D=require('./engine.js'),A=require('node:assert/strict');
+const fs=require('node:fs'),D=require('../frontend/engine.js'),A=require('node:assert/strict');
 const seed=JSON.parse(fs.readFileSync('private/workspace/desk.json'));
 if(fs.existsSync('private/workspace/portfolio.json')) Object.assign(seed.profile,JSON.parse(fs.readFileSync('private/workspace/portfolio.json')));
 D.personalise(seed.profile);

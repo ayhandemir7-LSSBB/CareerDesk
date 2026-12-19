@@ -6,7 +6,7 @@ import re
 from threading import RLock,Thread
 from time import sleep
 from zoneinfo import ZoneInfo
-import discovery as d
+from backend import discovery as d
 
 ZONE=ZoneInfo('Europe/Berlin')
 

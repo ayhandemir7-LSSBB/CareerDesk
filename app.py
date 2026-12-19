@@ -14,11 +14,11 @@ from time import monotonic
 from collections import deque
 from threading import RLock
 import gradio as gr
-from documents import render, log_export
-from jobs import read_board, resolve_public
-from schedule import Search
-from discovery import rate
-from mailer import Mail
+from backend.documents import render, log_export
+from backend.jobs import read_board, resolve_public
+from backend.schedule import Search
+from backend.discovery import rate
+from backend.mailer import Mail
 
 ROOT = Path(__file__).resolve().parent
 DATA = Path(os.environ.get("DESK_DATA", ROOT / "private" / "workspace")).resolve()
@@ -164,7 +164,7 @@ def command(payload):
 
 def make_app():
     with gr.Blocks(title="Career Desk", analytics_enabled=False, fill_width=True) as ui:
-        script = "\n".join((ROOT / x).read_text() for x in ("engine.js", "desk.js"))
+        script = "\n".join((ROOT / "frontend" / x).read_text() for x in ("engine.js", "desk.js"))
         gr.HTML(html_template='<div id="career-desk">Opening your workspace…</div>',
                 apply_default_css=False, js_on_load=script, server_functions=[command])
     return ui
@@ -247,7 +247,7 @@ if __name__ == "__main__":
     migrate_workspace()
     demo = make_app()
     search.launch()
-    demo.launch(app_kwargs={"routes":[mail.route()]},css=(ROOT / "style.css").read_text(), server_name="0.0.0.0" if CLOUD else "127.0.0.1",
+    demo.launch(app_kwargs={"routes":[mail.route()]},css=(ROOT / "frontend" / "style.css").read_text(), server_name="0.0.0.0" if CLOUD else "127.0.0.1",
                 server_port=int(os.environ.get("PORT", "10000")) if CLOUD else None, share=False,
                 auth=auth, auth_message="Career Desk · Sign in to your private workspace", inbrowser=not CLOUD and "--open" in sys.argv, blocked_paths=[str(DATA), str(ROOT / "private"), str(ROOT / ".build"), str(ROOT / ".git")],
                 show_error=False, footer_links=[], enable_monitoring=False, ssr_mode=False, run_history=False)
