@@ -123,7 +123,7 @@ def match(j, filters):
     if not regions.intersection(filters['places']): return
     if filters['companies'] and not any(norm(c)==norm(j['company']) or norm(j['company']).startswith(norm(c)+' ') for c in filters['companies']): return
     title=norm(j['title'])
-    if filters['excludeJunior'] and re.search(JUNIOR,title): return
+    if filters['excludeJunior'] and below_target(title): return
     if filters['titles'] and not any(re.search(r'\b(?:'+TITLES[k]+r')\b',title) for k in filters['titles']): return
     phrases=[norm(x) for x in filters['keywords'].split(',') if norm(x)]
     text=title+' '+norm(j['company'])
@@ -402,7 +402,7 @@ def rate(j):
     core=sum(len(found[x]) for x in ('Process improvement','AI delivery'))
     focus=[k for k,pat in FOCUS.items() if re.search(r'\b(?:'+pat+r')\b',title)]
     target=bool(re.search(r'\b(?:senior|sr|head|lead|principal|expert|berater\w*|consultant|leiter\w*)\b',title))
-    junior=bool(re.search(JUNIOR,title))
+    junior=bool(below_target(title))
     wrong=bool(re.search(AI_TRACK+r'|\b(?:sales manager|software engineering|account manager|product designer|recruiter)\b',title))
     stretch=bool(re.search(r'\b(?:director|vice president|chief|vp)\b',title))
     adjacent=bool(re.search(r'\b(?:finance|tax|legal|creative|marketing|sales|accounting|trading|fund|banking|security|recruiting|payroll|real estate)\b',title))
@@ -464,9 +464,32 @@ def rate(j):
                 win=priorWin if priorWin is not None else win,recorded=stored,
                 evidence=active,checks=screens+checks,full=full)
 
+def below_target(title):
+    if re.search(JUNIOR,title):
+        return True
+    # A support department can also recruit its head or transformation lead.
+    if re.search(r'\b(?:head|manager|lead|leader|teamlead|principal|director|leitung|leiter\w*)\b',title):
+        return False
+    return bool(re.search(
+        r'\b(?:customer (?:support|care|service|experience)|support|call cent(?:er|re)|contact cent(?:er|re)|kundenservice|kundensupport)'
+        r'(?: \w+){0,3} (?:agent|representative|mitarbeiter\w*)\b'
+        r'|\b(?:kundenservice|support|callcenter)mitarbeiter\w*\b',title))
+
+MIN_MATCH = 35
+MIN_FIT = 60
+
+def recommend(job):
+    scores=job['scores']
+    return (not below_target(norm(job['title'])) and
+            (scores['match'] or 0)>=MIN_MATCH and scores['fit']>=MIN_FIT)
+
+def priority(job):
+    scores=job['scores']
+    return (scores['match'] or 0, scores['fit'], scores['win'] or 0, job.get('rank',0))
+
 def rated_report(report):
     results=[]
     for j in report['jobs']:
         results.append(dict(j,scores=rate(j)))
-    results.sort(key=lambda j: (j['scores']['fit'],j['scores']['win'] or 0,j['rank'] if 'rank' in j else 0),reverse=True)
+    results.sort(key=priority,reverse=True)
     return dict(report,jobs=results)

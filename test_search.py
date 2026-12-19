@@ -137,10 +137,31 @@ class DiscoveryTests(unittest.TestCase):
             self.assertTrue(r['baseline'])
             self.assertEqual([j['new'] for j in r['jobs']],[False,True])
             email=digest(r,'https://example.org')
-            self.assertIn('AI Transformation Lead',email['body'])
+            self.assertNotIn('AI Transformation Lead',email['body'])  # No description
+            self.assertIn('0 new matches',email['subject'])
             self.assertNotIn('Process Excellence Manager',email['body'])
             self.assertIn('view=find',email['body'])
             self.assertNotIn('owner@example.org',email['body'])
+    def test_digest_priority(self):
+        for suffix in ('', ' (in Teilzeit)'):
+            agent=vacancy(title='Customer Support / Care Agent'+suffix)
+            self.assertFalse(d.match(agent,dict(d.DEFAULT,excludeJunior=True)))
+            self.assertIn('Below target level',d.rate(agent)['checks'])
+        self.assertFalse(d.below_target('head of customer support'))
+        self.assertFalse(d.below_target('ai agent transformation lead'))
+        def item(i,title,m,f,w):
+            return vacancy(i,title=title,new=True,scores=dict(match=m,fit=f,win=w,checks=[]))
+        jobs=[item(1,'Weak overlap',28,76,58),item(2,'High fit',42,95,68),
+              item(3,'Strong overlap',74,80,61),item(4,'Sparse',None,62,None),
+              item(5,'Customer Support / Care Agent',81,85,65),
+              item(6,'Low fit',82,38,25)]
+        report=dict(jobs=jobs,checked=6,sources=[],baseline=True,at='2026-12-19 08:00')
+        with patch.object(d,'rate',side_effect=lambda j:j['scores']):
+            msg=digest(report,'https://example.org')
+        for part in ('html','body'):
+            self.assertLess(msg[part].index('Strong overlap'),msg[part].index('High fit'))
+            for i in (0,3,4,5):
+                self.assertNotIn(jobs[i]['title'],msg[part])
     def test_mail(self):
         with patch.dict(os.environ,RENDER_EXTERNAL_URL='https://career-test.onrender.com'):
             m=Mail(self.s)
@@ -156,7 +177,7 @@ class DiscoveryTests(unittest.TestCase):
         token=re.search(r'Bearer ([\w-]+)',script)[1]
         self.assertNotIn(token,m.file.read_text())
         headers={'Authorization':'Bearer '+token}
-        with patch.object(d,'run',return_value=dict(checked=1,jobs=[vacancy()],sources=[])):self.s.start('daily',sync=True)
+        with patch.object(d,'run',return_value=dict(checked=1,jobs=[vacancy(description='Continuous improvement, Lean Six Sigma, AI adoption and program management. '*4)],sources=[])):self.s.start('daily',sync=True)
         sent=client.post(url,headers=headers)
         self.assertEqual(sent.status_code,200,sent.text[:100])
         self.assertIn('1 new match',sent.json()['subject'])

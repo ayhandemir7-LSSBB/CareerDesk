@@ -266,7 +266,7 @@ function form(){
  '<div class="inline">'+input('url','Employer link',edit.url,'https://…')+btn('fetch','Fill from link')+'</div><div class="fields">'+input('company','Company',edit.company)+input('location','Location',edit.location,'Berlin or remote')+'</div>'+input('role','Job title',edit.title)+input('description','Job description',edit.description,'Paste the full role, responsibilities and requirements here.',11)+
  '<div class="actions">'+btn('post','Save & review','primary')+btn('back','Cancel')+'</div><div id="dup"></div></section></div>';
 }
-let finderState, searchFilters, searchKind='daily', onlyNew=false, maxResults=12, sortMode='fit', pollTimer, filterOpen=false, scheduleOpen=false;
+let finderState, searchFilters, searchKind='daily', onlyNew=false, maxResults=12, sortMode='match', pollTimer, filterOpen=false, scheduleOpen=false;
 const copyFilters=x=>JSON.parse(JSON.stringify(x));
 const chips=(field,items,chosen)=>'<div class="pills">'+items.map(x=>'<button type="button" class="pill" data-act="toggleChoice" data-field="'+field+'" data-id="'+e(x)+'" aria-pressed="'+chosen.includes(x)+'">'+e(x)+'</button>').join('')+'</div>';
 const finderActive=()=>view==='find'&&!mode&&!!q('#canvas');

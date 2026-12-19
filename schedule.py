@@ -18,16 +18,16 @@ def eligible(prefs,last,now):
 
 def digest(report,url):
     report=d.rated_report(report)
-    fresh=[j for j in report['jobs'] if j['new']]
+    fresh=[j for j in report['jobs'] if j['new'] and d.recommend(j)]
     count=len(fresh)
     title=f"Career Desk · {count} new {'match' if count==1 else 'matches'} · {report['at'][:10]}"
     part=sum(s['status'] in {'failed','partial'} for s in report['sources'])
     body=[f"Your Berlin search on {report['at']} (Berlin time)",'',
-          f"{report['checked']:,} listings checked. {count} new matches. {len(report['jobs'])} matches in total.",
+          f"{report['checked']:,} listings checked. {count} new recommendations (Match ≥ {d.MIN_MATCH}, Fit ≥ {d.MIN_FIT}). New listings before screening: {sum(bool(j['new']) for j in report['jobs'])}. Review all results in Career Desk.",
           f"{part} sources incomplete or unavailable." if part else 'All selected sources responded.']
     if not report['checked']:body.append('No listings could be checked. Please retry in Career Desk.')
     if not report['baseline']:body.append('First daily search. These are currently available results, not necessarily newly posted.')
-    elif not count and report['checked']:body.append('No new matches since your previous daily search.')
+    elif not count and report['checked']:body.append('No new roles cleared both thresholds today.')
     body+=['', 'Review the daily results',url.rstrip('/')+'/?view=find&daily=1','']
     body+=['Scores out of 100 · Match = skill signals · Fit = role alignment · Win = competitive standing.',
            'Estimates based on the posting. Win is not a probability. A dash means more information is needed.','']
