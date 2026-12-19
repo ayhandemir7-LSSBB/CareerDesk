@@ -76,11 +76,14 @@ class Mail:
         with self.search.lock:
             self.config.update(hash='',connected='')
             self.save()
+    def enabled(self):
+        prefs=self.search.data['prefs']
+        return prefs['enabled'] and prefs.get('emailEnabled',True)
     def request_copy(self):
         with self.search.lock:
             day=clock().date().isoformat()
             if (self.config.get('delivered')!=day or not self.config.get('hash')
-                    or not self.search.data['prefs']['enabled'] or self.config.get('scoredRequest')==day):
+                    or not self.enabled() or self.config.get('scoredRequest')==day):
                 raise ValueError('A copy can be requested once after today’s scheduled email.')
             self.config['scoredRequest']=day
             self.save()
@@ -96,7 +99,7 @@ class Mail:
                 self.config['connected']=key
                 self.save()
             report=self.search.reports['daily']
-            if not self.search.data['prefs']['enabled'] or not report or report['at'][:10]!=key:return reply({})
+            if not report or report['at'][:10]!=key:return reply({})
             if self.config.get('delivered')==key:
                 if self.config.get('scoredRequest')!=key or self.config.get('scoredSent')==key:
                     return reply({})
@@ -104,6 +107,7 @@ class Mail:
                     self.config['scoredSent']=key
                     self.save()
                     return reply({})
+                if not self.enabled():return reply({})
                 result=digest(self.search.decorate(report),self.base)
                 result.update(id=key+'-scores',subject='Scores · '+result['subject'])
                 return reply(result)
@@ -111,6 +115,7 @@ class Mail:
                 self.config['delivered']=key
                 self.save()
                 return reply({})
+            if not self.enabled():return reply({})
             return reply(digest(self.search.decorate(report),self.base))
     def route(self):
         return Route('/daily-summary',self.endpoint,methods=['POST'])

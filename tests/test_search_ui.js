@@ -29,13 +29,14 @@ const wait=()=>new Promise(r=>setImmediate(r));
 const query=s=>{let x=d.querySelector(s);assert(x,s+' missing. '+d.body.textContent.slice(-350));return x};
 const click=async (act,id)=>{query('button[data-act="'+act+'"]'+(id?'[data-id="'+id+'"]':'')).click();await wait()};
 (async()=>{
- w.eval(['engine','desk'].map(f=>fs.readFileSync('frontend/'+f+'.js','utf8')).join('\n'));
+ w.eval(['engine','interactions','desk'].map(f=>fs.readFileSync('frontend/'+f+'.js','utf8')).join('\n'));
  await wait();
  assert.equal(d.querySelectorAll('.listing').length,1);assert(!d.querySelector('.quote img'));
  await click('tier','excluded');assert.equal(query('.listing .match b').textContent,'30');
- await click('tier','strong');await click('vote','0|Wrong location');
+ await click('tier','strong');await click('more');await click('feedback');
+ assert(query('details.feedback').open);await click('vote','0|Wrong location');
  assert.equal(d.querySelectorAll('.listing').length,0);
- await click('tier','excluded');await click('vote','0|Undo');
+ await click('tier','excluded');await click('more');await click('feedback');await click('vote','0|Undo');
  await click('tier','strong');assert.equal(d.querySelectorAll('.listing').length,1);
  await click('add');query('#url').value='https://example.test/post';await click('fetch');
  assert.equal(query('#company').value,'GEA');assert.equal(query('#postingPreview .match b').textContent,'–');

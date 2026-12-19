@@ -2,13 +2,19 @@
 (async function start(){
 const root=element.querySelector('#career-desk');
 const q=(sel)=>root.querySelector(sel);
+const ui=deskInteractions(root);
 const e=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const stages={new:'New',shortlisted:'Shortlisted',applied:'Applied',interview:'Interview',offer:'Offer',rejected:'Rejected',withdrawn:'Withdrawn',dismissed:'Dismissed'};
 const closed=['rejected','withdrawn','dismissed'];
 const title={analysis:'Analysis',today:'Today',active:'Applications',new:'New',shortlisted:'Shortlist',drafts:'Drafts',saved:'Saved roles',follow:'Follow-ups',closed:'Archive',all:'All roles',find:'Find jobs',stories:'Portfolio',guide:'How it works',backup:'Your data'};
-const paths={analysis:'M3 3v18h18 M8 16v-5 M13 16V4 M18 16V8',log:'M12 3v12 M7 10l5 5 5-5 M4 15v5h16v-5',mark:'M3 9l9-5 9 5-9 5z M3 14l9 5 9-5',today:'M3 10l9-7 9 7v10h-7v-7h-4v7H3z',saved:'M6 4h12v17l-6-4-6 4z',guide:'M12 2a10 10 0 1 1 0 20a10 10 0 1 1 0-20 M9 9a3 3 0 1 1 4 2.8q-1 .5-1 2 M12 17v.2',arrow:'M4 12h16l-6-6 M20 12l-6 6',next:'M9 5l7 7-7 7',stories:'M4 5h6v6H4z M14 5h6v6h-6z M4 15h6v5H4z M14 15h6v5h-6z',active:'M4 7h16v13H4z M9 7V4h6v3 M4 12h16 M10 12v2h4v-2',new:'M3 5h18v14H3z M3 13h5l2 3h4l2-3h5',shortlisted:'M6 4h12v17l-6-4-6 4z',follow:'M5 6h14v14H5z M9 3v5 M15 3v5 M5 10h14 M9 15l2 2 4-4',closed:'M3 4h18v5H3z M5 9v11h14V9 M10 13h4',all:'M5 6h14 M5 12h14 M5 18h14',find:'M10 3a7 7 0 1 0 0 14a7 7 0 1 0 0-14 M15 15l6 6',backup:'M5 5h14v15H5z M9 5v6h6V5 M9 20v-5h6v5',add:'M12 5v14 M5 12h14',back:'M19 12H5l6-6 M5 12l6 6',link:'M4 7h7M4 7v13h13v-7 M14 4h6v6 M20 4l-10 10'};
+const paths={more:'M5 12h.01 M12 12h.01 M19 12h.01',edit:'M15 5l4 4 M4 20l5-1L21 7l-4-4L5 15z',trash:'M3 6h18 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7 M14 10v7',draft:'M5 3h10l4 4v14H5z M14 3v5h5 M9 12h6 M9 16h6',analysis:'M3 3v18h18 M8 16v-5 M13 16V4 M18 16V8',log:'M12 3v12 M7 10l5 5 5-5 M4 15v5h16v-5',mark:'M3 9l9-5 9 5-9 5z M3 14l9 5 9-5',today:'M3 10l9-7 9 7v10h-7v-7h-4v7H3z',saved:'M6 4h12v17l-6-4-6 4z',guide:'M12 2a10 10 0 1 1 0 20a10 10 0 1 1 0-20 M9 9a3 3 0 1 1 4 2.8q-1 .5-1 2 M12 17v.2',arrow:'M4 12h16l-6-6 M20 12l-6 6',next:'M9 5l7 7-7 7',stories:'M4 5h6v6H4z M14 5h6v6h-6z M4 15h6v5H4z M14 15h6v5h-6z',active:'M4 7h16v13H4z M9 7V4h6v3 M4 12h16 M10 12v2h4v-2',new:'M3 5h18v14H3z M3 13h5l2 3h4l2-3h5',shortlisted:'M6 4h12v17l-6-4-6 4z',follow:'M5 6h14v14H5z M9 3v5 M15 3v5 M5 10h14 M9 15l2 2 4-4',closed:'M3 4h18v5H3z M5 9v11h14V9 M10 13h4',all:'M5 6h14 M5 12h14 M5 18h14',find:'M10 3a7 7 0 1 0 0 14a7 7 0 1 0 0-14 M15 15l6 6',backup:'M5 5h14v15H5z M9 5v6h6V5 M9 20v-5h6v5',add:'M12 5v14 M5 12h14',back:'M19 12H5l6-6 M5 12l6 6',link:'M4 7h7M4 7v13h13v-7 M14 4h6v6 M20 4l-10 10'};
 const icon=k=>'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[k]+'"/></svg>';
-const btn=(a,t,c='',id='')=>'<button type="button" class="'+c+'" data-act="'+a+'" data-id="'+e(id)+'">'+t+'</button>';
+const btn=(a,t,c='',id='',pressed=null)=>'<button type="button" class="'+c+'" data-act="'+a+'" data-id="'+e(id)+'"'+
+ (pressed===null?'':' aria-pressed="'+pressed+'"')+'>'+t+'</button>';
+const choice=(act,label,value,on,pill=false)=>btn(act,label,(pill?'pill ':'')+(on?'chosen':''),value,on);
+const glide=(key,label)=>' data-glide="'+key+'" role="group" aria-label="'+label+'"';
+const toggle=(id,text,on)=>'<label class="deskToggle"><input type="checkbox" role="switch" id="'+id+'" '+(on?'checked':'')+'><span class="rail" aria-hidden="true"></span>'+text+'</label>';
+const more=(j,kind,id)=>'<button type="button" class="more" data-act="more" data-kind="'+kind+'" data-id="'+e(id)+'" aria-label="Actions for '+e(j.title+' at '+j.company)+'" aria-haspopup="menu" aria-expanded="false">'+icon('more')+'</button>';
 const input=(id,label,v='',hint='',lines=0,type='text')=>'<label>'+e(label)+(lines?'<textarea id="'+id+'" rows="'+lines+'" placeholder="'+e(hint)+'">'+e(v)+'</textarea>':'<input id="'+id+'" type="'+type+'" value="'+e(v)+'" placeholder="'+e(hint)+'">')+'</label>';
 const opts=(obj,which)=>Object.entries(obj).map(([v,t])=>'<option value="'+e(v)+'" '+(which===v?'selected':'')+'>'+e(t)+'</option>').join('');
 const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
@@ -85,11 +91,15 @@ const here=k=>k===view||(k==='saved'&&['new','shortlisted','drafts'].includes(vi
 const nav=(k,number=false)=>btn('go',icon(k)+'<span>'+title[k]+'</span>'+(number?'<small>'+count(k)+'</small>':''),here(k)?'current':'',k);
 const goBack=(label)=>btn('back',icon('back')+label,'quiet');
 function frame(){
+ ui.close();
  root.innerHTML='<div class="shell"><aside><div class="brand"><b>'+icon('mark')+'</b>Career Desk</div>'+
- '<nav aria-label="Workspace">'+nav('today')+nav('find')+nav('saved',true)+nav('active',true)+nav('follow',true)+nav('analysis')+'<hr>'+nav('stories')+'</nav>'+
- '<nav class="extras" aria-label="Settings and help">'+nav('guide')+nav('backup')+btn('logout',icon('back')+'Sign out')+'</nav>'+
+ '<nav aria-label="Workspace" data-glide="workspace">'+nav('today')+nav('find')+nav('saved',true)+nav('active',true)+nav('follow',true)+nav('analysis')+'<hr>'+nav('stories')+'</nav>'+
+ '<nav class="extras" aria-label="Settings and help" data-glide="settings">'+nav('guide')+nav('backup')+btn('logout',icon('back')+'Sign out')+'</nav>'+
  '<div class="who"><b>'+e(initial(state.profile.head[0]))+'</b><div>'+e(state.profile.head[0])+'<small>Berlin · Private workspace</small></div></div></aside>'+
- '<main id="canvas" tabindex="-1" aria-label="Career Desk workspace"></main></div><div id="notice" role="status" hidden></div>';
+ '<main id="canvas" tabindex="-1" aria-label="Career Desk workspace"></main></div><div id="taskStatus" role="status"></div><div id="notice" role="status" hidden></div>';
+ const current=q('nav .current');
+ current?.setAttribute('aria-current','page');
+ ui.reveal(current);
 }
 function top(sub,action=true){
  const controls=action===true?btn('add',icon('add')+'Add posting','primary'):action||'';
@@ -151,10 +161,12 @@ function tracker(){
  const choices=Object.fromEntries(Object.entries(stages).filter(([k])=>group(view).some(j=>j.stage===k)));
  const tabs=here('saved')?['saved','new','shortlisted','drafts']:here('active')?['active','closed','all']:[];
  const parent=here('saved')?'saved':here('active')?'active':'follow';
- const toggle=tabs.length?'<div class="tabs">'+tabs.map(k=>btn('go',title[k]+' <small>'+count(k)+'</small>',view===k?'chosen':'',k)).join('')+'</div>':'';
- q('#canvas').innerHTML='<header><div><h1>'+title[parent]+'</h1><p>'+hints[parent]+'</p></div>'+btn('add',icon('add')+'Add posting','outline')+'</header>'+toggle+
- '<div class="trackerKey">Current scores out of 100 · Add the full posting to score an incomplete record.</div><section class="list"><div class="tools"><input type="search" id="search" aria-label="Search jobs" placeholder="Search company, job title or notes" value="'+e(term)+'">'+(Object.keys(choices).length>1?'<select id="filter" aria-label="Stage"><option value="">All stages</option>'+opts(choices,filter)+'</select>':'')+'</div><div id="rows"></div></section>';
- drawList();
+ const roleTabs=tabs.length?'<div class="tabs"'+glide('roles','Role lists')+'>'+tabs.map(k=>choice('go',title[k]+' <small>'+count(k)+'</small>',k,view===k)).join('')+'</div>':'';
+ const stageBar=Object.keys(choices).length>1?'<div class="stageBar"'+glide('stages','Filter by stage')+'>'+
+   Object.entries({'':'All stages',...choices}).map(([key,label])=>choice('stageFilter',label,key,key===filter)).join('')+'</div>':'';
+ q('#canvas').innerHTML='<header><div><h1>'+title[parent]+'</h1><p>'+hints[parent]+'</p></div>'+btn('add',icon('add')+'Add posting','outline')+'</header>'+roleTabs+
+ '<div class="trackerKey">Current scores out of 100 · Add the full posting to score an incomplete record.</div><section class="list"><div class="tools"><input type="search" id="search" aria-label="Search jobs" placeholder="Search company, job title or notes" value="'+e(term)+'">'+stageBar+'</div><div id="rows"></div></section>';
+ ui.reveal(q('.tabs .chosen'));ui.reveal(q('.stageBar .chosen'));drawList();
 }
 function scoreData(j){
  return ratings[j.id]||j.scores||{match:null,fit:j.fit??null,win:j.win??null,recorded:[],checks:[],evidence:[]};
@@ -189,11 +201,12 @@ function scoreHelp(j){
 }
 function avatar(j){return '<b class="avatar shade'+(j.company.charCodeAt(0)%4)+'">'+e(initial(company(j))||'?')+'</b>'}
 function drawList(){
+ ui.close();
  const list=rows();
  q('#rows').innerHTML=list.map(j=>{
    const dueLabel=due(j)?'Review due':j.draft&&!submitted(j)&&!closed.includes(j.stage)?'Draft saved':'';
    const date=view==='follow'?reviewDate(j):j.date;
-   return btn('select',avatar(j)+'<span class="description"><strong>'+e(j.company)+'</strong><span>'+e(j.title)+'</span></span>'+scoreStrip(j,true)+'<span class="status"><span class="badge '+(due(j)?'warn':'')+'">'+e(dueLabel||stages[j.stage])+'</span><small>'+e(date?when(date):dueLabel?stages[j.stage]:'')+'</small></span>'+icon('next'),'row',j.id);
+   return '<div class="jobRow">'+btn('select',avatar(j)+'<span class="description"><strong>'+e(j.company)+'</strong><span>'+e(j.title)+'</span></span>'+scoreStrip(j,true)+'<span class="status"><span class="badge '+(due(j)?'warn':'')+'">'+e(dueLabel||stages[j.stage])+'</span><small>'+e(date?when(date):dueLabel?stages[j.stage]:'')+'</small></span>','row',j.id)+more(j,'row',j.id)+'</div>';
  }).join('')||'<div class="empty"><h3>'+(term||filter?'No matches':view==='follow'?'You’re up to date':view==='drafts'?'No saved drafts yet':view==='shortlisted'?'No shortlisted roles yet':'No roles here yet')+'</h3><p>'+(term||filter?'Try a different search or stage.':view==='follow'?'Scheduled reviews will appear here.':view==='drafts'?'Open a saved role and choose Prepare application.':view==='shortlisted'?'Open a saved role and choose Shortlist.':'Scan your employer boards or add a posting.')+'</p>'+btn('go',here('saved')&&view!=='saved'?'View saved roles':'Find jobs','outline',here('saved')&&view!=='saved'?'saved':'find')+'</div>';
 }
 const diagrams={
@@ -234,7 +247,7 @@ function portfolio(){
  const groups=projects().length?{iron:'Ironhack',side:'Other builds',career:'Career projects',github:'GitHub'}:{career:'Career projects'};
  const info={iron:'Bootcamp projects and your contribution to each one.',side:'Personal projects and independent builds.',career:'Use these examples for interview stories and application evidence.',github:'A selection from your profile. Some repositories may require sign-in.'};
  q('#canvas').innerHTML=top('Choose a project to support your next application.',account()?ext(gh(),'GitHub profile','outline'):false)+
- '<div class="tabs" id="portfolioTabs">'+Object.entries(groups).map(([id,t])=>btn('portfolio',t+' <small>'+projectSet(id).length+'</small>',collection===id?'chosen':'',id)).join('')+'</div>'+
+ '<div class="tabs" id="portfolioTabs"'+glide('projects','Portfolio sections')+'>'+Object.entries(groups).map(([id,t])=>choice('portfolio',t+' <small>'+projectSet(id).length+'</small>',id,collection===id)).join('')+'</div>'+
  '<div class="between searchBand"><p>'+info[collection]+'</p><input type="search" id="caseSearch" placeholder="Search all projects or skills" aria-label="Search all projects"></div><div class="cases" id="cases"></div>';
  searchCases('');
 }
@@ -248,21 +261,37 @@ function searchCases(text){
  const list=key?[...projects(),...work()].filter(c=>Desk.norm([c.id,c.name,c.process,c.year,c.group,c.role,c.repo,c.result,...c.tags].join(' ')).includes(key)):projectSet(collection);
  q('#cases').innerHTML=(key?'<p class="summary">'+list.length+' results across all projects</p>':'')+list.map(caseItem).join('')||'<p class="summary">Nothing here yet. Try Career projects.</p>';
 }
+function actionMenu(trigger){
+ const {id,kind}=trigger.dataset;
+ const listing=kind==='listing';
+ const job=listing?hits[Number(id)]:state.jobs.find(j=>j.id===id);
+ if(!job)return;
+ const item=(act,name,glyph,cls='')=>btn(act,icon(glyph)+name,cls,id);
+ const posting=ext(job.url, 'Employer posting','');
+ const actions=listing?
+   posting+item('explain','Why it matches','analysis')+
+   (job.description?item('description','Job description','draft'):'')+
+   (finderState.catalog.feedback?item('feedback',job.feedback?'Edit feedback':'Give feedback','guide'):''):
+   item('edit','Edit posting','edit')+(ready(job)&&job.source!=='Archived summary'?
+     item('reevaluate','Re-evaluate match','analysis')+item('draft',job.draft?'Open drafts':'Prepare application','draft'):'')+
+   (job.draft?item('savedCV','Download CV','log')+item('savedLetter','Download letter','log'):'')+
+   posting+item('trash','Move to Trash','trash','danger');
+ ui.open(trigger,actions);
+}
 function role(){
  const j=active(), ahead=submitted(j), done=closed.includes(j.stage);
  const titleText=done?'Archived role':due(j)&&ahead?'Check for a reply':ahead?'Track your next step':!ready(j)?'Complete the posting':j.draft?'Continue your draft':'Check the match';
  const note=done?'Update the stage below if you want to reopen this role.':due(j)&&ahead?'Check your inbox, then record the outcome below. If you’re still waiting, move the review date.':ahead?(reviewDate(j)?'Next review on '+when(reviewDate(j))+'. Record a reply or reschedule below.':'Choose your next review date or update the stage below.'):!ready(j)?'Paste the full description to check requirements and prepare documents.':j.draft?'Verify the role is open, then review and download your documents.':'Read the original requirements and check the suggested evidence before drafting.';
  const write=ready(j)?btn('draft',j.draft?'Open drafts':'Prepare application','primary'):btn('edit','Add description','primary');
  const stageActions=done?'':ahead?(due(j)?btn('later','Review in 7 days','outline'):''):write+(j.stage==='new'?btn('shortlist','Shortlist','outline'):'');
- const career='<details class="fold" '+(!ahead&&!done&&ready(j)&&!j.draft?'open':'')+'><summary>Match &amp; project evidence</summary>'+match(j)+'</details>';
+ const career='<details class="fold" '+(!ahead&&!done&&ready(j)&&!j.draft?'open':'')+'><summary>Match &amp; project evidence</summary><div id="evidence">'+match(j)+'</div></details>';
  const tracking='<details class="fold" '+(ahead||done?'open':'')+'><summary>'+(done?'Update status':ahead?'Status &amp; notes':'Record application or change stage')+'</summary><div class="fields"><label>Stage<select id="stage">'+opts(stages,j.stage)+'</select></label>'+input('date','Applied on',j.date,'',0,'date')+analysis.progressField(j)+input('next','Next review',j.next,'',0,'date')+'</div>'+analysis.details(j)+input('note','Notes',j.note,'Contact, next action or interview notes',3)+'<p class="hint">Only choose Applied after submitting on the employer’s website.</p>'+btn('track','Save tracking','primary')+'</details>';
  q('#canvas').innerHTML='<div class="editor" id="detail">'+goBack('Back to '+title[view])+
- '<div class="between roleHeading"><div class="company">'+avatar(j)+'<strong>'+e(j.company)+'</strong><span class="badge">'+stages[j.stage]+'</span></div>'+btn('edit','Edit posting','quiet')+'</div><h2>'+e(j.title)+'</h2><p>'+e(j.location||'Location unconfirmed')+' · '+e(j.source)+(j.date?' · Applied '+when(j.date):'')+'</p>'+
+ '<div class="between roleHeading"><div class="company">'+avatar(j)+'<strong>'+e(j.company)+'</strong><span class="badge">'+stages[j.stage]+'</span></div>'+more(j,'detail',j.id)+'</div><h2>'+e(j.title)+'</h2><p>'+e(j.location||'Location unconfirmed')+' · '+e(j.source)+(j.date?' · Applied '+when(j.date):'')+'</p>'+
  '<div class="roleScores">'+scoreStrip(j)+workplace(j)+scoreHelp(j)+'</div><section class="next"><h3>'+titleText+'</h3><p>'+note+'</p><div class="actions">'+stageActions+profileLink(j)+'</div></section>'+
  (ahead||done?tracking+career:career+tracking)+
  (j.description?'<details class="fold"><summary>'+e(j.source==='Archived summary'?'Saved summary':'Job description')+'</summary><p class="posting">'+e(j.description)+'</p></details>':'')+
- ((ahead||done)&&ready(j)?'<details class="fold"><summary>Application materials</summary>'+write+'</details>':'')+
- '<div class="recordControls">'+btn('trash','Delete entry','danger',j.id)+btn('go','View Trash','quiet','backup')+'</div></div>';
+ ((ahead||done)&&ready(j)?'<details class="fold"><summary>Application materials</summary>'+write+'</details>':'')+'</div>';
 }
 function match(j){
  const a=Desk.assess(j),full=ready(j),w=scoreData(j)?.work;
@@ -286,10 +315,14 @@ function fields(){
 }
 async function previewPosting(){
  const job=fields();
- const {scores}=await api('preview_posting',{job});
- if(!q('#postingPreview'))return;
- const view={...job,scores};
- q('#postingPreview').innerHTML=scoreStrip(view)+workplace(view)+(scores.checks?.length?'<p class="check">'+e(scores.checks.join(' · '))+'</p>':'');
+ const box=q('#postingPreview');
+ box.innerHTML=ui.skeleton('scores','Evaluating this posting…');
+ try{
+   const {scores}=await api('preview_posting',{job});
+   if(!box.isConnected||!box.querySelector('.skeleton'))return;
+   const view={...job,scores};
+   box.innerHTML='<div class="handoff">'+scoreStrip(view)+workplace(view)+(scores.checks?.length?'<p class="check">'+e(scores.checks.join(' · '))+'</p>':'')+'</div>';
+ }finally{box.querySelector('.skeleton')?.remove()}
 }
 function form(){
  q('#canvas').innerHTML='<div class="editor">'+goBack(origin==='role'?'Back to role':'Back to '+title[view])+'<h1>'+(edit.id?'Edit posting':'Add posting')+'</h1><p>Paste a job link, including Workday, Personio or Stepstone. If a site restricts access, paste the whole vacancy in Job description or upload a screenshot. Check the extracted fields before saving.</p><section>'+
@@ -332,28 +365,36 @@ function externalLinks(){
  q('#outside').innerHTML=Object.entries(links).map(([label,url])=>ext(url,label)).join('');
 }
 function emailControls(){
- const m=finderState.mail;
+ const {mail:m,prefs:p}=finderState;
  if(!m.supported)return '<p>Connect email from the hosted Career Desk. This local copy only runs while it is open.</p>';
- return '<div class="mailPanel"><strong>Daily email</strong><p>'+(m.connected?'Connected to Google. '+(m.delivered?'Last sent on '+when(m.delivered)+'.':'Delivery is pending.'):'Google sends the summary to your own address. Career Desk has no inbox access.')+'</p>'+
+ return '<div class="mailPanel"><strong>Daily email</strong><p>'+(m.connected?'Connected to Google. '+(m.delivered?'Last sent on '+when(m.delivered)+'.':!p.enabled||p.emailEnabled===false?'Delivery paused.':'Delivery is pending.'):'Google sends the summary to your own address. Career Desk has no inbox access.')+'</p>'+
  (m.connected?'':('<details id="connectSteps" '+(m.active?'open':'')+'><summary>Connect Google</summary><p>Copy your private setup script. Open a new Google Apps Script project, replace the sample with the script, save it and run <b>install</b> once. Approve sending to yourself, connecting to this app and scheduling the delivery check. Keep the script private.</p><div class="actions">'+btn('copyMail',m.active?'Copy replacement script':'Copy private script','outline')+ext('https://script.google.com/home/projects/create','New Google script')+btn('checkMail','Check connection','quiet')+'</div><p role="status" id="mailHint"></p></details>'))+
- (m.connected&&m.delivered===today()&&finderState.prefs.enabled?'<div class="actions">'+(m.copySent===today()?'<p>Scored copy sent today.</p>':m.copyRequested===today()?'<p>Scored copy queued for the next email check.</p>':btn('copyDigest','Email today’s scored results again','outline'))+'</div>':'')+
+ (m.connected&&m.delivered===today()&&p.enabled&&p.emailEnabled!==false?'<div class="actions">'+(m.copySent===today()?'<p>Scored copy sent today.</p>':m.copyRequested===today()?'<p>Scored copy queued for the next email check.</p>':btn('copyDigest','Email today’s scored results again','outline'))+'</div>':'')+
  (m.active?btn('stopMail','Disconnect email','quiet'):'')+'</div>';
 }
 function schedulePanel(){
  const p=finderState.prefs,m=finderState.mail;
  const title=p.enabled?'Daily at '+p.time+' · Berlin time':'Daily search is off';
- return '<details id="scheduleBox" class="scheduleBox" '+(scheduleOpen?'open':'')+'><summary>'+e(title)+'<span>'+(p.enabled?(m.connected?'Email on':'Email setup'):'Settings')+'</span></summary>'+
- '<div class="scheduleBody"><div class="fields"><label>Daily search<select id="autoScan">'+opts({yes:'On',no:'Off'},p.enabled?'yes':'no')+'</select></label>'+input('scanTime','Berlin time',p.time,'',0,'time')+'</div>'+
+ return '<details id="scheduleBox" class="scheduleBox" '+(scheduleOpen?'open':'')+'><summary>'+e(title)+'<span>'+(p.enabled?(m.connected?(p.emailEnabled===false?'Email paused':'Email on'):'Email setup'):'Settings')+'</span></summary>'+
+ '<div class="scheduleBody"><div class="fields">'+toggle('autoScan','Daily search',p.enabled)+
+ (m.connected?toggle('autoEmail','Email summary',p.emailEnabled!==false):'')+
+ input('scanTime','Berlin time',p.time,'',0,'time')+'</div>'+
+ (m.connected?'<p>Email follows your daily search. You can pause delivery and stay connected to Google.</p>':'')+
  '<p>Daily searches use the filters you save here. Searching now leaves that schedule unchanged. New roles are compared with earlier daily results.</p>'+
- '<div class="actions">'+btn('scheduleSave','Save current filters & time','primary')+btn('restoreDaily','Use saved filters','quiet')+'</div>'+emailControls()+'</div></details>';
+ '<div class="actions">'+btn('scheduleSave','Save daily settings','primary')+btn('restoreDaily','Use saved filters','quiet')+'</div>'+emailControls()+'</div></details>';
 }
 function rememberFilters(){
  if(!searchFilters||!q('#words'))return;
  searchFilters.keywords=val('words');
  searchFilters.excludeJunior=q('#hideJunior').checked;
 }
-function drawSearch(){
+function scheduleValues(){
+ return {enabled:q('#autoScan').checked,time:val('scanTime'),emailEnabled:q('#autoEmail')?.checked};
+}
+function drawSearch(resetSchedule=false){
  if(!finderActive())return;
+ const pending=!resetSchedule&&q('#autoScan')?scheduleValues():null;
+ ui.close();
  const info=finderState, f=searchFilters, c=info.catalog, n=f.companies.length,showOther=q('.otherBox')?.open;
  const companyChoices=c.companies.filter(x=>!f.companies.includes(x));
  const names=companyChoices.map(x=>'<option value="'+e(x)+'">'+e(x)+'</option>').join('');
@@ -365,32 +406,47 @@ function drawSearch(){
  '<strong>Job titles</strong>'+chips('titles',c.titles,f.titles)+'<div class="hintline">Leave titles off to include all titles. The three improvement labels also check available descriptions for relevant roles.</div>'+
  '<div class="fields"><label>Company<select id="companyChoice"><option value="">'+(n?'Add another company':'All companies')+'</option>'+names+'</select></label>'+
  input('words','Title or company contains',f.keywords,'e.g. automation, lean, Google')+'</div>'+chips('companies',f.companies,f.companies)+
- '<p>Use commas for alternatives. Clear the role areas for a keyword-only search.</p><label class="tick"><input type="checkbox" id="hideJunior" '+(f.excludeJunior?'checked':'')+'>Hide internships, student and junior roles</label></details>'+
- '<div class="searchActions">'+btn('scan',icon('find')+(info.running?' Searching…':' Search now'),'primary')+
+ '<p>Use commas for alternatives. Clear the role areas for a keyword-only search.</p>'+toggle('hideJunior','Hide internships, student and junior roles',f.excludeJunior)+'</details>'+
+ '<div class="searchActions">'+btn('scan',icon('find')+' Search now','primary')+
  '<span>'+(n||c.companies.length)+' employer'+(n===1?'':'s')+' + '+c.boards.length+' job sources</span></div><p class="hintline">Required German and mandatory relocation are excluded. Preferred locations, optional German and unstated language have no penalty. Confirm flexible arrangements before applying. '+(c.boards.includes('Forwarded alerts')?'Forwarded alerts enabled.':'Stepstone and other forwarded alerts are off. A dedicated mailbox is required.')+'</p>'+schedulePanel()+'</section>';
  q('#canvas').innerHTML='<div class="jobSearch">'+top('Start with your profile or select the areas you want to explore.',btn('add',icon('add')+'Add posting','outline'))+panel+
  '<details class="otherBox"><summary>Also search LinkedIn, Stepstone, Glassdoor &amp; more</summary><div class="otherSites">'+boardLinks()+'</div></details><div id="progress" role="status"></div><div id="report"></div></div>';
+ if(pending){
+   q('#autoScan').checked=pending.enabled;q('#scanTime').value=pending.time;
+   if(q('#autoEmail')&&pending.emailEnabled!=null)q('#autoEmail').checked=pending.emailEnabled;
+ }
  q('#words').maxLength=180;if(showOther)q('.otherBox').open=true;
  externalLinks(); progress(); drawReport();
 }
 function progress(){
  const area=q('#progress');if(!area)return;
  const r=finderState.running;
- q('[data-act="scan"]').disabled=!!r;
- area.innerHTML=r?'<div class="progress"><strong>Checking '+(r.kind==='daily'?'your daily search':'job sources')+' · '+r.done+' of '+(r.total||'…')+'</strong><progress value="'+r.done+'" max="'+(r.total||1)+'"></progress>You can keep working while this runs.</div>':finderState.error?'<p class="check">'+e(finderState.error)+'</p>':'';
+ const button=q('[data-act="scan"]');
+ if(!r){
+   ui.finish(button);
+   area.innerHTML=finderState.error?'<p class="check">'+e(finderState.error)+'</p>':'';
+   return;
+ }
+ const phase={details:'Reading postings…',duplicates:'Removing duplicates…',results:'Preparing results…'}[r.phase];
+ const counting=!phase&&r.total>0;
+ const label=phase||(counting?'Checking '+r.done+' / '+r.total:'Starting search…');
+ ui.working(button,label,counting?r.done/r.total:null);
+ area.textContent=(r.kind==='daily'?'Daily search':'Search')+' in progress. You can keep working.';
 }
 function drawReport(){
  const box=q('#report');if(!box)return;
+ ui.close();
  const info=finderState, r=info.report;
  if(!r){
-   box.innerHTML=info.running?'':'<div class="starter"><h3>Ready to search</h3><p>Choose Search now to check employer sites, Arbeitnow, Berlin Startup Jobs and Remotive. Save the roles worth pursuing.</p></div>';return;
+   if(info.running){box.innerHTML=ui.skeleton('jobs','Checking job sources…');return}
+   box.innerHTML='<div class="starter"><h3>Ready to search</h3><p>Choose Search now to check employer sites, Arbeitnow, Berlin Startup Jobs and Remotive. Save the roles worth pursuing.</p></div>';return;
  }
  const skipped=r.sources.filter(s=>['failed','partial'].includes(s.status));
  const available=hits.filter(j=>!Desk.dedup(state.jobs,j)),newCount=available.filter(j=>j.new).length;
  const pool=onlyNew?available.filter(j=>j.new):available.slice();
  const groups={visible:'Recommended & review',strong:'Strong',review:'Check',nearby:'Nearby',incomplete:'Incomplete',other:'Lower scores',excluded:'Excluded'};
  const belongs=(j,key)=>key==='visible'?(!j.tier||['strong','review'].includes(j.tier)):j.tier===key;
- const tabs='<div class="pills tiers">'+Object.entries(groups).map(([k,name])=>btn('tier',name+' '+pool.filter(j=>belongs(j,k)).length,tierFilter===k?'pill chosen':'pill',k)).join('')+'</div>';
+ const tabs='<div class="pills tiers"'+glide('tiers','Recommendation group')+'>'+Object.entries(groups).map(([k,name])=>choice('tier',name+' '+pool.filter(j=>belongs(j,k)).length,k,tierFilter===k,true)).join('')+'</div>';
  const shown=pool.filter(j=>belongs(j,tierFilter));
  if(sortMode==='priority')shown.sort((a,b)=>Number(b.tier==='strong')-Number(a.tier==='strong'));
  if(['match','fit','win'].includes(sortMode))shown.sort((a,b)=>(scoreData(b)[sortMode]??-1)-(scoreData(a)[sortMode]??-1));
@@ -401,58 +457,75 @@ function drawReport(){
    const a=Desk.assess(j);
    const posted=j.published?'Posted '+when(j.published):j.updated?'Updated '+when(j.updated):'First seen '+when(j.first);
    const warning=j.scores?.work?j.scores.checks?.[0]:a.issues[0]||j.scores?.checks?.[0]||a.checks.find(x=>x.startsWith('Check whether'));
-   return '<article class="listing"><div class="company">'+avatar(j)+'<strong>'+e(j.company)+'</strong>'+(j.new?'<span class="fresh">New</span>':'')+'</div>'+
+   return '<article class="listing" data-index="'+hits.indexOf(j)+'"><div class="company">'+avatar(j)+'<strong>'+e(j.company)+'</strong>'+(j.new?'<span class="fresh">New</span>':'')+more(j,'listing',hits.indexOf(j))+'</div>'+
    '<h3>'+e(j.title)+'</h3><p>'+e(j.location)+' · '+e(j.source)+' · '+e(posted)+'</p>'+scoreStrip(j)+
    workplace(j)+'<div class="reasons">'+(j.tier?'<span>'+e(groups[j.tier])+'</span>':'')+j.tags.map(t=>'<span>'+e(t)+'</span>').join('')+'</div>'+
    (warning?'<p class="check">'+e(warning)+'</p>':'')+
-   '<div class="actions">'+btn('keep',icon('saved')+'Save role','outline',hits.indexOf(j))+ext(j.url,'Open posting')+'</div>'+
-   (info.catalog.feedback?'<details><summary>'+e(j.feedback||'Give feedback')+'</summary><p>Feedback adjusts related categories by at most 8 points. Language and location feedback hides this role only.</p><div class="pills">'+[...info.catalog.feedback,'Undo'].map(t=>btn('vote',e(t),t===j.feedback?'pill chosen':'pill',hits.indexOf(j)+'|'+t)).join('')+'</div></details>':'')+
-   '<details><summary>Why it matches</summary>'+match(j)+'</details>'+
-   (j.description?'<details><summary>Read job description</summary><p class="posting">'+e(j.description)+'</p></details>':'<small>Open the posting to check the full requirements.</small>')+'</article>';
+   '<div class="actions">'+btn('keep',icon('saved')+'Save role','outline',hits.indexOf(j))+'</div>'+
+   (info.catalog.feedback?'<details class="feedback" hidden><summary>'+e(j.feedback||'Give feedback')+'</summary><p>Feedback adjusts related categories by at most 8 points. Language and location feedback hides this role only.</p><div class="pills">'+[...info.catalog.feedback,'Undo'].map(t=>btn('vote',e(t),t===j.feedback?'pill chosen':'pill',hits.indexOf(j)+'|'+t)).join('')+'</div></details>':'')+
+   '<details class="explain"><summary>Why it matches</summary>'+match(j)+'</details>'+
+   (j.description?'<details class="description"><summary>Read job description</summary><p class="posting">'+e(j.description)+'</p></details>':'<small>Open the posting to check the full requirements.</small>')+'</article>';
  }).join('');
  const changed=['focus','titles','places','companies','keywords','excludeJunior'].some(k=>JSON.stringify(searchFilters[k])!==JSON.stringify(r.filters[k]));
  const using=[...r.filters.places,...r.filters.focus,...r.filters.titles,...r.filters.companies,r.filters.keywords].filter(Boolean).join(' · ');
- box.innerHTML='<div class="between reportHeading"><h2>'+(r.kind==='daily'?'Daily results':'Search results')+'</h2>'+
+ box.innerHTML=(info.running?ui.skeleton('jobs','Updating results. Your previous results are below.'):'')+
+ '<div class="between reportHeading"><h2>'+(r.kind==='daily'?'Daily results':'Search results')+'</h2>'+
  (info.manualAvailable&&info.dailyAvailable?btn('switchReport',r.kind==='daily'?'View manual search':'View daily results','quiet',r.kind==='daily'?'manual':'daily'):'')+'</div>'+
  '<div id="scanInfo"><span>'+stamp+' · '+Number(r.checked).toLocaleString('en-GB')+' jobs checked · '+(r.sources.length-skipped.length)+' of '+r.sources.length+' sources complete</span>'+
  '<details><summary>Search details'+(skipped.length?' · '+skipped.length+' incomplete':'')+'</summary><p>'+e(using)+'</p><p>'+r.duplicates+' saved or duplicate listings removed. Counts show matches before deduplication / jobs checked. Weekly totals cover the last seven calendar days of daily searches.</p><div class="sourceList">'+[...skipped,...r.sources.filter(s=>!skipped.includes(s))].map(source).join('')+'</div></details></div>'+
  (changed?'<p class="check">These results use different filters. Choose Search now to apply your changes.</p>':'')+
- '<div class="between resultBar"><div class="pills">'+btn('allResults','All '+available.length,onlyNew?'pill':'pill chosen')+btn('newResults','New '+newCount,onlyNew?'pill chosen':'pill')+'</div>'+
+ '<div class="between resultBar"><div class="pills"'+glide('freshness','Results to show')+'>'+choice('allResults','All '+available.length,'',!onlyNew,true)+choice('newResults','New '+newCount,'',onlyNew,true)+'</div>'+
  '<select aria-label="Sort results" id="sortJobs">'+opts({priority:'Recommended first',fit:'Highest Fit',win:'Highest Win',match:'Highest Match',recent:'Newest posting'},sortMode)+'</select></div>'+
  tabs+scoreHelp(null)+(!r.baseline?'<p class="firstSearch">First search. New means first seen here, regardless of posting date.</p>':'')+
  (list||'<div class="starter"><h3>'+(!r.checked?'No listings could be checked':'No roles in this group')+'</h3><p>'+(!r.checked?'Check the sources above and try again later.':onlyNew?'Choose All to review previous matches.':'Try another group or check the sources above.')+'</p></div>')+
  (shown.length>maxResults?btn('moreResults','Show more roles','outline'):'');
 }
+let finderRequest=0;
 function trackSearch(){
  clearTimeout(pollTimer);
  if(!finderState?.running||!finderActive())return;
+ const request=finderRequest;
  pollTimer=setTimeout(async()=>{
-   if(!finderActive())return;
+   if(!finderActive()||request!==finderRequest)return;
+   if(busy)return trackSearch();
    try{
     const reply=await api('search_status',{full:false});
-    if(!finderActive())return;
+    if(!finderActive()||request!==finderRequest)return;
     if(reply.running){Object.assign(finderState,reply);progress();trackSearch()}
     else {rememberFilters();await finder(true)}
-   }catch(err){notice('Search continues in the background. Reopen Find jobs to refresh.',true)}
+   }catch(err){
+    if(!finderActive()||request!==finderRequest)return;
+    q('#progress').innerHTML='<p class="check">Waiting for the connection. Retrying…</p>';
+    trackSearch();
+   }
  },2000);
 }
-async function finder(keep=false){
+async function finder(keep=false,finishing=keep&&!!finderState?.running){
  clearTimeout(pollTimer);
- if(!keep)q('#canvas').innerHTML='<p role="status">Opening your job search…</p>';
+ const request=++finderRequest;
+ if(!keep)q('#canvas').innerHTML=ui.skeleton('jobs','Opening your job search…');
  try{
    const info=await api('search_status',{kind:searchKind});
-   if(!finderActive())return;
+   if(!finderActive()||request!==finderRequest)return;
    finderState=info;
    hits=info.report?.jobs||[];
    if(!searchFilters)searchFilters=copyFilters(info.prefs.filters);
    if(!keep&&info.running)searchKind=info.running.kind;
    if(keep){filterOpen=!!q('.narrow')?.open;scheduleOpen=!!q('#scheduleBox')?.open}
+   if(keep&&!info.running)ui.finish(q('[data-act="scan"]'));
    drawSearch();trackSearch();
- }catch(err){if(finderActive())q('#canvas').innerHTML='<p>'+e(err.message)+'</p>'+btn('go','Try again','primary','find')}
+   q('#report').classList.add('handoff');
+   if(finishing&&!info.running&&!info.error&&info.report)notice('Search complete. '+info.report.checked.toLocaleString('en-GB')+' jobs checked.');
+ }catch(err){if(finderActive()&&request===finderRequest)q('#canvas').innerHTML='<p>'+e(err.message)+'</p>'+btn('go','Try again','primary','find')}
 }
 async function searchAction(a,id){
  rememberFilters();
  filterOpen=q('.narrow')?.open;scheduleOpen=q('#scheduleBox')?.open;
+ if(['explain','description','feedback'].includes(a)){
+   const panel=q('.listing[data-index="'+Number(id)+'"] .'+a);
+   panel.hidden=false;panel.open=true;panel.querySelector('summary').focus();
+   return;
+ }
  if(a==='tier'){tierFilter=id;maxResults=12;return drawReport()}
  if(a==='vote'){
    const [index,reason]=id.split('|');
@@ -467,15 +540,17 @@ async function searchAction(a,id){
    filterOpen=false;return drawSearch();
  }
  if(a==='scan'){
-   await api('search_now',{filters:searchFilters});searchKind='manual';onlyNew=false;maxResults=12;
-   scheduleOpen=false;filterOpen=false;return finder();
+   const reply=await api('search_now',{filters:searchFilters});
+   searchKind='manual';onlyNew=false;maxResults=12;
+   if(!reply.running)return finder(true,true);
+   Object.assign(finderState,reply);progress();drawReport();trackSearch();return;
  }
- if(a==='switchReport'){searchKind=id;onlyNew=false;maxResults=12;return finder()}
+ if(a==='switchReport'){searchKind=id;onlyNew=false;maxResults=12;return finder(true)}
  if(a==='moreResults'){maxResults+=12;return drawReport()}
  if(a==='allResults'||a==='newResults'){onlyNew=a==='newResults';maxResults=12;return drawReport()}
  if(a==='scheduleSave'){
-   const reply=await api('search_settings',{filters:searchFilters,enabled:val('autoScan')==='yes',time:val('scanTime')});
-   Object.assign(finderState,reply);drawSearch();return notice(reply.prefs.enabled?'Daily search saved for '+reply.prefs.time+' Berlin time.':'Daily search paused.');
+   const reply=await api('search_settings',{filters:searchFilters,...scheduleValues()});
+   Object.assign(finderState,reply);drawSearch(true);trackSearch();return notice(reply.prefs.enabled?'Daily search saved for '+reply.prefs.time+' Berlin time.':'Daily search paused.');
  }
  if(a==='copyMail'){
    if(finderState.mail.active&&!confirm('Replace the private connection? The previous script will stop working.'))return;
@@ -589,7 +664,7 @@ function materials(){
  const j=active();
  const focus={'':'Automatic · match this posting',...Object.fromEntries(Desk.themes.map(t=>[t.name,t.name]))};
  const tabs={cv:'CV',letter:'Cover letter',contact:'Outreach'};
- q('#canvas').innerHTML='<div class="editor">'+goBack('Back to role')+'<h1>Application drafts</h1><p>'+e(j.company)+' · '+e(j.title)+'</p><section id="draftReview">'+draftingReport()+'</section><section class="draftPanel"><details class="regenerate"><summary>Change evidence focus · ' +e(draft.focus)+'</summary><p>Rebuilding replaces all three drafts. Save any edits you want to keep first.</p><div class="inline"><label>Evidence focus<select id="focus">'+opts(focus,draft.tailoring?.chosen?draft.focus:'')+'</select></label>'+btn('regenerate','Rebuild drafts')+'</div></details><div class="tabs">'+Object.entries(tabs).map(([id,t])=>btn('tab',t,id===tab?'chosen':'',id)).join('')+'</div>'+
+ q('#canvas').innerHTML='<div class="editor">'+goBack('Back to role')+'<h1>Application drafts</h1><p>'+e(j.company)+' · '+e(j.title)+'</p><section id="draftReview">'+draftingReport()+'</section><section class="draftPanel"><details class="regenerate"><summary>Change evidence focus · ' +e(draft.focus)+'</summary><p>Rebuilding replaces all three drafts. Save any edits you want to keep first.</p><div class="inline"><label>Evidence focus<select id="focus">'+opts(focus,draft.tailoring?.chosen?draft.focus:'')+'</select></label>'+btn('regenerate','Rebuild drafts')+'</div></details><div class="tabs"'+glide('drafts','Application documents')+'>'+Object.entries(tabs).map(([id,t])=>choice('tab',t,id,id===tab)).join('')+'</div>'+
  (tab==='cv'?input('tag','Headline',draft.tag)+input('intro','Executive summary',draft.intro,'',4)+draft.bullets.map((t,i)=>input('b'+i,'Highlight '+(i+1),t,'',3)).join('')+'<details><summary>Review remaining CV sections</summary>'+Desk.pages(j,state.profile,draft).cv.slice(10).map(r=>r.kind==='page'?'<hr>':'<p class="'+(r.kind==='section'?'eyebrow':'')+'">'+e(r.text)+'</p>').join('')+'</details>':input(tab,tabs[tab],draft[tab],'',tab==='letter'?18:10))+
  '<p>'+(tab==='contact'?'Personalise the message before sending it yourself.':'Check the facts before downloading. After you apply, return to the role and set its stage to Applied.')+'</p><div class="actions draftActions">'+btn('saveDraft','Save drafts','outline')+(tab==='contact'?btn('copy','Copy message','primary'):btn('pdf','Download '+(tab==='cv'?'CV':'letter')+' PDF','primary'))+'</div></section><details><summary>Original posting</summary><p class="posting">'+e(j.description)+'</p></details></div>';
 }
@@ -754,7 +829,7 @@ const analysis = (()=>{
   return [...list.values()].sort((a,b)=>b.length-a.length||a[0].company.localeCompare(b[0].company));
  };
  const presets={day:'Day',week:'Week',month:'Month'};
- const optionsBar=(a,choices,v)=>'<div class="axSwitch">'+Object.entries(choices).map(([k,t])=>
+ const optionsBar=(a,choices,v)=>'<div class="axSwitch"'+glide(a,{anMetric:'Score',anMode:'Counting method',anGrain:'Time interval'}[a])+'>'+Object.entries(choices).map(([k,t])=>
   '<button type="button" data-act="'+a+'" data-id="'+k+'" aria-pressed="'+(v===k)+'">'+t+'</button>').join('')+'</div>';
  function buckets(period,rows,kind){
   const {start,end}=period;
@@ -1052,7 +1127,46 @@ const analysis = (()=>{
  }
  return {screen,handle,details,progressField,saveLabels,inputChange,leave,historyPanel,historyAction};
 })();
-async function action(a,id){
+async function exportPdf(job,kind,saveFirst,update){
+ const material=job.draft;
+ const audit=Tailoring.review(job,state.profile,material,state.evidence);
+ if(material.tailoring&&audit.unknown.length)throw Error('Check unsupported figures before export: '+audit.unknown.join(', '));
+ if(audit.stale&&!confirm('This posting changed after drafting. Export the saved wording anyway?'))return;
+ if((audit.edited||audit.refs.some(x=>!x.verified)||!audit.matched.length)&&!confirm('Some wording has no exact project link. Have you checked the claims against your records?'))return;
+ if(saveFirst){update('Saving drafts…');await saveJob(job)}
+ const errors=Desk.validate(material);
+ if(errors.length)throw Error(errors.join(' '));
+ update('Creating PDF…');
+ const reply=await api('pdf',{rows:Desk.pages(job,state.profile,material)[kind],kind});
+ const data=Uint8Array.from(atob(reply.bytes),c=>c.charCodeAt(0));
+ const name=[state.profile.head[0],kind==='cv'?'CV':'Letter',job.company].join('_').replace(/[^a-zA-Z0-9]+/g,'_');
+ download(data,name+'.pdf','application/pdf');
+ notice('PDF downloaded. Review it before applying.');
+}
+async function action(a,id,update){
+ if(a==='savedCV'||a==='savedLetter'){
+   const job=state.jobs.find(j=>j.id===id);
+   return exportPdf(job,a==='savedCV'?'cv':'letter',false,update);
+ }
+ if(a==='reevaluate'){
+   const j=state.jobs.find(row=>row.id===id);
+   const {company,title,location,description}=j;
+   const box=q('.roleScores'),original=box?.innerHTML;
+   if(box)box.innerHTML=ui.skeleton('scores','Evaluating this posting…');
+   try{
+     const {scores}=await api('preview_posting',{job:{company,title,location,description}});
+     ratings[id]=scores;
+     if(!box){selected=id;mode='role';render()}
+     else {
+       box.innerHTML=scoreStrip(j)+workplace(j)+scoreHelp(j);
+       q('#evidence').innerHTML=match(j);
+     }
+     return notice('Match updated.');
+   }catch(error){if(box)box.innerHTML=original;throw error}
+ }
+ if(a==='stageFilter'){
+   filter=id;tracker();return;
+ }
  if(['trash','restore','purge'].includes(a))return recordAction(a,id);
  if(['previewHistory','applyHistory'].includes(a)&&view==='backup')return analysis.historyAction(a);
  if(a.startsWith('an')&&view==='analysis'&&!mode)return analysis.handle(a,id);
@@ -1063,11 +1177,23 @@ async function action(a,id){
    const data=JSON.parse(await f.text());if(!data.profile?.themes)throw Error('Choose your Career Desk private import.');
    Desk.personalise(data.profile);await save(data);state=(await api('load')).state;return render();
  }
- if(a==='go'){analysis.leave();clearTimeout(pollTimer);if(id==='find')searchKind='daily';view=id;mode='';selected=term=filter='';return render()}
+ if(a==='go'){
+   analysis.leave();clearTimeout(pollTimer);
+   if(id==='find')searchKind='daily';
+   view=id;mode='';selected=term=filter='';
+   if(id==='analysis'){
+     q('#canvas').innerHTML=ui.skeleton('analysis','Preparing your analysis…');
+     await ui.paint();
+   }
+   render();
+   if(id==='analysis')q('.analysis').classList.add('handoff');
+   return;
+ }
  if(['previewProof','importProof'].includes(a)&&view==='backup')return proofAction(a);
  if(a==='backup')return download(JSON.stringify(state),'Career_Desk_'+today()+'.json','application/json');
  if(a==='select'){selected=id;mode='role';return render()}
- if(a==='resume'){selected=id;mode='role';return action('draft','')}
+ if(a==='resume')return action('draft',id,update);
+ if(id&&(a==='edit'||a==='draft'))selected=id;
  if(a==='portfolio'){collection=id;return portfolio()}
  if(a==='later'||a==='shortlist'){
    const job=a==='later'?{...active(),next:days(7)}:{...active(),stage:'shortlisted'};
@@ -1099,6 +1225,7 @@ async function action(a,id){
  if(a==='fetch'){
    if(!val('url'))throw Error('Paste an employer link first.');
    if((val('description')||val('role'))&&!confirm('Replace the posting fields with the linked role?'))return;
+   update('Reading link…');
    const {job}=await api('fetch',{url:val('url')});const values=fields();
    edit={...edit,...values,...job,snippet:!!job.snippet};
    for(const k of ['company','title','location'])if(!job[k])edit[k]=values[k];
@@ -1132,44 +1259,41 @@ async function action(a,id){
    if(name==='places'&&on&&choices.length===1)throw Error('Keep at least one location selected.');
    if(on)choices.splice(choices.indexOf(id),1);else choices.push(id);
    button.setAttribute('aria-pressed',String(!on));
-   const narrow=q('.narrow').open, settings=q('#scheduleBox').open;
-   const before=[val('autoScan'),val('scanTime')];
-   filterOpen=narrow;scheduleOpen=settings;drawSearch();
-   q('#autoScan').value=before[0];q('#scanTime').value=before[1];
+   filterOpen=q('.narrow').open;scheduleOpen=q('#scheduleBox').open;
+   drawSearch();
    [...q('#filters').querySelectorAll('button[data-act="toggleChoice"]')].find(x=>x.dataset.id===id)?.focus({preventScroll:true});return
  }
  if(mode===''&&finderActive()&&q('#filters'))return searchAction(a,id);
  if(a==='draft'){
    if(active().description.trim().length<180)throw Error('Please add the full posting first.');
-   mode='draft';tab='cv';draft=active().draft?structuredClone(active().draft):Desk.draft(active(),state.profile,'',state.evidence);return render();
+   if(!active().draft){update('Preparing drafts…');await ui.paint()}
+   draft=active().draft?structuredClone(active().draft):Desk.draft(active(),state.profile,'',state.evidence);
+   mode='draft';tab='cv';return render();
  }
  if(a==='regenerate'){
    if(!confirm('Rebuild all three drafts for the selected focus? Saving will replace your previous drafts.'))return;
+   update('Rebuilding…');await ui.paint();
    draft=Desk.draft(active(),state.profile,val('focus'),state.evidence);dirty=true;return materials();
  }
  if(a==='tab'){capture();tab=id;materials();q('.tabs .chosen').focus({preventScroll:true});return}
  if(['copy','pdf','saveDraft'].includes(a)){
    capture();
    if(a==='copy'){await navigator.clipboard.writeText(draft.contact);return notice('Message copied. Replace the name before sending.')}
-   if(a==='pdf'){
-     const audit=Tailoring.review(active(),state.profile,draft,state.evidence);
-     if(draft.tailoring&&audit.unknown.length)throw Error('Check unsupported figures before export: '+audit.unknown.join(', '));
-     if(audit.stale&&!confirm('This posting changed after drafting. Export the saved wording anyway?'))return;
-     if((audit.edited||audit.refs.some(x=>!x.verified)||!audit.matched.length)&&!confirm('Some wording has no exact project link. Have you checked the claims against your records?'))return;
-   }
    const j={...active(),draft:structuredClone(draft)};
-   await saveJob(j);
-   if(a==='saveDraft')return notice('Drafts saved.');
-   const errors=Desk.validate(draft);
-   if(errors.length)throw Error(errors.join(' '));
-   const reply=await api('pdf',{rows:Desk.pages(j,state.profile,draft)[tab],kind:tab});
-   const data=Uint8Array.from(atob(reply.bytes),c=>c.charCodeAt(0));
-   const name=[state.profile.head[0],tab==='cv'?'CV':'Letter',j.company].join('_').replace(/[^a-zA-Z0-9]+/g,'_');
-   download(data,name+'.pdf','application/pdf');return notice('Saved and downloaded. Review the PDF before applying.');
+   if(a==='pdf')return exportPdf(j,tab,true,update);
+   await saveJob(j);return notice('Drafts saved.');
  }
 }
+root.addEventListener('keydown',ev=>{
+ const trigger=ev.target.closest('button.more');
+ if(!trigger||busy||!['ArrowDown','ArrowUp'].includes(ev.key))return;
+ ev.preventDefault();actionMenu(trigger);
+ if(ev.key==='ArrowUp')q('#deskActions')?.lastElementChild?.focus();
+});
 root.addEventListener('click',async ev=>{
  const b=ev.target.closest('button[data-act]');if(!b||busy)return;
+ if(b.dataset.act==='more')return actionMenu(b);
+ const trigger=ui.close(true)||b;
  if(b.dataset.act==='flip'){
    const card=b.closest('article'), open=b.getAttribute('aria-expanded')!=='true';
    card.querySelector('.caseFront').hidden=open;
@@ -1178,10 +1302,21 @@ root.addEventListener('click',async ev=>{
    b.querySelector('span').textContent=open?'Back to project':'View visual';
    return;
  }
- ev.preventDefault();busy=true;b.disabled=true;
- try{await action(b.dataset.act,b.dataset.id)}
- catch(err){notice(err.message||'Unable to complete that action.',true)}
- finally{busy=false;b.disabled=false}
+ ev.preventDefault();
+ const glide=ui.glideFrom(b),act=b.dataset.act;
+ const labels={scan:'Starting search…',preview:'Evaluating…',reevaluate:'Checking…',ocr:'Reading…',
+   extract:'Reading text…',post:'Saving…',scheduleSave:'Saving…',saveDraft:'Saving…',anDownload:'Preparing…'};
+ const update=label=>ui.working(trigger,label);
+ busy=true;
+ try{
+   if(labels[act])update(labels[act]);
+   await action(act,b.dataset.id,update);
+   glide?.();
+ }catch(err){notice(err.message||'Unable to complete that action.',true)}
+ finally{
+   busy=false;
+   if(act!=='scan'||!finderState?.running)ui.finish(trigger);
+ }
 });
 root.addEventListener('input',ev=>{
  const id=ev.target.id;
@@ -1192,8 +1327,7 @@ root.addEventListener('input',ev=>{
  if(ev.target.closest('.jobSearch')){
    if(id==='companyChoice'&&ev.target.value){
      rememberFilters();searchFilters.companies.push(ev.target.value);filterOpen=true;scheduleOpen=q('#scheduleBox').open;
-     const before=[val('autoScan'),val('scanTime')];drawSearch();
-     q('#autoScan').value=before[0];q('#scanTime').value=before[1];q('#companyChoice').focus({preventScroll:true});return;
+     drawSearch();q('#companyChoice').focus({preventScroll:true});return;
    }
    if(id==='sortJobs'){sortMode=val('sortJobs');drawReport()}
    if(id==='webterm')externalLinks();
@@ -1204,14 +1338,14 @@ root.addEventListener('input',ev=>{
   searchCases(ev.target.value);return;
  }
  if(id==='search'){if(dirty&&!allow()){ev.target.value=term;return}dirty=false;term=ev.target.value;drawList();return}
- if(id==='filter'){if(dirty&&!allow()){ev.target.value=filter;return}dirty=false;filter=ev.target.value;drawList();return}
  if(id==='oldBoard'){q('#historyCheck').textContent='';return}
  if(!['import','focus'].includes(id))dirty=true;
 });
 window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue=''}});
+const destination=new URLSearchParams(location.search).get('view');
+root.innerHTML=ui.skeleton(destination==='analysis'?'analysis':'jobs','Opening your workspace…');
 try{const loaded=await api('load');ratings=loaded.ratings||{};state=loaded.state;if(!state)return intro();Desk.personalise(state.profile);
- const destination=new URLSearchParams(location.search).get('view');
  if (['find','analysis'].includes(destination))view=destination;
- render()}
+ render();q('#canvas').classList.add('handoff')}
 catch(err){root.textContent='Could not open Career Desk. '+err.message}
 })();

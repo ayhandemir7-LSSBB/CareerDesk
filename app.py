@@ -198,7 +198,7 @@ def command(payload):
             search.start("manual",payload["filters"])
             return search.status(full=False)
         if action == "search_settings":
-            search.change(payload["filters"], payload["enabled"], payload["time"])
+            search.change(payload["filters"], payload["enabled"], payload["time"], payload.get("emailEnabled"))
             return search.status(full=False)
         if action == "connect_mail":
             return {"script":mail.setup()}
@@ -225,7 +225,7 @@ def command(payload):
 
 def make_app():
     with gr.Blocks(title="Career Desk", analytics_enabled=False, fill_width=True) as ui:
-        script = "\n".join((ROOT / "frontend" / x).read_text() for x in ("tailoring.js", "engine.js", "desk.js"))
+        script = "\n".join((ROOT / "frontend" / x).read_text() for x in ("tailoring.js", "engine.js", "interactions.js", "desk.js"))
         gr.HTML(html_template='<div id="career-desk">Opening your workspace…</div>',
                 apply_default_css=False, js_on_load=script, server_functions=[command])
     return ui

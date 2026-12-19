@@ -56,7 +56,7 @@ The Berlin search uses registered employer boards and four public job feeds. **S
 
 An unspecified working language carries no scoring penalty. Mandatory German or relocation excludes a vacancy from the email. You can still inspect it under **Excluded**. **Nearby** covers Berlin surroundings. The main digest requires Match of at least 75, Fit of at least 75 and Win of at least 45. A separate review section can use spare slots, with at most ten postings in total. Feedback is reversible and stays in the private search history.
 
-The hosted scheduler defaults to **08:00 Europe/Berlin** and catches up after a restart. Local scheduling starts off. Change the time or pause the search in **Find jobs**. Manual and scheduled searches maintain separate histories. “New” means first seen in that history, even if an employer posted the role earlier.
+The hosted scheduler defaults to **08:00 Europe/Berlin** and catches up after a restart. Local scheduling starts off. In **Find jobs**, open the daily schedule, adjust **Daily search**, **Email summary** or the time, then choose **Save daily settings**. The email switch appears when Google is connected. Pausing email keeps that connection and the job search running. Pausing the daily search also pauses its email. Manual and scheduled searches maintain separate histories. “New” means first seen in that history, even if an employer posted the role earlier.
 
 For private delivery, select **Connect Google** in the hosted daily settings. Copy the script into a private Google Apps Script project and run `install` once with the Google account on the CV. The script checks for a digest every ten minutes. It needs permission to identify the account, make external requests, install triggers and send email. It has no inbox access. The first connection can send the current summary to that same account. Disconnect in Career Desk to invalidate the summary token, then remove the trigger in Google to stop the checks.
 
@@ -88,7 +88,7 @@ The [Render blueprint](render.yaml) specifies one paid Docker service in Frankfu
 
 The dashboard groups by submission date in Berlin. Weeks start on Monday. Activity averages include quiet and partial periods. Score averages omit missing values and retain zeroes. The charts group current scores by submission date. **Your data → Check history** can fill missing classifications and milestones from a matching private board export. The record identifier, employer, title and date must agree.
 
-Run `python -m unittest discover` for the server and search checks. The JavaScript regression tests use the original private snapshot and its expected counts. With that fixture available, run `node tests/test.js` before the Python tests to include document cases. Use Node.js 22 or later with `jsdom` for `node tests/test_ui.js`. Live feed availability and deployment require separate checks.
+Run `python -m unittest discover` for the server and search checks. With Node.js 22 or later and `jsdom`, run `node tests/test_interactions.js`, `node tests/test_search_ui.js`, `node tests/test_tailoring.js` and `node tests/test_tailoring_ui.js` without a private workspace. Two other tests use the original private snapshot and its expected counts. With that fixture available, run `node tests/test.js` before the Python tests to include document cases, and run `node tests/test_ui.js` for the full board. Live feed availability and deployment require separate checks.
 
 </details>
 

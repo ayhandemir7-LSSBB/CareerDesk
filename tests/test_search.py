@@ -79,7 +79,11 @@ class DiscoveryTests(unittest.TestCase):
             elif source=='N26':yield vacancy()
             else:raise IOError()
         with patch.object(d,'feed',side_effect=fake):
-            r=d.run(self.root,d.options({'companies':['N26']}),[])
+            events=[]
+            r=d.run(self.root,d.options({'companies':['N26']}),[],
+                    lambda done,total:events.append((done,total)),events.append)
+            count=len(d.REGIONAL)+1
+            self.assertEqual(events,[(i,count) for i in range(count+1)]+['details','duplicates'])
             self.assertEqual(len(r['jobs']),1)
             self.assertEqual(r['jobs'][0]['source'],'Greenhouse')
             self.assertEqual(r['duplicates'],1)
@@ -179,12 +183,29 @@ class DiscoveryTests(unittest.TestCase):
         self.assertNotIn(token,m.file.read_text())
         headers={'Authorization':'Bearer '+token}
         with patch.object(d,'run',return_value=dict(checked=1,jobs=[vacancy(description='English is the working language. Continuous improvement, Lean Six Sigma, AI adoption and program management. '*4)],sources=[])):self.s.start('daily',sync=True)
+        # A pause keeps both the scheduled scan and the connection. Older clients
+        # saving just the schedule must respect an existing mail preference.
+        self.s.change(d.DEFAULT,True,'08:00',False)
+        self.s.change(d.DEFAULT,True,'08:30')
+        saved=Search(self.root,board,True).data['prefs']
+        self.assertTrue(saved['enabled'])
+        self.assertFalse(saved['emailEnabled'])
+        self.assertEqual(client.post(url,headers=headers).json(),{})
+        self.assertTrue(m.status()['connected'])
+        self.assertRaises(ValueError,self.s.change,d.DEFAULT,True,'08:00','false')
+        self.s.change(d.DEFAULT,True,'08:00',True)
         sent=client.post(url,headers=headers)
         self.assertEqual(sent.status_code,200,sent.text[:100])
         self.assertIn('1 new match',sent.json()['subject'])
         self.assertEqual(client.post(url,headers={**headers,'X-Delivered':sent.json()['id']}).json(),{})
         self.assertEqual(client.post(url,headers=headers).json(),{})
+        self.s.change(d.DEFAULT,True,'08:00',False)
+        self.assertRaises(ValueError,m.request_copy)
+        self.s.change(d.DEFAULT,True,'08:00',True)
         m.request_copy()
+        self.s.change(d.DEFAULT,True,'08:00',False)
+        self.assertEqual(client.post(url,headers=headers).json(),{})
+        self.s.change(d.DEFAULT,True,'08:00',True)
         copy=client.post(url,headers=headers).json()
         self.assertIn('html',copy)
         self.assertTrue(copy['id'].endswith('-scores'))

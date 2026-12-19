@@ -35,7 +35,7 @@ const query=s=>{const el=d.querySelector(s);A.ok(el,s+' missing. '+d.body.textCo
 const click=async (act,id)=>{query('button[data-act="'+act+'"]'+(id?'[data-id="'+id+'"]':'')).click();await wait()};
 const field=(id,text)=>{let x=query('#'+id);x.value=text;x.dispatchEvent(new w.Event('input',{bubbles:true}))};
 (async()=>{
- w.eval(['tailoring','engine','desk'].map(f=>fs.readFileSync('frontend/'+f+'.js','utf8')).join('\n'));
+ w.eval(['tailoring','engine','interactions','desk'].map(f=>fs.readFileSync('frontend/'+f+'.js','utf8')).join('\n'));
  await wait();await click('go','backup');
  const upload=structuredClone(pack);upload.projects[0].name='Project <img src=x>';
  Object.defineProperty(query('#proofFile'),'files',{value:[{size:1024,text:async()=>JSON.stringify(upload)}]});
@@ -57,11 +57,15 @@ const field=(id,text)=>{let x=query('#'+id);x.value=text;x.dispatchEvent(new w.E
  w.confirm=()=>true;await click('regenerate');A.ok(!query('#letter').value.endsWith('Personal edit.'));
  A.ok(state.jobs[0].draft.letter.endsWith('Personal edit.'));
  await click('back');
- w.confirm=()=>false;await click('trash');A.equal(state.jobs.length,1);
- w.confirm=()=>true;await click('trash');A.equal(state.jobs.length,0);
+ const beforeDownload=structuredClone(state);
+ w.confirm=()=>false;await click('more');await click('savedLetter');A.equal(downloads,1);
+ w.confirm=()=>true;await click('more');await click('savedCV');await click('more');await click('savedLetter');
+ A.equal(downloads,3);A.deepEqual(state,beforeDownload);
+ w.confirm=()=>false;await click('more');await click('trash');A.equal(state.jobs.length,1);
+ w.confirm=()=>true;await click('more');await click('trash');A.equal(state.jobs.length,0);
  A.ok(query('#trashPanel').textContent.includes(job.company));
  await click('restore');A.ok(state.jobs[0].draft.letter.endsWith('Personal edit.'));
- field('stage','applied');await click('track');await click('trash');
+ field('stage','applied');await click('track');await click('more');await click('trash');
  A.equal(state.trash[0].stage,'applied');
  w.confirm=()=>false;await click('purge');A.equal(state.trash.length,1);
  w.confirm=()=>true;await click('purge');A.equal(state.trash.length,0);

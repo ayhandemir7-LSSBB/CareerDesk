@@ -362,7 +362,7 @@ def cache_rows(path,source,now):
         replace(file,gzip.compress(json.dumps(rows,ensure_ascii=False).encode(),compresslevel=2))
     return rows,False,partial
 
-def run(path,filters,saved,progress=lambda done,total:None):
+def run(path,filters,saved,progress=lambda done,total:None,phase=lambda name:None):
     cache=path/'sources'
     if cache.exists():
         for item in cache.iterdir():
@@ -390,6 +390,7 @@ def run(path,filters,saved,progress=lambda done,total:None):
                 sources[name]=dict(name=name,via=BOARDS.get(name,('Job board',))[0],status='failed',count=0,hits=0)
             progress(len(sources),len(selected))
     unique=sorted(matches,key=lambda j:(-j['rank'],j['url']))
+    phase('details')
     # Only request details from trusted employer endpoints and only for matches.
     def enrich(j):
         if not j.get('ref') or len(j.get('description','').strip())>=180:return
@@ -417,6 +418,7 @@ def run(path,filters,saved,progress=lambda done,total:None):
             copy=find_copy(item,copies)
             if copy is not item:
                 item.update(copy,snippet=False)
+    phase('duplicates')
     seen=set().union(*(identities(j) for j in saved))
     unique=[]
     mirrors={}

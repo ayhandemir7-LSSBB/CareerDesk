@@ -117,11 +117,15 @@ class Search:
             self.write('history',self.data)
             return self.status(kind)
 
-    def change(self,filters,enabled,at):
+    def change(self,filters,enabled,at,email_enabled=None):
         if not re.fullmatch(r'(?:[01]\d|2[0-3]):[0-5]\d',at):raise ValueError('Choose a valid Berlin time.')
         with self.lock:
-            self.data['prefs']=dict(filters=d.options(filters),enabled=bool(enabled),time=at)
-            self.write('history',self.data)
+            if email_enabled is None:
+                email_enabled=self.data['prefs'].get('emailEnabled',True)
+            if not isinstance(email_enabled,bool):raise ValueError('Choose whether to receive daily email.')
+            prefs=dict(filters=d.options(filters),enabled=bool(enabled),time=at,emailEnabled=email_enabled)
+            self.write('history',dict(self.data,prefs=prefs))
+            self.data['prefs']=prefs
     def status(self,kind='manual',full=True):
         with self.lock:
             report=self.reports[kind] or self.reports['daily'] or self.reports['manual']
@@ -142,11 +146,14 @@ class Search:
         else:Thread(target=self.work,args=(kind,config),daemon=True).start()
     def work(self,kind,config):
         def progress(done,total):
-            with self.lock:self.running.update(done=done,total=total)
+            with self.lock:self.running.update(done=done,total=total,phase='sources')
+        def phase(name):
+            with self.lock:self.running.update(phase=name)
         try:
             board=self.board()
             if not board:raise ValueError('Import your board first.')
-            report=d.run(self.path,config,board['jobs'],progress)
+            report=d.run(self.path,config,board['jobs'],progress,phase)
+            phase('results')
             stamp=clock().strftime('%Y-%m-%d %H:%M')
             with self.lock:
                 key='seen' if kind=='daily' else 'manualSeen'

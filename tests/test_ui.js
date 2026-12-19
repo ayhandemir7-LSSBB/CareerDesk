@@ -35,7 +35,7 @@ w.server={command: async data=>{
  }
 }};
 w.element=d.querySelector('#component');
-const js=fs.readFileSync('frontend/tailoring.js','utf8')+'\n'+fs.readFileSync('frontend/engine.js','utf8')+'\n'+fs.readFileSync('frontend/desk.js','utf8');
+const js=fs.readFileSync('frontend/tailoring.js','utf8')+'\n'+fs.readFileSync('frontend/engine.js','utf8')+'\n'+fs.readFileSync('frontend/interactions.js','utf8')+'\n'+fs.readFileSync('frontend/desk.js','utf8');
 const tick=()=>new Promise(r=>setImmediate(r));
 const query=s=>{const el=d.querySelector(s);assert.ok(el,'Missing '+s+' '+d.querySelector('#notice')?.textContent);return el};
 const click=async (key,id)=>{query('button[data-act="'+key+'"]'+(id?'[data-id="'+id+'"]':'')).click();await tick()};
@@ -45,8 +45,8 @@ const field=(id,text)=>{let x=query('#'+id);x.value=text;x.dispatchEvent(new w.E
  assert.equal(d.querySelectorAll('.task').length,3);assert.ok(query('.focus').textContent.includes('application'));
  await click('resume');assert.ok(query('#intro').value.length>60);await click('back');await click('back');
  await click('go','guide');assert.equal(d.querySelectorAll('.step').length,5);
- await click('go','active');assert.equal(d.querySelectorAll('#rows button').length,21);
- field('search',stored.jobs.find(j=>j.stage==='applied'&&j.date==='2026-12-17').title);assert.equal(d.querySelectorAll('#rows button').length,1);
+ await click('go','active');assert.equal(d.querySelectorAll('#rows button.row').length,21);
+ field('search',stored.jobs.find(j=>j.stage==='applied'&&j.date==='2026-12-17').title);assert.equal(d.querySelectorAll('#rows button.row').length,1);
  await click('select');assert.ok(query('.roleScores .fit'));field('note','Review <b>safe</b>');await click('track');assert.equal(query('#note').value,'Review <b>safe</b>');
  await click('back');await click('add');field('url','https://job-boards.greenhouse.io/test/jobs/1');await click('fetch');await click('post');
  assert.equal(stored.jobs.length,103);assert.equal(query('#detail h2').textContent,job.title);
@@ -85,10 +85,10 @@ const field=(id,text)=>{let x=query('#'+id);x.value=text;x.dispatchEvent(new w.E
  field('caseSearch','AuditAI');assert.ok(query('#cases').textContent.includes('AuditAI'));
  await click('go','backup');await click('backup');assert.ok(downloaded.endsWith('.json'));
  await click('go','follow');assert.ok(query('#rows').textContent.includes('Review due'));
- const firstCount=d.querySelectorAll('#rows button').length;
- await click('select');await click('later');assert.equal(d.querySelectorAll('#rows button').length,firstCount-1);
+ const firstCount=d.querySelectorAll('#rows button.row').length;
+ await click('select');await click('later');assert.equal(d.querySelectorAll('#rows button.row').length,firstCount-1);
  await click('go','saved');await click('select');await click('shortlist');assert.equal(query('#stage').value,'shortlisted');
- await click('go','active');await click('go','all');assert.equal(d.querySelectorAll('#rows button').length,104);assert.equal(d.querySelectorAll('#rows .scoreStrip').length,104);
+ await click('go','active');await click('go','all');assert.equal(d.querySelectorAll('#rows button.row').length,104);assert.equal(d.querySelectorAll('#rows .scoreStrip').length,104);
  const snapshot=structuredClone(stored);
  // The old board must only supply missing analytical metadata. Reject lookalikes.
  const base=stored.jobs.filter(j=>j.date&&['applied','interview','offer','rejected','withdrawn'].includes(j.stage)&&!j.furthest);
@@ -152,6 +152,6 @@ const field=(id,text)=>{let x=query('#'+id);x.value=text;x.dispatchEvent(new w.E
  console.log('Passed analysis, drill-down, date review, editable classification, filtered PDF and CSV checks.');
  const seed=stored;stored=null;
  w.element.innerHTML='<div id="career-desk"></div>';w.eval(js);await tick();Object.defineProperty(query('#import'),'files',{value:[{size:1024,text:async()=>JSON.stringify(seed)}]});
- await click('import');assert.equal(stored.jobs.length,104);await click('go','active');assert.equal(d.querySelectorAll('#rows button').length,22);
+ await click('import');assert.equal(stored.jobs.length,104);await click('go','active');assert.equal(d.querySelectorAll('#rows button.row').length,22);
  console.log('Passed UI flows for history, search, notes, posting, drafting, export, applied state, duplicates, partial scan failure, saving, backup, follow-ups and reimport.');
 })().catch(err=>{console.error(err);process.exitCode=1}).finally(()=>w.close());

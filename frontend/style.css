@@ -27,7 +27,7 @@ body:has(#career-desk),.gradio-container:has(#career-desk) { background:#f6f7f5!
 #career-desk nav { display:flex; flex-direction:column; gap:5px }
 #career-desk nav button { width:100%; justify-content:flex-start; font-size:15px; gap:12px; padding:12px 14px; font-weight:500; color:#465b60; border:0; background:none }
 #career-desk nav button:hover { background:#f4f7f6 }
-#career-desk nav button.current { background:#e4f3ec; color:#065d4f; font-weight:650 }
+#career-desk nav button.current {color:#065d4f;font-weight:650}
 #career-desk nav small { margin-left:auto; font-size:13px; font-variant-numeric:tabular-nums; color:#697c79 }
 #career-desk nav hr { border:0; border-top:1px solid var(--line); margin:16px 12px }
 #career-desk nav.extras { margin-top:auto; padding:30px 0 20px }
@@ -61,14 +61,14 @@ body:has(#career-desk),.gradio-container:has(#career-desk) { background:#f6f7f5!
 #career-desk .label { margin:32px 0 12px }
 #career-desk .label h3 { font-size:20px; letter-spacing:-.6px }
 #career-desk .queue,#career-desk .list { padding:0; overflow:hidden }
-#career-desk :is(.task,.row) { width:100%; justify-content:flex-start; min-height:77px; padding:17px 24px; gap:16px; border:0; border-bottom:1px solid #e8edea; border-radius:0; text-align:left; font-weight:400 }
+#career-desk .task,#career-desk .row { width:100%; justify-content:flex-start; min-height:77px; padding:17px 24px; gap:16px; border:0; border-bottom:1px solid #e8edea; border-radius:0; text-align:left; font-weight:400 }
 #career-desk :is(.task,.row):last-child { border-bottom:none }
 #career-desk :is(.task,.row):hover { background:#f7fbf9 }
 #career-desk :is(.task,.row)>svg { margin-left:auto; color:#81908e }
 #career-desk .description { min-width:0; flex:1 }
 #career-desk .description strong { display:block; font-size:16px; font-weight:620; letter-spacing:-.2px; margin-bottom:3px }
 #career-desk .description>span { display:block; color:var(--muted); font-size:14px }
-#career-desk :is(.tile,.avatar,.step>b) { display:grid; place-items:center; width:42px; height:42px; font-size:14px; font-weight:630; border-radius:12px; background:#e4f4ed; color:var(--sea); flex-shrink:0 }
+#career-desk .tile,#career-desk .avatar,#career-desk .step>b { display:grid; place-items:center; width:42px; height:42px; font-size:14px; font-weight:630; border-radius:12px; background:#e4f4ed; color:var(--sea); flex-shrink:0 }
 #career-desk .tile svg { width:21px; height:21px }
 #career-desk .task span.tile.follow,#career-desk b.avatar.shade1 { color:#9a6122; background:#fff1dd }
 #career-desk .task span.tile.saved,#career-desk b.avatar.shade2 { color:#3a67a3; background:#eaf1ff }
@@ -77,8 +77,7 @@ body:has(#career-desk),.gradio-container:has(#career-desk) { background:#f6f7f5!
 #career-desk :is(.status small,.muted,.hint) { font-size:13px; color:var(--muted) }
 #career-desk .badge { display:inline-block; padding:4px 10px; border-radius:30px; background:#ecf6f0; color:#166457; font-size:13px; font-weight:550 }
 #career-desk .warn { color:#875017; background:#fff2df }
-#career-desk .tools { padding:18px 22px; border-bottom:1px solid #e8edea; flex-wrap:nowrap }
-#career-desk .tools select { width:auto; max-width:45% }
+#career-desk .tools { border-bottom:1px solid #e8edea }
 #career-desk :is(input,textarea,select) { display:block; padding:11px 12px; background:white; border:1px solid #cdd9d4; border-radius:9px; width:100%; min-width:0; color:var(--ink); font:400 15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; min-height:44px }
 #career-desk :is(input,textarea)::placeholder { color:#71807d }
 #career-desk label { display:block; min-width:125px; flex:1; margin:17px 0; font-size:14px; font-weight:590 }
@@ -89,12 +88,8 @@ body:has(#career-desk),.gradio-container:has(#career-desk) { background:#f6f7f5!
 #career-desk .inline { align-items:flex-end; margin-bottom:10px }
 #career-desk .inline label { margin-bottom:0; min-width:220px }
 #career-desk .fields label { margin-bottom:0 }
-#career-desk .tabs { gap:22px; margin:0 0 23px; border-bottom:1px solid var(--line); overflow-x:auto; flex-wrap:nowrap }
-#career-desk .tabs button { background:transparent; font-size:15px; color:var(--muted); font-weight:530; border-radius:0; padding:11px 2px; border:none; border-bottom:3px solid transparent }
-#career-desk .tabs .chosen { color:var(--sea); font-weight:660; border-color:var(--sea) }
-#career-desk .tabs button:hover { color:var(--sea) }
-#career-desk .tabs small { font-size:12px; padding:1px 6px; border-radius:6px; background:#e8edeb }
-#career-desk .tabs .chosen small { background:#d8ebdf }
+#career-desk .tabs {margin:0 0 23px}
+#career-desk .tabs small {font-size:12px;padding:1px 6px;border-radius:15px}
 #career-desk .company { gap:10px; font-size:16px }
 #career-desk .roleHeading { margin:26px 0 15px }
 #career-desk .editor>h1 { margin-top:23px }
@@ -148,7 +143,7 @@ body:has(#career-desk),.gradio-container:has(#career-desk) { background:#f6f7f5!
  #career-desk .brand { padding-bottom:25px }
 }
 @media(max-width:980px){
- #career-desk .shell { grid-template-columns:1fr }
+ #career-desk .shell { grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr }
  #career-desk aside { height:auto; position:static; flex-direction:row; align-items:center; padding:10px 15px; gap:7px; border-bottom:1px solid var(--line); flex-wrap:wrap }
  #career-desk .brand { padding:0; font-size:17px; margin-right:auto }
  #career-desk .who,#career-desk nav hr { display:none }
@@ -168,12 +163,9 @@ body:has(#career-desk),.gradio-container:has(#career-desk) { background:#f6f7f5!
  #career-desk section,#career-desk .focus,#career-desk .fold { padding:19px }
  #career-desk .queue,#career-desk .list { padding:0 }
  #career-desk .cases { grid-template-columns:1fr }
- #career-desk .tabs { gap:14px }
- #career-desk .tabs button { font-size:14px; gap:5px }
  #career-desk .task,#career-desk .row { padding:14px; gap:10px }
  #career-desk .row .avatar,#career-desk .row>svg { display:none }
  #career-desk .status { max-width:95px; text-align:right }
- #career-desk .tools { padding:12px }
  #career-desk .searchBand input { max-width:none }
  #career-desk nav.extras button { font-size:0; gap:0 }
  #career-desk .inline label { min-width:170px }
@@ -199,8 +191,8 @@ body:has(#career-desk),.gradio-container:has(#career-desk) { background:#f6f7f5!
 #career-desk .jobSearch strong{font-weight:640}
 #career-desk .jobSearch .pills{display:flex;flex-wrap:wrap;gap:8px;margin:9px 0}
 #career-desk .jobSearch .pill{font-weight:530;font-size:14px;border:1px solid #d5dfdb;padding:7px 13px;border-radius:22px;gap:6px;min-height:36px;color:#425354}
-#career-desk .jobSearch .pill:is([aria-pressed=true],.chosen){background:#e2f4ea;color:#075d4e;border-color:#94c8b3}
-#career-desk .jobSearch .pill[aria-pressed=true]:before{content:'✓';font-weight:690;font-size:13px}
+#career-desk .jobSearch .pill[data-field][aria-pressed=true],#career-desk .jobSearch .feedback .pill.chosen{background:#e2f4ea;color:#075d4e;border-color:#94c8b3}
+#career-desk .jobSearch .pill[data-field][aria-pressed=true]:before{content:'✓';font-weight:690;font-size:13px}
 #career-desk .jobSearch .pill[data-field=companies]:before{content:'×'}
 #career-desk .jobSearch .pill:hover{border-color:var(--sea)}
 #career-desk .jobSearch :is(.hintline,small,.firstSearch,.searchActions span,#scanInfo){font-size:13px;color:var(--muted);font-weight:410}
@@ -208,8 +200,6 @@ body:has(#career-desk),.gradio-container:has(#career-desk) { background:#f6f7f5!
 #career-desk .jobSearch .narrow{border:0;margin:0;padding:7px 0}
 #career-desk .jobSearch .narrow[open]{margin:12px 0 0;padding:17px;background:#f7f9f8;border-radius:12px}
 #career-desk .narrow p,#career-desk .scheduleBox p{font-size:14px}
-#career-desk .jobSearch .tick{display:flex;align-items:center;gap:9px;margin:7px 0;font-weight:470}
-#career-desk .tick input{width:18px;height:18px;min-height:18px;margin:0;accent-color:var(--sea)}
 #career-desk .jobSearch .searchActions{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:15px 0 19px}
 #career-desk .searchActions button{padding:12px 24px;font-size:15px}
 #career-desk .jobSearch .scheduleBox{margin:0 -25px;padding:14px 25px;background:#f2f8f4;border-radius:0 0 16px 16px}
@@ -217,8 +207,6 @@ body:has(#career-desk),.gradio-container:has(#career-desk) { background:#f6f7f5!
 #career-desk .jobSearch .scheduleBody .fields label{margin:0 0 5px}
 #career-desk .mailPanel{margin-top:17px;border-top:1px solid #cfdfd8;padding-top:14px}
 #career-desk .jobSearch .mailPanel details{border:0;padding:0}
-#career-desk .jobSearch .progress{padding:15px 18px;font-size:14px;color:#145e50;background:#e6f4ee;border-radius:12px}
-#career-desk .jobSearch progress{width:100%;height:8px;display:block;margin:7px 0;accent-color:var(--sea)}
 #career-desk .jobSearch .reportHeading{margin-top:18px}
 #career-desk .jobSearch #scanInfo details{border:0;margin:0;padding:5px 0}
 #career-desk .jobSearch #scanInfo summary{font-size:13px}
@@ -384,7 +372,7 @@ body:has(#career-desk),.gradio-container:has(#career-desk) { background:#f6f7f5!
 #career-desk .analysis :is(#anLog,#axFunnel,#axScores,#axEmployers){scroll-margin-top:20px}
 #career-desk .analysis header {margin-bottom:16px}
 #career-desk .analysis .anFilters {margin-bottom:5px}
-#career-desk :is(.axNav,.axSplit,.axPair,.axSwitch,.axLegend,.axRates,.axRange){display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#career-desk :is(.axNav,.axSplit,.axPair,.axLegend,.axRates,.axRange){display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 #career-desk .axNav {gap:19px;margin-bottom:12px}
 #career-desk .axRange {background:#ddf0eb;color:#09564f;border-radius:10px;padding:7px 15px;margin-bottom:12px;font-size:13px;justify-content:space-between}
 #career-desk .axNav button,#career-desk .axSplit button,#career-desk .axPair button {font-size:13px}
@@ -400,10 +388,6 @@ body:has(#career-desk),.gradio-container:has(#career-desk) { background:#f6f7f5!
 #career-desk .anCharts {grid-template-columns:minmax(0,1.85fr) minmax(270px,1fr)}
 #career-desk .axEqual {grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
 #career-desk .anCharts section {padding:20px 21px}
-#career-desk .axSwitch {border-radius:8px;gap:1px;padding:3px;background:#edf2f0}
-#career-desk .axSwitch button {font-size:12px;line-height:1.3;letter-spacing:0;min-height:28px;border:none;border-radius:6px;padding:5px 12px;color:var(--muted);background:transparent}
-#career-desk .axSwitch button[aria-pressed=true] {background:white;color:var(--sea);box-shadow:0 1px 3px #1a51471c}
-#career-desk .axSwitch button:hover {color:#113830;background:#fafdfb}
 #career-desk .axActivity .anTrend {gap:0;padding:10px 0 0}
 #career-desk .anScroll {scrollbar-width:thin;scrollbar-color:#b7cbc4 transparent}
 #career-desk .anBar {flex:1 1 0;gap:5px;max-width:none;min-height:0;padding:0 0 5px}
@@ -478,13 +462,9 @@ body:has(#career-desk),.gradio-container:has(#career-desk) { background:#f6f7f5!
  #career-desk .axPace small{font-size:11px}
  #career-desk .axFirm{gap:4px;grid-template-columns:minmax(0,1fr) 28px 41px 31px 31px;font-size:12px}
  #career-desk .anBar small{font-size:11px}
- #career-desk .axSwitch button{padding:6px 10px}
  #career-desk .axPlot text {font-size:15px}
 }
 #career-desk .axChartChoice {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:8px}
-#career-desk .axChartChoice .axSwitch {padding:0;background:none;gap:12px}
-#career-desk .axChartChoice .axSwitch button {box-shadow:none;padding:3px 0;border-radius:0;border-bottom:2px solid transparent}
-#career-desk .axChartChoice .axSwitch button[aria-pressed=true] {border-color:var(--sea)}
 #career-desk .axChartChoice small {font-size:12px}
 #career-desk .axLine {position:relative}
 #career-desk .axRunning {position:absolute;width:100%;height:155px;left:0;top:10px;pointer-events:none}
@@ -523,3 +503,161 @@ body:has(#career-desk),.gradio-container:has(#career-desk) { background:#f6f7f5!
 #career-desk .recordControls, #career-desk .trashEntry {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:16px;padding:14px 0;overflow-wrap:anywhere}
 #career-desk button.danger {color:#963d35;background:transparent;border:1px solid #e6c6bd}
 #career-desk button.danger:hover {color:#792923;background:#fff2ee}
+
+/* A native checkbox keeps pointer, keyboard and assistive input in sync. */
+#career-desk .jobSearch .deskToggle {
+  position:relative;display:flex;align-items:center;gap:11px;cursor:pointer;min-height:44px;
+  min-width:155px;margin:6px 0;font-weight:540;line-height:1.35;
+}
+#career-desk .deskToggle input {position:absolute;width:44px;height:44px;opacity:0;cursor:pointer;margin:0}
+#career-desk .deskToggle .rail {
+  flex:0 0 42px;height:24px;padding:3px;border-radius:20px;background:#738482;pointer-events:none;
+  transition:background-color .17s;
+}
+#career-desk .rail::after {
+  content:"";display:block;width:18px;height:18px;border-radius:12px;background:white;
+  box-shadow:0 1px 3px #162b284d;transition:transform .19s cubic-bezier(.22,.85,.25,1.18);
+}
+#career-desk .deskToggle input:checked + .rail {background:var(--sea)}
+#career-desk .deskToggle input:checked + .rail::after {transform:translateX(18px)}
+#career-desk .rail.squash::after {animation:desk-squash .19s ease-out}
+@keyframes desk-squash {40% {scale:1.28 .85}}
+#career-desk .deskToggle input:focus-visible + .rail {outline:2px solid #24846e;outline-offset:3px}
+
+/* Sliding selection surface. Only one selection per group, even after a redraw. */
+#career-desk div[data-glide]:not(.pills) {
+  display:flex;flex-wrap:nowrap;gap:3px;max-width:100%;width:fit-content;
+  padding:4px;border:0;border-radius:24px;background:#e8eeeb;overflow-x:auto;
+}
+#career-desk .tools {flex-wrap:wrap;gap:10px;padding:15px 18px}
+#career-desk .tools input {flex:1 1 235px}
+#career-desk .stageBar {flex:0 1 auto;min-width:0;background:#f0f4f2}
+#career-desk div[data-glide]:not(.pills) button {
+  background:transparent;padding:9px 14px;min-height:39px;border:0;border-radius:22px;
+  gap:6px;font-size:14px;font-weight:570;color:#455e5b;white-space:nowrap;box-shadow:none;
+}
+#career-desk div.axSwitch[data-glide] button {font-size:13px;padding:6px 12px;min-height:32px}
+#career-desk [data-glide] {isolation:isolate}
+#career-desk [data-glide] button {position:relative}
+#career-desk [data-glide] button:focus-visible {outline-offset:-2px}
+#career-desk [data-glide] button:hover {color:var(--sea)}
+#career-desk div[data-glide] button[aria-pressed=true],#career-desk nav[data-glide] button.current,
+#career-desk .jobSearch [data-glide] .pill.chosen {
+  background:transparent;border-color:transparent;color:var(--sea);box-shadow:none;
+}
+#career-desk [data-glide] button:where(.current,.chosen,[aria-pressed=true])::before,
+#career-desk .jobSearch [data-glide] .pill.chosen::before {
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
+  background:white;box-shadow:0 1px 3px #143f3526;transform-origin:left center;
+}
+#career-desk nav[data-glide] button.current::before {background:#e4f3ec;box-shadow:none}
+#career-desk .jobSearch [data-glide] .pill.chosen::before {background:#e2f4ea;box-shadow:0 0 0 1px #94c8b3}
+#career-desk .jobSearch [data-glide] .pill:not(.chosen) {background:transparent}
+#career-desk .jobSearch [data-glide] .pill:hover {border-color:#86bba9}
+#career-desk .tabs .chosen small {background:#e1f3ea}
+#career-desk .axSwitch button[aria-pressed=true] {font-weight:650}
+@keyframes desk-glide {
+  from {transform:translate(var(--from-x),var(--from-y)) scaleX(var(--from-width))}
+  to {transform:none}
+}
+
+/* Menus align with the trigger and open towards the available space. */
+#career-desk .jobRow {display:flex;align-items:center;padding-right:14px;border-bottom:1px solid #e8edea}
+#career-desk .jobRow:last-child {border-bottom:0}
+#career-desk .jobRow .row {flex:1;min-width:0;border:0;padding-right:14px}
+#career-desk .jobRow .status {min-width:100px}
+#career-desk .jobRow .rating {overflow-wrap:normal}
+#career-desk button.more {
+  min-height:42px;width:42px;padding:0;border-radius:50%;border:0;
+  background:transparent;color:#4f6664;
+}
+#career-desk .more svg {width:23px;height:23px;stroke-width:3.3}
+#career-desk .more:is(:hover,[aria-expanded=true]) {color:var(--sea);background:#e5f3ed}
+#career-desk .listing .more {margin-left:auto}
+#career-desk .listing .fresh + .more {margin-left:0}
+#career-desk :is(.listing,.roleHeading) .company {flex-wrap:nowrap;min-width:0;flex:1}
+#career-desk .roleHeading {flex-wrap:nowrap}
+#career-desk .roleHeading .badge {flex-shrink:0}
+#career-desk .actionMenu {
+  position:fixed;inset:auto;z-index:10000;overflow-y:auto;overscroll-behavior:contain;
+  margin:0;padding:6px;width:min(254px,calc(100vw - 16px));background:white;color:var(--ink);
+  border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px #0e392a20,0 3px 8px #0e392a0a;
+}
+#career-desk .actionMenu [role=menuitem] {
+  display:flex;justify-content:flex-start;align-items:center;gap:12px;padding:10px 12px;
+  min-height:44px;font-weight:540;width:100%;border:0;border-radius:10px;text-align:left;
+}
+#career-desk .actionMenu [role=menuitem] svg {color:var(--muted)}
+#career-desk .actionMenu .button svg {order:-1}
+#career-desk .actionMenu [role=menuitem]:is(:focus-visible,:hover) {background:#edf6f1;outline-offset:-2px}
+#career-desk .actionMenu button.danger {position:relative;margin-top:5px;color:#a3392c}
+#career-desk .actionMenu button.danger svg {color:inherit}
+#career-desk .actionMenu button.danger:is(:focus-visible,:hover) {background:#fff0ed}
+#career-desk .actionMenu button.danger::before {content:"";position:absolute;left:8px;right:8px;top:-3px;height:1px;background:var(--line)}
+
+/* Use source counts only when the server has a total. Other tasks are indeterminate. */
+#career-desk #taskStatus {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#career-desk #progress:not(:empty) {font-size:14px;margin:12px 0;color:var(--muted)}
+#career-desk .searchActions button {min-width:min(100%,222px);font-variant-numeric:tabular-nums}
+#career-desk button[aria-busy=true] {
+  min-width:min(100%,var(--rest-width));max-width:100%;position:relative;overflow:hidden;
+  opacity:1;cursor:progress;pointer-events:none;white-space:normal;
+}
+#career-desk button.more[aria-busy=true] {font-size:0;background:#e5f3ed}
+#career-desk button.more[aria-busy=true]::before {content:"…";font-size:20px}
+#career-desk button[aria-busy=true]::after {
+  content:"";position:absolute;bottom:0;left:0;height:4px;width:100%;
+  background:currentColor;opacity:.65;transform-origin:left;transform:scaleX(.4);
+}
+#career-desk .primary[aria-busy=true]::after {background:#97ffcd;opacity:1}
+#career-desk button.measured[aria-busy=true]::after {transform:scaleX(var(--portion));transition:transform .2s ease-out}
+#career-desk .skeleton {max-width:910px;margin:12px auto;color:var(--muted);font-size:14px}
+#career-desk > .skeleton {padding:clamp(20px,4vw,48px)}
+#career-desk .skeleton>div {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:12px 0;
+  padding:23px;border:1px solid var(--line);border-radius:16px;background:white;
+}
+#career-desk .skeleton i {display:block;border-radius:10px;background:#e6eeea;height:50px}
+#career-desk .sk-jobs i:nth-child(1) {grid-column:1/-1;width:32%;height:28px}
+#career-desk .sk-jobs i:nth-child(2) {grid-column:1/-1;width:73%;height:16px;margin-bottom:10px}
+#career-desk .sk-analysis i {height:95px}
+#career-desk .sk-analysis i:last-child {grid-column:1/-1;height:210px}
+#career-desk .sk-scores>div {border:none;padding:0;max-width:360px;gap:8px}
+#career-desk .sk-scores i {height:42px}
+
+@media (prefers-reduced-motion:no-preference) {
+  #career-desk .glide-in::before {animation:desk-glide .2s cubic-bezier(.22,.7,.25,1)}
+  #career-desk .actionMenu {animation:desk-open .16s ease-out}
+  #career-desk button[aria-busy=true]:not(.measured)::after {animation:desk-work 1.15s ease-in-out infinite}
+  #career-desk .skeleton i {animation:desk-load 1.35s ease-in-out infinite alternate}
+  #career-desk .handoff {animation:desk-enter .17s ease-out}
+}
+@keyframes desk-open {from{opacity:0;transform:scale(.92)}}
+@keyframes desk-work {from{transform:translateX(-40%) scaleX(.4)}to{transform:translateX(100%) scaleX(.4)}}
+@keyframes desk-load {to{background:#f3f6f5}}
+@keyframes desk-enter {from{opacity:.45}}
+@media (prefers-reduced-motion:reduce) {
+  #career-desk *,#career-desk *::before,#career-desk *::after {transition:none!important;animation:none!important}
+}
+@media (forced-colors:active) {
+  #career-desk .deskToggle .rail {forced-color-adjust:none}
+  #career-desk [data-glide] button:where(.current,.chosen,[aria-pressed=true]) {outline:2px solid Highlight;outline-offset:-3px}
+}
+@media(max-width:690px) {
+  #career-desk .jobRow {padding-right:5px}
+  #career-desk .jobRow .row {padding-right:4px;grid-template-columns:minmax(0,1fr) auto}
+  #career-desk .jobRow .status {min-width:0}
+  #career-desk .tools {padding:12px}
+  #career-desk div[data-glide]:not(.pills) button {padding:8px 11px;font-size:13px;min-height:38px}
+  #career-desk .stageBar {max-width:100%}
+  #career-desk div.tabs[data-glide] button {font-size:14px}
+  #career-desk .searchActions button {min-height:48px}
+}
+
+@media(max-width:370px) {
+  #career-desk div.tabs[data-glide] button,#career-desk div.stageBar[data-glide] button {padding:8px 6px;font-size:12px;gap:3px}
+  #career-desk .jobRow .row {padding-left:9px;gap:8px}
+  #career-desk .jobRow .compact .rating {min-width:38px;padding:6px 3px}
+  #career-desk .jobRow .status .badge {padding:4px 6px}
+  #career-desk .jobRow .status {max-width:84px}
+}
