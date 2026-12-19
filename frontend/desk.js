@@ -79,13 +79,13 @@ const work=()=>state.profile.cases||[];
 const account=()=>state.profile.github||state.profile.head[3]?.match(/github\.com\/([\w-]+)/i)?.[1];
 const gh=(repo='')=>account()?'https://github.com/'+encodeURIComponent(account())+(repo?'/'+encodeURIComponent(repo):''):'';
 const ext=(url,text,cls='quiet')=>Desk.safe(url)?'<a class="button '+cls+'" href="'+e(url)+'" target="_blank" rel="noopener noreferrer">'+text+icon('link')+'</a>':'';
-const ready=j=>!j.snippet&&j.description.trim().length>=180;
+const ready=j=>j.source!=='Archived summary'&&!j.snippet&&j.description.trim().length>=180;
 const submitted=j=>['applied','interview','offer'].includes(j.stage);
 const company=j=>j.company.split(' (')[0];
 const days=n=>new Date(Date.parse(today())+86400000*n).toISOString().slice(0,10);
 const reviewDate=j=>j.next||(j.stage==='applied'&&j.date?new Date(Date.parse(j.date)+7*86400000).toISOString().slice(0,10):'');
 const queue=()=>group('follow').sort((a,b)=>reviewDate(a).localeCompare(reviewDate(b)));
-const drafts=()=>group('saved').filter(j=>j.draft&&ready(j));
+const drafts=()=>group('drafts');
 const count=k=>group(k).length;
 const here=k=>k===view||(k==='saved'&&['new','shortlisted','drafts'].includes(view))||(k==='active'&&['closed','all'].includes(view));
 const nav=(k,number=false)=>btn('go',icon(k)+'<span>'+title[k]+'</span>'+(number?'<small>'+count(k)+'</small>':''),here(k)?'current':'',k);
@@ -114,8 +114,8 @@ const art='<svg class="art" viewBox="0 0 310 198" fill="none" aria-hidden="true"
 function home(){
  const first=queue().find(j=>j.stage==='interview'||j.stage==='offer');
  const held=group('saved').filter(j=>!j.next||due(j));
- const job=first||held.find(j=>j.draft&&ready(j))||held.find(j=>j.stage==='shortlisted')||queue()[0]||held[0];
- const writing=job&&!submitted(job)&&job.draft&&ready(job);
+ const job=first||held.find(j=>j.draft)||held.find(j=>j.stage==='shortlisted')||queue()[0]||held[0];
+ const writing=job&&!submitted(job)&&job.draft;
  const following=job&&submitted(job)&&due(job);
  const greeting=Number(new Date().toLocaleString('en-GB',{hour:'2-digit',hourCycle:'h23',timeZone:'Europe/Berlin'}));
  const date=new Date(today()+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
@@ -165,7 +165,7 @@ function tracker(){
  const stageBar=Object.keys(choices).length>1?'<div class="stageBar"'+glide('stages','Filter by stage')+'>'+
    Object.entries({'':'All stages',...choices}).map(([key,label])=>choice('stageFilter',label,key,key===filter)).join('')+'</div>':'';
  q('#canvas').innerHTML='<header><div><h1>'+title[parent]+'</h1><p>'+hints[parent]+'</p></div>'+btn('add',icon('add')+'Add posting','outline')+'</header>'+roleTabs+
- '<div class="trackerKey">Current scores out of 100 · Add the full posting to score an incomplete record.</div><section class="list"><div class="tools"><input type="search" id="search" aria-label="Search jobs" placeholder="Search company, job title or notes" value="'+e(term)+'">'+stageBar+'</div><div id="rows"></div></section>';
+ '<div class="trackerKey">Scores out of 100 · ≈ means a provisional score based on limited posting details.</div><section class="list"><div class="tools"><input type="search" id="search" aria-label="Search jobs" placeholder="Search company, job title or notes" value="'+e(term)+'">'+stageBar+'</div><div id="rows"></div></section>';
  ui.reveal(q('.tabs .chosen'));ui.reveal(q('.stageBar .chosen'));drawList();
 }
 function scoreData(j){
@@ -173,11 +173,15 @@ function scoreData(j){
 }
 function scoreStrip(j,compact=false){
  const s=scoreData(j);
+ if(s.basis==='missing_title')return !compact&&j.id?btn('edit','Add job title','outline'):'<span class="scoreStrip needsTitle">Job title needed</span>';
+ const basis={summary:'saved summary',partial:'partial posting',title:'job title'}[s.basis];
+ const noteText=s.provisional?'Provisional score based on the '+basis+' and any known location':'Rule-based estimate';
+ const hint=s.provisional&&!compact?'<p class="scoreBasis">≈ Provisional scores from the '+basis+' and any known location. Add the full posting to check all requirements.</p>':'';
  return '<span class="scoreStrip'+(compact?' compact':'')+'">'+['match','fit','win'].map(k=>{
    const name=k[0].toUpperCase()+k.slice(1),value=s[k],empty=value===null||value===undefined||value==='';
-   const note=empty?'More posting detail needed':(s.recorded?.includes(name)?'Recorded on your original board':'Rule-based estimate');
-   return '<span class="rating '+k+(empty?' blank':'')+'" title="'+name+' · '+note+'" aria-label="'+name+' '+(empty?'unavailable':e(value)+' out of 100')+' · '+note+'"><span>'+name+'</span><b>'+(empty?'–':e(value))+'</b></span>'
- }).join('')+'</span>';
+   const note=empty?'More posting detail needed':(s.recorded?.includes(name)?'Recorded on your original board':noteText);
+   return '<span class="rating '+k+(empty?' blank':'')+'" title="'+name+' · '+note+'" aria-label="'+name+' '+(empty?'unavailable':e(value)+' out of 100')+' · '+note+'"><span>'+name+'</span><b>'+(empty?'–':(s.provisional?'≈':'')+e(value))+'</b></span>'
+ }).join('')+'</span>'+hint;
 }
 function workplace(j){
  const s=scoreData(j),w=s?.work;
@@ -197,7 +201,7 @@ function scoreHelp(j){
  const source=s?.recorded?.length?'Original board scores · '+e(s.recorded.join(' and '))+'. Other numbers are estimates.':'These are rule-based estimates.';
  const explain=s?.evidence?.length?'<p><b>Skill signals</b> · '+e(s.evidence.join(' · '))+'</p>':'';
  const checks=s?.checks?.length?'<p class="check">'+e(s.checks.join(' · '))+'</p>':'';
- return '<details class="scoreHelp"><summary>How to read the scores</summary><p>All scores are out of 100. A dash means more posting detail is needed. '+source+'</p><p><b>Match</b> weighs experience (30), discipline (20), seniority (15), working language (15), location (15) and industry (5). Required German caps Match at 30, relocation at 20 and unclear location at 69. An unstated working language leaves all three scores unchanged. Saved and applied roles are rescored when the board loads. Original values stay in the backup. <b>Fit</b> weighs the role, seniority and location. <b>Win</b> estimates your competitive standing for the shortlist. It is not a hiring probability.</p><p>A Fit of 65 or more signals strong alignment. A Win of 55 or more suggests you could be in contention. A hard requirement can cap estimated Win at 25.</p>'+explain+checks+(j?previousScores(j):'')+'</details>';
+ return '<details class="scoreHelp"><summary>How to read the scores</summary><p>All scores are out of 100. A dash means more posting detail is needed. Provisional scores (≈) use only the available evidence. Their Fit is capped at 62. '+source+'</p><p><b>Match</b> weighs experience (30), discipline (20), seniority (15), working language (15), location (15) and industry (5). Required German caps Match at 30, relocation at 20 and unclear location at 69. An unstated working language leaves all three scores unchanged. Saved and applied roles are rescored when the board loads. Original values stay in the backup. <b>Fit</b> weighs the role, seniority and location. <b>Win</b> estimates your competitive standing for the shortlist. It is not a hiring probability.</p><p>A Fit of 65 or more signals strong alignment. A Win of 55 or more suggests you could be in contention. A hard requirement can cap estimated Win at 25.</p>'+explain+checks+(j?previousScores(j):'')+'</details>';
 }
 function avatar(j){return '<b class="avatar shade'+(j.company.charCodeAt(0)%4)+'">'+e(initial(company(j))||'?')+'</b>'}
 function drawList(){
@@ -272,8 +276,9 @@ function actionMenu(trigger){
    posting+item('explain','Why it matches','analysis')+
    (job.description?item('description','Job description','draft'):'')+
    (finderState.catalog.feedback?item('feedback',job.feedback?'Edit feedback':'Give feedback','guide'):''):
-   item('edit','Edit posting','edit')+(ready(job)&&job.source!=='Archived summary'?
-     item('reevaluate','Re-evaluate match','analysis')+item('draft',job.draft?'Open drafts':'Prepare application','draft'):'')+
+   item('edit','Edit posting','edit')+
+   (scoreData(job).basis!=='missing_title'?item('reevaluate','Re-evaluate match','analysis'):'')+
+   (ready(job)||job.draft?item('draft',job.draft?'Open drafts':'Prepare application','draft'):'')+
    (job.draft?item('savedCV','Download CV','log')+item('savedLetter','Download letter','log'):'')+
    posting+item('trash','Move to Trash','trash','danger');
  ui.open(trigger,actions);
@@ -282,7 +287,7 @@ function role(){
  const j=active(), ahead=submitted(j), done=closed.includes(j.stage);
  const titleText=done?'Archived role':due(j)&&ahead?'Check for a reply':ahead?'Track your next step':!ready(j)?'Complete the posting':j.draft?'Continue your draft':'Check the match';
  const note=done?'Update the stage below if you want to reopen this role.':due(j)&&ahead?'Check your inbox, then record the outcome below. If you’re still waiting, move the review date.':ahead?(reviewDate(j)?'Next review on '+when(reviewDate(j))+'. Record a reply or reschedule below.':'Choose your next review date or update the stage below.'):!ready(j)?'Paste the full description to check requirements and prepare documents.':j.draft?'Verify the role is open, then review and download your documents.':'Read the original requirements and check the suggested evidence before drafting.';
- const write=ready(j)?btn('draft',j.draft?'Open drafts':'Prepare application','primary'):btn('edit','Add description','primary');
+ const write=ready(j)||j.draft?btn('draft',j.draft?'Open drafts':'Prepare application','primary'):btn('edit','Add description','primary');
  const stageActions=done?'':ahead?(due(j)?btn('later','Review in 7 days','outline'):''):write+(j.stage==='new'?btn('shortlist','Shortlist','outline'):'');
  const career='<details class="fold" '+(!ahead&&!done&&ready(j)&&!j.draft?'open':'')+'><summary>Match &amp; project evidence</summary><div id="evidence">'+match(j)+'</div></details>';
  const tracking='<details class="fold" '+(ahead||done?'open':'')+'><summary>'+(done?'Update status':ahead?'Status &amp; notes':'Record application or change stage')+'</summary><div class="fields"><label>Stage<select id="stage">'+opts(stages,j.stage)+'</select></label>'+input('date','Applied on',j.date,'',0,'date')+analysis.progressField(j)+input('next','Next review',j.next,'',0,'date')+'</div>'+analysis.details(j)+input('note','Notes',j.note,'Contact, next action or interview notes',3)+'<p class="hint">Only choose Applied after submitting on the employer’s website.</p>'+btn('track','Save tracking','primary')+'</details>';
@@ -291,7 +296,7 @@ function role(){
  '<div class="roleScores">'+scoreStrip(j)+workplace(j)+scoreHelp(j)+'</div><section class="next"><h3>'+titleText+'</h3><p>'+note+'</p><div class="actions">'+stageActions+profileLink(j)+'</div></section>'+
  (ahead||done?tracking+career:career+tracking)+
  (j.description?'<details class="fold"><summary>'+e(j.source==='Archived summary'?'Saved summary':'Job description')+'</summary><p class="posting">'+e(j.description)+'</p></details>':'')+
- ((ahead||done)&&ready(j)?'<details class="fold"><summary>Application materials</summary>'+write+'</details>':'')+'</div>';
+ ((ahead||done)&&(ready(j)||j.draft)?'<details class="fold"><summary>Application materials</summary>'+write+'</details>':'')+'</div>';
 }
 function match(j){
  const a=Desk.assess(j),full=ready(j),w=scoreData(j)?.work;
@@ -302,7 +307,7 @@ function match(j){
    if(w.locationState==='blocked')a.issues.push(w.workplace);
    if(!a.issues.length&&a.verdict==='Check first')a.verdict='Review';
  }
- const label=scoreData(j)?.work&&['blocked','review','nearby'].some(x=>[scoreData(j).work.languageState,scoreData(j).work.locationState].includes(x))?'Check first':full?(submitted(j)||closed.includes(j.stage)?'Keyword review':a.verdict):'Title only';
+ const label=scoreData(j)?.work&&['blocked','review','nearby'].some(x=>[scoreData(j).work.languageState,scoreData(j).work.locationState].includes(x))?'Check first':full?(submitted(j)||closed.includes(j.stage)?'Keyword review':a.verdict):scoreData(j).basis==='missing_title'?'Job title needed':scoreData(j).basis==='title'?'Title only':'Partial posting';
  const related=j.id?Desk.stories(j,state.profile):[];
  const evidence=a.evidence.slice(0,3).map(t=>'<div class="evidence"><strong>'+e(t.name)+'</strong><span>'+e(t.terms.slice(0,4).join(' · '))+'</span></div>').join('');
  return '<div class="section"><div class="between"><h3>Role match</h3><span class="badge '+(a.issues.length?'warn':'')+'">'+label+'</span></div>'+(!full?'<p>Add the full posting to check requirements and prepare documents.</p>':'')+evidence+
@@ -313,8 +318,14 @@ function match(j){
 function fields(){
  return {url:val('url'),title:val('role'),location:val('location'),company:val('company'),description:val('description')};
 }
+function postingFields(){
+ const values=fields();
+ const original=state.jobs.find(j=>j.id===edit.id);
+ const replaced=original&&edit.source==='Archived summary'&&values.description!==original.description.trim()&&values.description.length>=180;
+ return {...values,source:replaced?'Manual':edit.source,snippet:!!edit.snippet&&values.description===edit.description.trim(),preferencePoints:edit.preferencePoints};
+}
 async function previewPosting(){
- const job=fields();
+ const job=postingFields();
  const box=q('#postingPreview');
  box.innerHTML=ui.skeleton('scores','Evaluating this posting…');
  try{
@@ -328,7 +339,7 @@ function form(){
  q('#canvas').innerHTML='<div class="editor">'+goBack(origin==='role'?'Back to role':'Back to '+title[view])+'<h1>'+(edit.id?'Edit posting':'Add posting')+'</h1><p>Paste a job link, including Workday, Personio or Stepstone. If a site restricts access, paste the whole vacancy in Job description or upload a screenshot. Check the extracted fields before saving.</p><section>'+
  '<div class="inline">'+input('url','Employer link',edit.url,'https://…')+btn('fetch','Fill from link')+'</div>'+
  (edit.cachedImport?'<p class="hintline">Reused a complete import from the last 24 hours. Check the original link before applying.</p>':'')+
- (edit.snippet?'<p class="check">Only link details were available. Paste the full posting below to score it.</p>':'')+
+ (edit.snippet?'<p class="check">Only link details were available. Paste the full posting below for a more reliable score.</p>':'')+
  '<div class="fields">'+input('company','Company',edit.company)+input('location','Location',edit.location,'Berlin or remote')+'</div>'+input('role','Job title',edit.title)+input('description','Job description',edit.description,'Paste the full role, responsibilities and requirements here.',11)+
  '<div class="actions">'+btn('extract','Fill from pasted text','outline')+'<label class="ocrUpload">Choose screenshot<input id="screenshot" type="file" accept="image/png,image/jpeg,image/webp"></label>'+btn('ocr','Read screenshot','outline')+'</div>'+
  '<div id="postingPreview" aria-live="polite"></div><div class="actions">'+btn('preview','Preview scores','outline')+btn('post','Save & review','primary')+btn('back','Cancel')+'</div><div id="dup"></div></section></div>';
@@ -680,7 +691,7 @@ const analysis = (()=>{
  const outcomes={applied:'Applied',interview:'Interview',offer:'Offer',rejected:'Rejected',withdrawn:'Withdrawn'};
  const groups={'':'All statuses',open:'Open applications',...outcomes,closed:'Closed applications'};
  const periods={all:'All time',seven:'Last 7 days',thirty:'Last 30 days',month:'This month',previous:'Last month',recent:'Last 90 days',custom:'Custom dates'};
- const initial=()=>({period:'all',from:'',to:'',stage:'',text:'',part:null,limit:12,review:false,grain:'',running:false,metric:'fit',reach:'',band:'',firm:'',label:'',allFirms:false});
+ const initial=()=>({period:'all',from:'',to:'',stage:'',text:'',part:null,limit:12,review:false,grain:'',running:false,metric:'fit',includeEstimates:false,reach:'',band:'',firm:'',label:'',allFirms:false});
  let f=initial(),editing=null,preview=false;
  const dateOK=s=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s&&s<=today();
  const named=j=>!['','position not named in email','unknown','unknown role','title unknown','role unknown','position unknown','n/a','tbd'].includes(j.title.trim().toLowerCase().replace(/\s+/g,' '));
@@ -813,7 +824,9 @@ const analysis = (()=>{
  const display=v=>v==null?'–':v.toFixed(1);
  const ratio=(n,d)=>d?(n*100/d).toFixed(1)+'%':'–';
  const scored=(j,k)=>{
-  const raw=scoreData(j)[k];
+  const score=scoreData(j);
+  if(score.provisional&&!f.includeEstimates)return null;
+  const raw=score[k];
   if(typeof raw!=='number'&&(typeof raw!=='string'||!raw.trim()))return null;
   const n=Number(raw);
   return Number.isFinite(n)&&n>=0&&n<=100?n:null;
@@ -901,7 +914,7 @@ const analysis = (()=>{
   return '<div class="anStats"><button type="button" class="anKpi axTotal" data-act="anJump" data-id="anLog"><span>Submitted '+icon('next')+'</span><b>'+n+'</b><small>'+employers(rows).length+' employers · '+new Set(rows.map(j=>j.date)).size+' active days</small></button>'+
    Object.entries(metrics).map(([k,name])=>{
     const v=values(rows,k),avg=mean(v);
-    return '<div class="anKpi axScore" style="--key:'+colors[k]+'"><span>Average '+name+'</span><b>'+display(avg)+'<span> / 100</span></b><i><em style="width:'+(avg||0)+'%"></em></i><small>'+v.length+' of '+n+' scored</small></div>';
+    return '<div class="anKpi axScore" style="--key:'+colors[k]+'"><span>Average '+name+'</span><b>'+display(avg)+'<span> / 100</span></b><i><em style="width:'+(avg||0)+'%"></em></i><small>'+v.length+' of '+n+' included</small></div>';
    }).join('')+'</div>';
  }
  function lines(rows,range){
@@ -966,7 +979,7 @@ const analysis = (()=>{
   const bars=[[80,101],[65,80],[50,65],[30,50],[0,30]].map(([lo,hi])=>
     meter(lo+'–'+Math.min(100,hi-1),v.filter(x=>x>=lo&&x<hi).length,v.length,colors[f.metric])).join('');
   return '<section><div class="between"><h3>Score distribution</h3>'+optionsBar('anMetric',metrics,f.metric)+'</div><div class="axRates"><div><strong>'+display(mean(v))+'</strong> average</div><div><strong>'+(v.length?Math.max(...v):'–')+'</strong> highest</div></div>'+
-   bars+'<p>'+v.length+' scored · '+(rows.length-v.length)+' unavailable. These estimates use the current scoring rules for all complete postings.</p></section>';
+   bars+'<p>'+v.length+' scored · '+(rows.length-v.length)+' excluded. Score charts use the selected evidence level.</p></section>';
  }
  function dimensions(rows){
   const make=(key,choices)=>Object.entries({...choices,'':'Needs review'}).map(([k,t])=>[t,rows.filter(j=>valueFor(j,key)===k).length,k])
@@ -988,7 +1001,9 @@ const analysis = (()=>{
   const filtered=f.stage||f.band||f.text||f.part||f.reach||f.firm||f.label;
   const chips=[f.part?labelRange(f.part):'',f.stage?groups[f.stage]:'',f.band?bands[f.band]:'',f.reach?rounds[f.reach]+' or higher':'',f.firm,f.label?labelText(f.label):''].filter(Boolean).map(e).join(' · ');
   const info=filtered?'<div class="axRange"><span>'+chips+(f.text?(chips?' · ':'')+'Search “'+e(f.text)+'”':'')+'</span>'+btn('anClear','Clear filters','quiet')+'</div>':'';
-  return info+kpis(m.rows)+'<div class="anCharts">'+activity(m)+outcomesPlot(m)+'</div>'+
+  const provisional=m.rows.filter(j=>scoreData(j).provisional).length;
+  const coverage=provisional?'<p class="anFoot">'+provisional+' provisional '+(provisional===1?'entry':'entries')+(f.includeEstimates?' included in':' excluded from')+' score charts and averages.</p>':'';
+  return info+kpis(m.rows)+coverage+'<div class="anCharts">'+activity(m)+outcomesPlot(m)+'</div>'+
    (m.rows.length?'<div class="anCharts axEqual">'+lines(m.rows,m.range)+scatter(m.rows)+'</div><div class="anCharts axEqual">'+funnel(m.rows)+distribution(m.rows)+'</div>'+dimensions(m.rows):'');
  }
  function row(j){
@@ -1021,6 +1036,7 @@ const analysis = (()=>{
   q('#canvas').innerHTML='<div class="analysis">'+top('Track applications and scores. Your caseworker report keeps scores private.',action)+
    '<div class="anFilters">'+(f.review?'':'<select aria-label="Report period" id="anPeriod">'+opts(periods,f.period)+'</select>')+
    (f.period==='custom'&&!f.review?'<div class="anDates"><label>From<input type="date" id="anFrom" max="'+today()+'" value="'+e(f.from)+'"></label><label>To<input type="date" id="anTo" max="'+today()+'" value="'+e(f.to)+'"></label></div>':f.review?'':'<small>'+labelRange(m.period)+'</small>')+
+   (f.review||!applicable().some(j=>scoreData(j).provisional)?'':'<select aria-label="Score evidence" id="anEvidence">'+opts({full:'Full posting scores',all:'Include provisional scores'},f.includeEstimates?'all':'full')+'</select>')+
    (f.review?'':'<select aria-label="Score filter" id="anBand">'+opts(bands,f.band)+'</select>')+
    '<input id="anText" type="search" aria-label="Search applications" placeholder="Employer, role or location" value="'+e(f.text)+'"></div>'+
    (f.review?'':'<div class="axNav">'+[['axScores','Scores'],['axFunnel','Funnel'],['axEmployers','Employers'],['anLog','Application log']].map(([k,t])=>btn('anJump',t,'quiet',k)).join('')+'</div>')+
@@ -1057,6 +1073,7 @@ const analysis = (()=>{
   if(!target.closest('.analysis')||editing)return false;
   const id=target.id;
   f.limit=12;
+  if(id==='anEvidence'){f.includeEstimates=target.value==='all';draw()}
   if(id==='anBand'){f.band=target.value;draw()}
   if(id==='anText'){f.text=target.value.trim();draw()}
   if(id==='anStage'){f.stage=target.value;draw();q('#anStage')?.focus({preventScroll:true})}
@@ -1150,18 +1167,18 @@ async function action(a,id,update){
  }
  if(a==='reevaluate'){
    const j=state.jobs.find(row=>row.id===id);
-   const {company,title,location,description}=j;
+   const {title,location,description,source,snippet,preferencePoints}=j;
    const box=q('.roleScores'),original=box?.innerHTML;
    if(box)box.innerHTML=ui.skeleton('scores','Evaluating this posting…');
    try{
-     const {scores}=await api('preview_posting',{job:{company,title,location,description}});
+     const {scores}=await api('preview_posting',{job:{title,location,description,source,snippet,preferencePoints}});
      ratings[id]=scores;
      if(!box){selected=id;mode='role';render()}
      else {
        box.innerHTML=scoreStrip(j)+workplace(j)+scoreHelp(j);
        q('#evidence').innerHTML=match(j);
      }
-     return notice('Match updated.');
+     return notice(scores.provisional?'Provisional scores updated.':'Match updated.');
    }catch(error){if(box)box.innerHTML=original;throw error}
  }
  if(a==='stageFilter'){
@@ -1233,8 +1250,7 @@ async function action(a,id,update){
    dirty=true;form();return previewPosting();
  }
  if(a==='post'){
-   const j={...edit,snippet:!!edit.snippet&&val('description')===edit.description,company:val('company'),title:val('role'),location:val('location'),description:val('description'),url:val('url')};
-   if(j.source==='Archived summary'&&j.description!==edit.description&&j.description.length>=180)j.source='Manual';
+   const j={...edit,...postingFields()};
    delete j.cachedImport;
    if(!j.company||!j.title)throw Error('Enter the company and job title.');
    if(j.url&&!Desk.safe(j.url))throw Error('Use an HTTPS employer link.');
@@ -1265,7 +1281,7 @@ async function action(a,id,update){
  }
  if(mode===''&&finderActive()&&q('#filters'))return searchAction(a,id);
  if(a==='draft'){
-   if(active().description.trim().length<180)throw Error('Please add the full posting first.');
+   if(!active().draft&&!ready(active()))throw Error('Please add the full posting first.');
    if(!active().draft){update('Preparing drafts…');await ui.paint()}
    draft=active().draft?structuredClone(active().draft):Desk.draft(active(),state.profile,'',state.evidence);
    mode='draft';tab='cv';return render();

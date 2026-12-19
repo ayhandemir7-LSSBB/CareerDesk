@@ -73,7 +73,10 @@ class Records(unittest.TestCase):
                     {k: v for k, v in self.saved.items() if k not in ("id", "stage", "fit", "match", "win")}
                 )[key],
             )
-            self.assertIsNone(ratings["3"][key])
+            self.assertIsInstance(ratings["3"][key], int)
+        self.assertTrue(ratings["3"]["provisional"])
+        self.assertFalse(ratings["3"]["full"])
+        self.assertEqual(ratings["3"]["basis"], "partial")
         self.assertEqual(loaded, app.command({"action": "load"}))
         self.assertEqual(app.STATE.read_bytes(), original)
         self.assertEqual(loaded["state"]["jobs"], self.state["jobs"])
@@ -82,6 +85,66 @@ class Records(unittest.TestCase):
         saved = app.command(dict(action="save", expected=0, state=changed))
         self.assertLessEqual(saved["ratings"]["2"]["match"], 20)
         self.assertEqual(saved["ratings"], app.command(dict(action="load"))["ratings"])
+
+    def test_partial_score_evidence_and_discovery_separation(self):
+        for basis, fields in [
+            ("title", dict(description="")),
+            ("summary", dict(source="Archived summary")),
+            ("partial", dict(snippet=True)),
+            ("partial", dict(description="Short job summary.")),
+        ]:
+            with self.subTest(basis=basis):
+                job = dict(self.saved, **fields)
+                score = app.board_rating(job)
+                self.assertEqual(score["basis"], basis)
+                self.assertTrue(score["provisional"])
+                self.assertFalse(score["full"])
+                self.assertLessEqual(score["fit"], 62)
+                self.assertEqual(score["recorded"], [])
+                for key in ("match", "fit", "win"):
+                    self.assertTrue(0 <= score[key] <= 100)
+                self.assertEqual(score, app.command(dict(action="preview_posting", job=job))["scores"])
+                self.assertEqual(score, app.board_rating(dict(job, note="German required", stage="rejected",
+                                                              fit=0, win=0, match=0, draft=None)))
+                listing = {k: v for k, v in job.items() if k not in ("id", "stage", "fit", "win", "match")}
+                for key in ("match", "win"):
+                    self.assertIsNone(rate(listing)[key])
+
+    def test_provisional_workplace_rules(self):
+        job = dict(self.partial, description="")
+        base = app.board_rating(job)
+        for phrase in ("German is a plus.", "German is optional.", "Working language is English."):
+            result = app.board_rating(dict(job, description=phrase))
+            for key in ("match", "fit", "win"):
+                self.assertEqual(result[key], base[key])
+        german = app.board_rating(dict(job, description="Fluent German required."))
+        away = app.board_rating(dict(job, location="Munich"))
+        self.assertLessEqual(german["match"], 30)
+        self.assertLessEqual(away["match"], 20)
+        for result in (german, away):
+            self.assertLessEqual(result["fit"], 39)
+            self.assertLessEqual(result["win"], 25)
+        preferred = app.board_rating(dict(job, location="Munich preferred"))
+        self.assertEqual(preferred["work"]["locationState"], "ok")
+
+    def test_missing_role_and_upgrading_evidence(self):
+        for title in ("", "TBD", "Position not named in email", "Unknown role", "–"):
+            s = app.board_rating(dict(self.partial, title=title))
+            self.assertEqual(s["basis"], "missing_title")
+            self.assertFalse(s["provisional"])
+            self.assertTrue(all(s[key] is None for key in ("match", "fit", "win")))
+        before = app.read()
+        changed = copy.deepcopy(before)
+        changed["jobs"][2]["description"] = self.saved["description"]
+        result = app.command(dict(action="save", expected=0, state=changed))
+        upgraded = result["ratings"]["3"]
+        self.assertTrue(upgraded["full"])
+        self.assertFalse(upgraded["provisional"])
+        self.assertEqual(upgraded, result["ratings"]["2"])
+        self.assertEqual(app.read()["jobs"][2], dict(self.partial, description=self.saved["description"]))
+        app.command(dict(action="trash", expected=1, id="3"))
+        restored = app.command(dict(action="restore", expected=2, id="3"))
+        self.assertEqual(restored["ratings"]["3"], upgraded)
 
     def test_trash_and_restore_preserve_history(self):
         for i, job in enumerate([self.applied, self.saved]):

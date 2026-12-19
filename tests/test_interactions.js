@@ -12,6 +12,11 @@ const filters={focus:['Operations'],places:['Berlin area'],titles:[],companies:[
 const info={prefs:{enabled:true,filters,time:'08:00'},mail:{supported:true,connected:true,active:true},
  catalog:{...filters,default:filters,boards:[],feedback:['Wrong location']},running:null};
 const scores={match:85,fit:84,win:65,recorded:[],checks:[]};
+const archived={...job,stage:'applied',id:'legacy',company:'Archive Lab',description:'Lead AI adoption. '.repeat(15),
+ source:'Archived summary',date:'2025-08-03'};
+const provisional={...scores,match:52,fit:62,win:0,full:false,provisional:true,basis:'summary'};
+board.jobs.push(archived);
+const ratings={job2:scores,job3:scores,legacy:provisional};
 let start,finishPreview,failPreview=false,scanCount=0,poll;
 const timer=w.setTimeout;
 w.setTimeout=(fn,ms,...args)=>{
@@ -20,7 +25,7 @@ w.setTimeout=(fn,ms,...args)=>{
 };
 w.server={command:async data=>{
  switch(data.action){
-  case 'load':return new Promise(resolve=>{start=()=>resolve({state:structuredClone(board)})});
+  case 'load':return new Promise(resolve=>{start=()=>resolve({state:structuredClone(board),ratings})});
   case 'search_status':return structuredClone(info);
   case 'search_settings':
    info.prefs=structuredClone(data);
@@ -31,6 +36,7 @@ w.server={command:async data=>{
    return {running:info.running};
   case 'preview_posting':
    if(failPreview)return {error:'Preview failed'};
+   if(data.job.source==='Archived summary')return {scores:provisional};
    return new Promise(resolve=>{finishPreview=()=>resolve({scores})});
   case 'fetch':return {error:'Could not read the vacancy.'};
   default:throw Error('Unexpected request '+data.action);
@@ -44,6 +50,21 @@ const key=k=>d.activeElement.dispatchEvent(new w.KeyboardEvent('keydown',{key:k,
 (async()=>{
  w.eval(['tailoring','engine','interactions','desk'].map(f=>fs.readFileSync('frontend/'+f+'.js','utf8')).join('\n'));
  el('.sk-jobs');start();await step();
+ await click('go','active');
+ assert.equal(button('select','legacy').querySelector('.win b').textContent,'≈0');
+ await click('more','legacy');
+ assert.equal(d.querySelector('[data-act="draft"]'),null);
+ await click('reevaluate','legacy');
+ assert.equal(el('.roleScores .match b').textContent,'≈52');
+ assert.match(el('.scoreBasis').textContent,/saved summary/);
+ await click('more','legacy');await click('edit','legacy');await click('preview');
+ assert.equal(el('#postingPreview .fit b').textContent,'≈62');
+ await click('back');await click('go','analysis');
+ assert.match(el('.axScore small').textContent,/2 of 3 included/);
+ const evidence=el('#anEvidence');
+ evidence.value='all';evidence.dispatchEvent(new w.Event('input',{bubbles:true}));
+ assert.match(el('.axScore small').textContent,/3 of 3 included/);
+ assert.match(el('.axScore b').textContent,/74.0/);
  await click('go','active');
  button('stageFilter','interview').focus();
  await click('stageFilter','interview');

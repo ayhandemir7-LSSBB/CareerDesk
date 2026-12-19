@@ -25,7 +25,9 @@ Which roles justify an hour of tailoring, and what evidence from my work would m
 | **Fit** | Do the discipline, seniority and location suit me? |
 | **Win** | How competitive might this application be for a shortlist, given the requirements and gaps? |
 
-Win is a ranking aid. A score of 60 does **not** mean a 60% chance of getting hired. The board recomputes all three scores from complete postings when opened or saved. Original ratings remain available for comparison. The rules cap estimated Win at 70. Incomplete board entries stay unscored. Employer prestige carries no weight.
+Win is a ranking aid. A score of 60 does **not** mean a 60% chance of getting hired. The board recomputes all three scores when opened or saved. Original ratings remain available for comparison. The rules cap estimated Win at 70. Employer prestige carries no weight.
+
+**≈ marks provisional scores.** For a named role with only a title, an archived summary or a partial posting, the tracker uses the available text and location. The existing limit of 62 for Fit applies until a full posting is available. Replace the summary with the full posting in **Edit posting** to refresh all three scores. Records missing both a usable title and a posting show **Job title needed**. Daily recommendations still require a complete posting.
 
 ## Which applications lead to conversations?
 
@@ -86,7 +88,7 @@ Keep the workspace and unencrypted backups outside source control. The password 
 
 The [Render blueprint](render.yaml) specifies one paid Docker service in Frankfurt, manual deployment and a 1 GB disk at `/var/data`. Set `DESK_DATA` to the mount path. Configure `DESK_USER` and a strong `DESK_PASSWORD` through the hosting environment. Sign in over HTTPS, import a private backup and verify that the board survives a restart. Keep one writer per disk.
 
-The dashboard groups by submission date in Berlin. Weeks start on Monday. Activity averages include quiet and partial periods. Score averages omit missing values and retain zeroes. The charts group current scores by submission date. **Your data → Check history** can fill missing classifications and milestones from a matching private board export. The record identifier, employer, title and date must agree.
+The dashboard groups by submission date in Berlin. Weeks start on Monday. Activity averages include quiet and partial periods. Score averages omit missing values and retain zeroes. By default, score charts use full postings. Select **Include provisional scores** in Analysis to include estimates. The charts group current scores by submission date. **Your data → Check history** can fill missing classifications and milestones from a matching private board export. The record identifier, employer, title and date must agree.
 
 Run `python -m unittest discover` for the server and search checks. With Node.js 22 or later and `jsdom`, run `node tests/test_interactions.js`, `node tests/test_search_ui.js`, `node tests/test_tailoring.js` and `node tests/test_tailoring_ui.js` without a private workspace. Two other tests use the original private snapshot and its expected counts. With that fixture available, run `node tests/test.js` before the Python tests to include document cases, and run `node tests/test_ui.js` for the full board. Live feed availability and deployment require separate checks.
 

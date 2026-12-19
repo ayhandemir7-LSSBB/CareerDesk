@@ -14,7 +14,7 @@ from time import monotonic
 from collections import deque
 from threading import RLock
 import gradio as gr
-from backend.documents import render, log_export
+from backend.documents import render, log_export, named_role
 from backend import providers
 from backend.jobs import read_board, import_posting
 from backend.schedule import Search
@@ -144,19 +144,41 @@ def change_record(action, job_id, expected):
         return {"state": data, "ratings": ratings}
 
 
+def board_rating(job):
+    """Derive a view only from vacancy evidence. Keep historical values intact."""
+    current = {key: job.get(key, "") for key in
+               ("title", "location", "description", "snippet", "source", "preferencePoints")}
+    named = named_role(current["title"]) and any(c.isalpha() for c in current["title"])
+    score = rate(current, allow_partial=named)
+    if score["full"]:
+        basis = "posting"
+    elif not named:
+        basis = "missing_title"
+        score.update(match=None, fit=None, win=None)
+    elif not current["description"].strip():
+        basis = "title"
+    else:
+        basis = "summary" if current["source"] == "Archived summary" else "partial"
+    score.update(model="berlin-english-v1", basis=basis,
+                 provisional=basis in ("title", "summary", "partial"))
+    return score
+
+
 def board_ratings(data):
-    """Compute the current view without overwriting a single historical value."""
-    ratings = {}
-    for job in data["jobs"]:
-        current = dict(job, screeningVersion=1)
-        for key in ("match", "fit", "win"):
-            current.pop(key, None)
-        score = rate(current)
-        if not score["full"]:
-            score.update(match=None, fit=None, win=None)
-        score["model"] = "berlin-english-v1"
-        ratings[job["id"]] = score
-    return ratings
+    return {job["id"]: board_rating(job) for job in data["jobs"]}
+
+
+def check_score_coverage(data):
+    """Startup diagnostic. Only aggregate counts go to the service log."""
+    if not data:
+        return
+    scores = board_ratings(data)
+    complete = sum(s["full"] for s in scores.values())
+    provisional = sum(s["provisional"] for s in scores.values())
+    missing = sum(s["basis"] == "missing_title" for s in scores.values())
+    gaps = sum(s["basis"] != "missing_title" and any(s[k] is None for k in ("match", "fit", "win"))
+               for s in scores.values())
+    print(f"Score coverage: full={complete} provisional={provisional} missing_title={missing} gaps={gaps}")
 
 
 search = Search(DATA, read, CLOUD)
@@ -187,8 +209,10 @@ def command(payload):
             return {"job":providers.from_text(text)}
         if action == "preview_posting":
             job = {key:str(payload["job"].get(key) or "")[:25000]
-                   for key in ("company","title","location","description")}
-            return {"scores":rate(job)}
+                   for key in ("title","location","description","source")}
+            job["snippet"] = bool(payload["job"].get("snippet"))
+            job["preferencePoints"] = payload["job"].get("preferencePoints", 0)
+            return {"scores":board_rating(job)}
         if action == "search_feedback":
             return search.feedback(payload["kind"],payload["url"],payload["reason"])
         if action == "search_status":
@@ -306,6 +330,8 @@ if __name__ == "__main__":
         setup()
     auth = access()
     migrate_workspace()
+    if CLOUD:
+        check_score_coverage(read())
     demo = make_app()
     search.launch()
     demo.launch(app_kwargs={"routes":[mail.route()]},css=(ROOT / "frontend" / "style.css").read_text(), server_name="0.0.0.0" if CLOUD else "127.0.0.1",

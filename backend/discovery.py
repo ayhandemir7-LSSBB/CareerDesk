@@ -464,11 +464,14 @@ TOPICS={
 def previous(value):
     if str(value).strip().isdigit() and 0<=int(value)<=100:return int(value)
 
-def rate(j):
+def rate(j, *, allow_partial=False):
     """Preserve each recorded score independently. No scores represent probabilities."""
     title=norm(j.get('title',''))
     body=str(j.get('description') or '')
     full=not j.get('snippet') and len(body.strip())>=180 and j.get('source')!='Archived summary'
+    # Only the private tracker can request estimates from incomplete evidence.
+    # Discovery, ranking and digest eligibility still require a real posting.
+    estimate=full or allow_partial
     content=title+' '+norm(body[:25000])
     found={name:set(re.findall(pattern,content)) for name,pattern in TOPICS.items()}
     active=[name for name,words in found.items() if words]
@@ -532,7 +535,7 @@ def rate(j):
     feedback=max(-8,min(8,int(j.get('preferencePoints') or 0)))
     parts={}
     if legacy and previous(j.get('match')) is not None:match=previous(j['match'])
-    if full and not legacy:
+    if estimate and not legacy:
         match,parts=screening.personal_score(signal,core,target,'manager' in title,thematic,adjacent,wrong,eligibility,feedback)
     # Fit weighs discipline, scope and location. Win uses screens and the
     # strength of transferable evidence, independently of the computed Fit.
@@ -557,7 +560,7 @@ def rate(j):
     if 'Executive influence needs evidence' in checks:win-=8
     if 'Verify tool experience' in checks:win-=5
     if screens:win=min(25,win-26-11*(len(screens)-1))
-    win=max(0,min(70,win)) if full else None
+    win=max(0,min(70,win)) if estimate else None
     priorFit,priorWin=previous(j.get('fit')),previous(j.get('win'))
     stored=[name for name,value in [('Fit',priorFit),('Win',priorWin)] if value is not None]
     return dict(match=match,fit=priorFit if priorFit is not None else fit,

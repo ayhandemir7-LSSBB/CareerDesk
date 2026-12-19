@@ -257,6 +257,8 @@ body:has(#career-desk),.gradio-container:has(#career-desk) { background:#f6f7f5!
 #career-desk .scoreStrip .fit {color:#075b4d;background:#dcf4e7}
 #career-desk .scoreStrip .win {color:#563989;background:#eee9fc}
 #career-desk .scoreStrip .blank {background:#f3f5f5;color:#596569}
+#career-desk .scoreStrip.needsTitle,#career-desk .scoreBasis {font-size:13px;font-weight:500;line-height:1.45;color:#5a5141}
+#career-desk .scoreBasis {margin:6px 0 12px}
 #career-desk .rating b {font-weight:690;font-size:21px;font-variant-numeric:tabular-nums;letter-spacing:-.4px}
 #career-desk .scoreStrip.compact {gap:5px;margin:0}
 #career-desk .compact .rating {min-width:55px;gap:3px;padding:6px 8px;flex-direction:column;font-size:12px}
