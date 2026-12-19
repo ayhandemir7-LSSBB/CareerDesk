@@ -12,6 +12,7 @@ from urllib.robotparser import RobotFileParser
 import requests
 from bs4 import BeautifulSoup
 from backend.jobs import plain, BOARD
+from backend import screening, providers
 
 # Only the adapter needs to know a company's board identifier.
 BOARDS = {
@@ -19,7 +20,7 @@ BOARDS = {
     'GetYourGuide':('Ashby','getyourguide'), 'HelloFresh':('Greenhouse','hellofresh'),
     'Zalando':('Employer','zalando'), 'Flix':('Employer','flix'),
     'Adyen':('Greenhouse','adyen'), 'Celonis':('Greenhouse','celonis'),
-    'Via':('Greenhouse','via'), 'Project A':('Greenhouse','projectaservicesgmbhcokg'),
+    'Via':('Greenhouse','via'), 'Project A':('Greenhouse','project_a_ventures_management_gmbh'),
     'Flaconi':('Greenhouse','flaconi'), 'Raisin':('Greenhouse','raisin'),
     'JetBrains':('Greenhouse','jetbrains'), 'AUTO1 Group':('Greenhouse','auto1group'),
     'n8n':('Ashby','n8n'), 'Qonto':('Ashby','qonto'), 'DeepL':('Ashby','DeepL'),
@@ -35,7 +36,8 @@ BOARDS = {
     'DKB Code Factory':('Greenhouse','dkbcodefactory'),
     'Enpal':('Ashby','enpal'), 'Bosch':('SmartRecruiters','BoschGroup'),
 }
-REGIONAL = ('Arbeitnow', 'Berlin Startup Jobs', 'Remotive')
+BOARDS.update(providers.CATALOG)
+REGIONAL = ('Arbeitnow', 'Berlin Startup Jobs', 'Remotive', *providers.optional_sources())
 FOCUS = {
     'Process excellence':r'process(?:es)?|business excellence|prozess\w*',
     'Operational excellence':r'(?:operational|operations|ops) excellence|operationalexcellence|op ex|opex|operative exzellenz|operationale exzellenz|betriebliche exzellenz',
@@ -90,13 +92,28 @@ def identities(j):
     company=re.sub(r'\b(gmbh|se|ag|inc|ltd|group|bv|limited)\b','',norm(j['company'].split(' (')[0])).strip()
     company=re.sub(r'linkedin$','',company).strip()
     title=re.sub(r'\b([mfwdx] [mfwdx] [mfwdx]|all genders|all gender|gn|gnb)\b','',norm(j['title'])).strip()
-    title=re.sub(r'\b(?:german speaking|deutschsprachig)\b','',title).strip()
-    keys={'t:'+company+'|'+' '.join(title.split())}
+    location = norm(j.get('location'))
+    if re.search(r'\bberlin\b',location): location='berlin'
+    key = 't:'+company+'|'+' '.join(title.split())+'|'+location
+    keys=set()
+    ref=''
     if safe(j.get('url','')):
         u=urlsplit(j['url'])
         ids=parse_qs(u.query)
-        code=next((ids[x][0] for x in ('gh_jid','jobId','jobid','id','jk','currentJobId') if ids.get(x)),'')
-        if u.path.strip('/') or code: keys.add('u:'+u.hostname+u.path.rstrip('/')+'|'+code)
+        code=next((ids[x][0] for x in ('gh_jid','jobId','jobid','id','jk','currentJobId','job','pid','jl','jobListingId','vjk') if ids.get(x)),'')
+        path=re.sub('/apply/?$', '', u.path).rstrip('/')
+        if path or code: keys.add('u:'+u.hostname+path+'|'+code)
+        workday=re.search(r'(JR-\d+)',code+' '+path,re.I)
+        if workday:keys.add('jr:'+company+'|'+workday[1].lower())
+        # Keep distinct requisitions in one city. Match syndications across boards
+        # only when they share the job identity or the same substantive description.
+        ref=code or (str(j.get('ref') or '') if j.get('ref')!='page' else path)
+        if not ref and re.search(r'(?:greenhouse.io|lever.co|ashbyhq.com|smartrecruiters.com|personio.de|workdayjobs.com)$',u.hostname):
+            ref=path.split('/')[-1]
+        if ref: key+='|ref:'+ref
+    keys.add(key)
+    body=norm(j.get('description',''))
+    if len(body)>300 and not ref:keys.add('copy:'+company+'|'+title+'|'+location+'|'+stable(body))
     return keys
 
 def stable(key):
@@ -120,7 +137,6 @@ def where(loc):
 def match(j, filters):
     if not j.get('company') or not j.get('title') or not safe(j.get('url')): return
     regions=where(j['location'])
-    if not regions.intersection(filters['places']): return
     if filters['companies'] and not any(norm(c)==norm(j['company']) or norm(j['company']).startswith(norm(c)+' ') for c in filters['companies']): return
     title=norm(j['title'])
     if filters['excludeJunior'] and below_target(title): return
@@ -128,6 +144,13 @@ def match(j, filters):
     phrases=[norm(x) for x in filters['keywords'].split(',') if norm(x)]
     text=title+' '+norm(j['company'])
     if phrases and not any(' '+k+' ' in ' '+text+' ' for k in phrases): return
+    if not regions.intersection(filters['places']) and not (j.get('snippet') and not j['location']):
+        # A board can tag the office city even for a remote or location-flexible job.
+        if not (PLACES[0] in filters['places'] or PLACES[2] in filters['places']):return
+        evidence=(j.get('location') or '')+' '+(j.get('description') or '')
+        if not re.search(r'remot|prefer|relocat|ideal|optional|nice.to.have|von vorteil|bevorzugt|wünschenswert|from berlin|anywhere in germany|not required|encouraged|or berlin|berlin or |in berlin|oder berlin|berlin oder',evidence,re.I):return
+        if screening.location(j['location'],j.get('description') or '')[0]!='ok':return
+        regions.add(PLACES[2])
     tags=[k for k in filters['focus'] if re.search(r'\b(?:'+FOCUS[k]+r')\b',title)]
     direct_special=any(k in SPECIAL for k in tags)
     # Secondary matches require explicit language in the description and a relevant job family.
@@ -152,7 +175,7 @@ def match(j, filters):
     score=5*int(PLACES[0] in regions)+4*int(senior)+10*int(bool(direct) or direct_special)+3*int(any(k in SPECIAL for k in tags) and not direct_special)+6*int(bool(related))+min(len(tags),3)+evidence
     if re.search(r'\b(?:director|vice president|assistant|associate|coordinator|representative|agent)\b',title):score-=4
     if re.search(r'\b(?:sales|revenue|marketing|finance|tax|people|hr|legal|ta|counsel|investments|accounting|trading|auditor|payroll|security|recruiting|talent acquisition|seo|banking)\b',title):score-=9
-    if re.search(r'(?:fluent|native|c1|c2|b2).{0,18}german|german.{0,18}(?:required|c1|c2|b2)|verhandlungssicher\w* deutsch',j.get('description',''),re.I):score-=4
+    # Workplace policy is applied once, after enrichment, by rate() and tier().
     return dict(j,tags=tags,rank=score)
 
 def date(value):
@@ -165,7 +188,7 @@ def row(company, title, loc, url, source, description='', published='', **extra)
                 url=url or '',source=source,description=plain(description)[:25000],published=date(published),**extra)
 
 def download(url,limit=16000000,**query):
-    with requests.get(url, params=query, timeout=(3.1,8), allow_redirects=False, stream=True,
+    with requests.get(url, params=query, timeout=(8,12), allow_redirects=False, stream=True,
                       headers={'User-Agent':'CareerDesk/1.0 (personal job search)'}) as r:
         if r.status_code!=200: raise ValueError('Source unavailable')
         buf=bytearray()
@@ -214,11 +237,14 @@ def careers(company):
                 loc=', '.join(bits[1:-1] or bits[1:])
                 if not loc:continue
             used.add(url)
-            yield row(company,bits[0],loc,url,'Employer site')
+            yield row(company,bits[0],loc,url,'Employer site',ref='page')
         if len(used)==before:break
     if not used:raise ValueError('No readable postings')
 
 def employer(company,provider,slug):
+    if provider in providers.TYPES:
+        yield from providers.listings(company,provider,slug)
+        return
     if slug!='mistral.ai' and not BOARD.fullmatch(slug):raise ValueError('Invalid company')
     if provider=='Employer':
         yield from careers(company)
@@ -250,6 +276,9 @@ def employer(company,provider,slug):
             if not data['content'] or offset+len(data['content'])>=int(data.get('totalFound',0)):break
 
 def details(j):
+    if j['ref']=='page':
+        data=providers.public_page(j['url'])
+        return dict(j, description=data['description'], location=data['location'] or j['location'])
     provider,slug=BOARDS[j['company']]
     ref=j['ref']
     if not re.fullmatch(r'[\w-]{1,60}',ref):return j
@@ -273,10 +302,12 @@ def berlin_jobs():
             card=anchor.find_parent('li') or anchor.find_parent('article')
             if not card or not link.startswith(site):continue
             org=card.select_one('a[href*="/companies/"], a[href*="/company/"], a[class*="company"]')
-            if org:yield row(org.get_text(strip=True),anchor.get_text(' ',strip=True),'Berlin',link,'Berlin Startup Jobs')
+            if org:yield row(org.get_text(strip=True),anchor.get_text(' ',strip=True),'Berlin',link,'Berlin Startup Jobs',ref='page')
 
 def feed(source):
-    if source=='Arbeitnow':
+    if source in providers.optional_sources():
+        yield from providers.additional(source)
+    elif source=='Arbeitnow':
         for pg in range(1,7):
             data=get('https://www.arbeitnow.com/api/job-board-api',page=pg)
             for j in data['data']:
@@ -314,14 +345,20 @@ def cache_rows(path,source,now):
         except (ValueError,OSError,EOFError):pass
     rows=[]
     partial=False
-    try:
-        for j in feed(source):
-            if j['title'] and j['company'] and safe(j.get('url')): rows.append(j)
-    except Exception:
-        if not rows: raise
-        partial=True
-    if not rows and source in REGIONAL:raise ValueError('Feed returned no usable listings')
-    if not partial:
+    for attempt in range(2):
+        try:
+            for j in feed(source):
+                if j['title'] and j['company'] and safe(j.get('url')): rows.append(j)
+            break
+        except Exception as exc:
+            if not rows and not attempt and isinstance(exc,(requests.Timeout,requests.ConnectionError)):
+                time.sleep(.5)
+                continue
+            if not rows: raise
+            partial=True
+            break
+    if not rows and source in REGIONAL and source != 'Forwarded alerts':raise ValueError('Feed returned no usable listings')
+    if not partial and source!='Forwarded alerts':
         replace(file,gzip.compress(json.dumps(rows,ensure_ascii=False).encode(),compresslevel=2))
     return rows,False,partial
 
@@ -336,7 +373,7 @@ def run(path,filters,saved,progress=lambda done,total:None):
     matches=[]
     def collect(source):
         rows,reused,partial=cache_rows(cache,source,time.time())
-        filtered=[r for j in rows if (r:=match(j,filters))]
+        filtered=[dict(r,originSource=source) for j in rows if (r:=match(j,filters))]
         return dict(name=source,via=BOARDS.get(source,('Job board',))[0],count=len(rows),hits=len(filtered),
                     status='partial' if partial else 'cached' if reused else 'ok'),filtered
     progress(0,len(selected))
@@ -352,28 +389,62 @@ def run(path,filters,saved,progress=lambda done,total:None):
             except Exception:
                 sources[name]=dict(name=name,via=BOARDS.get(name,('Job board',))[0],status='failed',count=0,hits=0)
             progress(len(sources),len(selected))
-    seen=set().union(*(identities(j) for j in saved))
-    unique=[]
-    for j in sorted(matches,key=lambda j:(j['source'] in REGIONAL,-j['rank'],j['url'])):
-        keys=identities(j)
-        if not seen.intersection(keys):unique.append(j)
-        seen.update(keys)
-    unique.sort(key=lambda j:(j['rank'],j['published']),reverse=True)
+    unique=sorted(matches,key=lambda j:(-j['rank'],j['url']))
     # Only request details from trusted employer endpoints and only for matches.
     def enrich(j):
-        if not j.get('ref') or j.get('description'):return
+        if not j.get('ref') or len(j.get('description','').strip())>=180:return
         file=cache/(stable(j['url']+j.get('updated',''))+'.txt')
         try:
             if file.exists() and time.time()-file.stat().st_mtime<86400:
                 j['description']=file.read_text()
             else:
-                j.update(details(j))
+                for attempt in range(2):
+                    try:
+                        j.update(details(j))
+                        break
+                    except (requests.Timeout,requests.ConnectionError):
+                        if attempt: raise
+                        time.sleep(.25)
                 if j.get('description'):replace(file,j['description'].encode())
             j.update(match(j,filters) or {})
         except Exception:pass  # Keep a usable source link even if details failed.
     with ThreadPoolExecutor(max_workers=3) as pool:
-        list(pool.map(enrich, [j for j in unique if j.get('ref')][:40]))
+        list(pool.map(enrich, [j for j in unique if j.get('ref')]))
+    from .alerts import find_copy
+    copies=[{'jobs':matches}]
+    for item in matches:
+        if item.get('snippet'):
+            copy=find_copy(item,copies)
+            if copy is not item:
+                item.update(copy,snippet=False)
+    seen=set().union(*(identities(j) for j in saved))
+    unique=[]
+    mirrors={}
+    for j in sorted(matches,key=lambda j:(not bool(j.get('description')),j['source'] in REGIONAL,-j['rank'],j['url'])):
+        keys=identities(j)
+        duplicate=bool(seen.intersection(keys))
+        # Prefer the employer over a syndicated copy whose text differs only
+        # in boilerplate. Distinct first-party requisitions stay independent.
+        body=norm(j.get('description'))
+        if len(body)>500:
+            place='berlin' if re.search(r'\bberlin\b',norm(j['location'])) else norm(j['location'])
+            identity=(norm(j['company']),norm(j['title']),place)
+            terms=set(body.split())
+            if j['source'] in REGIONAL:
+                for original,original_job in mirrors.get(identity,[]):
+                    if (len(original & terms)/len(original | terms) >= .88 and
+                            screening.assess(j)['languageState']==screening.assess(original_job)['languageState']):
+                        duplicate=True
+                        break
+            else:
+                mirrors.setdefault(identity,[]).append((terms,j))
+        if not duplicate:
+            unique.append(j)
+        seen.update(keys)
     unique.sort(key=lambda j:(j['rank'],j['published']),reverse=True)
+    for m in sources.values():
+        m['incomplete']=sum(len(j.get('description','').strip())<180 or bool(j.get('snippet')) for j in matches
+                            if j.get('originSource')==m['name'])
     return dict(checked=checked, jobs=unique, sources=[sources[n] for n in selected],
                 duplicates=len(matches)-len(unique))
 
@@ -395,7 +466,7 @@ def rate(j):
     """Preserve each recorded score independently. No scores represent probabilities."""
     title=norm(j.get('title',''))
     body=str(j.get('description') or '')
-    full=len(body.strip())>=180 and j.get('source')!='Archived summary'
+    full=not j.get('snippet') and len(body.strip())>=180 and j.get('source')!='Archived summary'
     content=title+' '+norm(body[:25000])
     found={name:set(re.findall(pattern,content)) for name,pattern in TOPICS.items()}
     active=[name for name,words in found.items() if words]
@@ -406,6 +477,16 @@ def rate(j):
     wrong=bool(re.search(AI_TRACK+r'|\b(?:sales manager|software engineering|account manager|product designer|recruiter)\b',title))
     stretch=bool(re.search(r'\b(?:director|vice president|chief|vp)\b',title))
     adjacent=bool(re.search(r'\b(?:finance|tax|legal|creative|marketing|sales|accounting|trading|fund|banking|security|recruiting|payroll|real estate)\b',title))
+    legacy=bool(j.get('id') and j.get('stage') and not j.get('screeningVersion'))
+    if not legacy:
+        # Operational words in an engineering or recruitment title do not
+        # establish responsibility for process improvement or AI adoption.
+        wrong=wrong or bool(re.search(
+            r'\b(?:engineering manager|manager of engineering|head of engineering|engineering director|'
+            r'fp a|talent acquisition|ta operations|recruitment|recruiting|sales development)\b',title))
+        adjacent=adjacent or bool(re.search(
+            r'\b(?:payroll|people operations|people service|people strategy|hr operations|custody operations|'
+            r'revenue operations|revenue ops|credit risk|fund operations|outside counsel)\b',title))
     geo=where(j.get('location') or '')
     local=PLACES[0] in geo
     remote=PLACES[2] in geo
@@ -415,8 +496,18 @@ def rate(j):
         r'preferred|advantage|optional|a plus|nice to have|not (?:required|necessary)|ideally|wunschenswert|wünschenswert|von vorteil',s)]
     def hard(pattern):
         return any(re.search(pattern,s) for s in sentences)
-    if hard(r'\b(?:fluent|native|business.level|professional fluency|proficien\w*|excellent|c1|c2|b2).{0,32}german\b|\bgerman\b.{0,34}(?:required|mandatory|fluency|c1|c2|b2|fluent|native)|(?:verhandlungssicher\w*|fließend\w*|sehr gut\w*) deutsch|deutsch\w*.{0,22}\b(?:b2|c1|c2)\b'):
-        screens.append('German requirement above B1')
+    eligibility=screening.assess(j)
+    if not legacy and eligibility["locationState"]=="ok" and not local:remote=True
+    if legacy:
+        if hard(r'\b(?:fluent|native|business.level|professional fluency|proficien\w*|excellent|c1|c2|b2).{0,32}german\b|\bgerman\b.{0,34}(?:required|mandatory|fluency|c1|c2|b2|fluent|native)|(?:verhandlungssicher\w*|fließend\w*|sehr gut\w*) deutsch|deutsch\w*.{0,22}\b(?:b2|c1|c2)\b'):
+            screens.append('German requirement above B1')
+    elif eligibility['languageState']=='blocked':screens.append('German required')
+    if not legacy and eligibility['locationState']=='blocked':screens.append(eligibility['workplace'])
+    if not legacy and eligibility['locationState'] in ('review','nearby'):checks.append(eligibility['workplace'])
+    if not full and not legacy:checks.append('Full posting needed')
+    if legacy and not local:checks.append('Verify work location' if not remote else 'Confirm remote eligibility')
+    if not legacy and hard(r'years? at (?:mckinsey|bain|bcg)|(?:mbb|top.tier consulting) (?:background|experience) required'):
+        screens.append('Specific consulting background required')
     if hard(r'(?:own(?:ing|ership of)?|responsible for|manag(?:e|ing)).{0,25}\bp\s*&\s*l|\bp\s*&\s*l ownership'):
         screens.append('Direct profit and loss ownership')
     if hard(r'(?:managed|led|managing|leading) (?:a )?teams? of (?:at least )?\d{2,}|\d{2,}\+? direct reports'):
@@ -426,7 +517,7 @@ def rate(j):
     if hard(r'\b(?:celonis|process mining|power bi)\b'):checks.append('Verify tool experience')
     if hard(r"\bmaster[’']?s? (?:degree|abschluss)|\bph\.?d\b"):checks.append('Check degree requirement')
     if hard(r'board.level|executive presence|c.level|influencing without authority'):checks.append('Executive influence needs evidence')
-    if not local:checks.append('Verify work location' if not remote else 'Confirm remote eligibility')
+
     if stretch:checks.append('Stretch seniority')
     if adjacent:checks.append('Specialist domain')
     if junior:checks.append('Below target level')
@@ -436,6 +527,11 @@ def rate(j):
     match=min(100,signal*4+len(active)*4+min(2,core)*2) if full else None
     thematic=bool(set(focus)&{'AI transformation','Process excellence','Operational excellence',
                                'Lean Six Sigma','Continuous improvement','Transformation & change','Customer experience'})
+    feedback=max(-8,min(8,int(j.get('preferencePoints') or 0)))
+    parts={}
+    if legacy and previous(j.get('match')) is not None:match=previous(j['match'])
+    if full and not legacy:
+        match,parts=screening.personal_score(signal,core,target,'manager' in title,thematic,adjacent,wrong,eligibility,feedback)
     # Fit weighs discipline, scope and location. Win uses screens and the
     # strength of transferable evidence, independently of the computed Fit.
     discipline=(42 if thematic else 33 if focus else 22 if core else 12)
@@ -443,7 +539,9 @@ def rate(j):
     level=16 if target else 10 if 'manager' in title else 5
     fit=discipline+coverage+level+(13 if local else 10 if remote else 3)+(8 if full else 0)
     fit-=int(junior)*25+int(wrong)*38+int(adjacent)*13+int(stretch)*7+min(8,3*len(checks))
-    if screens:fit=min(fit,39 if 'German requirement above B1' in screens else 60)
+    if screens:
+        blocked=('German requirement above B1' in screens) if legacy else 'blocked' in (eligibility['languageState'],eligibility['locationState'])
+        fit=min(fit,39 if blocked else 60)
     if len(checks)>1:fit=min(84,fit)
     if not full:fit=min(62,fit)
     fit=max(0,min(100,fit))
@@ -462,7 +560,7 @@ def rate(j):
     stored=[name for name,value in [('Fit',priorFit),('Win',priorWin)] if value is not None]
     return dict(match=match,fit=priorFit if priorFit is not None else fit,
                 win=priorWin if priorWin is not None else win,recorded=stored,
-                evidence=active,checks=screens+checks,full=full)
+                evidence=active,checks=screens+checks,full=full,work=eligibility,parts=parts,feedback=feedback)
 
 def below_target(title):
     if re.search(JUNIOR,title):
@@ -475,21 +573,47 @@ def below_target(title):
         r'(?: \w+){0,3} (?:agent|representative|mitarbeiter\w*)\b'
         r'|\b(?:kundenservice|support|callcenter)mitarbeiter\w*\b',title))
 
-MIN_MATCH = 35
-MIN_FIT = 60
+MIN_MATCH, MIN_FIT, MIN_WIN = 75, 75, 45
+FEEDBACK = ('German required', 'Wrong location', 'Too technical', 'Too junior', 'Wrong industry', 'Excellent recommendation')
+
+
+def tier(job):
+    scores=job['scores']
+    work=scores.get('work',{})
+    if ('blocked' in (work.get('languageState'),work.get('locationState')) or
+            below_target(norm(job['title'])) or job.get('feedback') in FEEDBACK[:-1]):
+        return 'excluded'
+    if work.get('locationState')=='nearby':
+        return 'nearby'
+    if not scores.get('full',scores.get('match') is not None):
+        return 'incomplete'
+    m=scores.get('match') or 0
+    if (m>=MIN_MATCH and scores['fit']>=MIN_FIT and (scores['win'] or 0)>=MIN_WIN and
+            work.get('languageState') in ('ok','unknown') and work.get('locationState')=='ok'):
+        return 'strong'
+    if m>=60 or work.get('locationState')=='review':
+        return 'review'
+    return 'other'
+
 
 def recommend(job):
-    scores=job['scores']
-    return (not below_target(norm(job['title'])) and
-            (scores['match'] or 0)>=MIN_MATCH and scores['fit']>=MIN_FIT)
+    return tier(job)=='strong'
+
 
 def priority(job):
-    scores=job['scores']
-    return (scores['match'] or 0, scores['fit'], scores['win'] or 0, job.get('rank',0))
+    s=job['scores']
+    return (s['match'] or 0,s['fit'],s['win'] or 0,job.get('rank',0))
+
+
+def preference_key(j):
+    return stable(j.get('url','').split('?utm_')[0])
+
 
 def rated_report(report):
     results=[]
     for j in report['jobs']:
-        results.append(dict(j,scores=rate(j)))
+        item=dict(j,scores=rate(j))
+        item['tier']=tier(item)
+        results.append(item)
     results.sort(key=priority,reverse=True)
     return dict(report,jobs=results)

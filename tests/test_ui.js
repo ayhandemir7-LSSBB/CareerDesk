@@ -17,6 +17,7 @@ w.server={command: async data=>{
  switch(data.action){
  case 'load':return {state:structuredClone(stored),ratings:{}};
  case 'fetch':return {job};
+ case 'preview_posting':return {scores:{match:65,fit:81,win:60,recorded:[],checks:[]}};
  case 'save':assert.equal(data.expected,stored?.revision??-1);stored=structuredClone(data.state);stored.revision=data.expected+1;return {revision:stored.revision};
  case 'search_status':return structuredClone({catalog,prefs,report,mail:{supported:true},running:null});
  case 'search_settings':prefs=structuredClone(data);return {prefs};
@@ -34,7 +35,7 @@ w.server={command: async data=>{
  }
 }};
 w.element=d.querySelector('#component');
-const js=fs.readFileSync('frontend/engine.js','utf8')+'\n'+fs.readFileSync('frontend/desk.js','utf8');
+const js=fs.readFileSync('frontend/tailoring.js','utf8')+'\n'+fs.readFileSync('frontend/engine.js','utf8')+'\n'+fs.readFileSync('frontend/desk.js','utf8');
 const tick=()=>new Promise(r=>setImmediate(r));
 const query=s=>{const el=d.querySelector(s);assert.ok(el,'Missing '+s+' '+d.querySelector('#notice')?.textContent);return el};
 const click=async (key,id)=>{query('button[data-act="'+key+'"]'+(id?'[data-id="'+id+'"]':'')).click();await tick()};

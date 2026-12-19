@@ -15,7 +15,8 @@ from collections import deque
 from threading import RLock
 import gradio as gr
 from backend.documents import render, log_export
-from backend.jobs import read_board, resolve_public
+from backend import providers
+from backend.jobs import read_board, import_posting
 from backend.schedule import Search
 from backend.discovery import rate
 from backend.mailer import Mail
@@ -64,9 +65,12 @@ def validate(state):
     if (len(p["head"]) != 4 or len(p["points"]) != 4 or len(p["sections"]) < 20 or not p["intro"]
             or not p.get("rules") or not p.get("example") or len(p["themes"]) != 6 or not isinstance(state["boards"], str)):
         raise ValueError("The career profile is incomplete.")
-    if len({r["id"] for r in state["jobs"]}) != len(state["jobs"]):
+    if not isinstance(state.get("trash", []), list):
+        raise ValueError("Invalid Trash contents.")
+    records = state["jobs"] + state.get("trash", [])
+    if len({r["id"] for r in records}) != len(records):
         raise ValueError("Duplicate record IDs found. Keep the existing file.")
-    for row in state["jobs"]:
+    for row in records:
         remove_legacy_method(row)
         if row["stage"] not in STAGES or not all(isinstance(row[k], str) for k in
                 ("id", "company", "title", "location", "description", "note", "url", "source", "date")):
@@ -95,19 +99,64 @@ def store(data, expected):
             raise ValueError("Your board changed in another tab. Reload this page before saving.")
         validate(data)
         if current and (current["profile"] != data["profile"] or
+                        current.get("trash", []) != data.get("trash", []) or
                         not {j["id"] for j in current["jobs"]} <= {j["id"] for j in data["jobs"]}):
             raise ValueError("Saving would overwrite your profile or remove an application.")
-        data["revision"] = expected + 1
-        raw = json.dumps(data, ensure_ascii=False).encode("utf-8")
-        if len(raw) > 24_000_000:
-            raise ValueError("Board exceeds 24 MB. Shorten the new posting.")
-        DATA.mkdir(mode=0o700, parents=True, exist_ok=True)
-        with tempfile.NamedTemporaryFile(dir=DATA, delete=False) as f:
-            f.write(raw)
-            f.flush()
-            os.fsync(f.fileno())
-        os.replace(f.name, STATE)
-        return data["revision"]
+        return _write_validated(data, expected)
+
+
+def _write_validated(data, expected):
+    """Atomic replacement. Both callers hold LOCK and check the revision."""
+    data["revision"] = expected + 1
+    raw = json.dumps(data, ensure_ascii=False).encode("utf-8")
+    if len(raw) > 24_000_000:
+        raise ValueError("Board exceeds 24 MB. Shorten the new posting.")
+    DATA.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=DATA, delete=False) as f:
+        f.write(raw)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(f.name, STATE)
+    return data["revision"]
+
+
+def change_record(action, job_id, expected):
+    """Move one record using only the server copy. Never accept a replacement board here."""
+    with LOCK:
+        data = read()
+        if not data or data["revision"] != expected:
+            raise ValueError("Your board changed. Reload before changing a record.")
+        jobs, trash = data["jobs"], data.setdefault("trash", [])
+        source = jobs if action == "trash" else trash
+        record = next((item for item in source if item["id"] == job_id), None)
+        if record is None:
+            raise ValueError("Record unavailable. Reload your board.")
+        if action == "trash":
+            trash.insert(0, record)
+        elif action == "restore":
+            jobs.insert(0, record)
+        elif action != "purge":
+            raise ValueError("Unknown record operation.")
+        source.remove(record)
+        validate(data)
+        ratings = board_ratings(data)
+        _write_validated(data, expected)
+        return {"state": data, "ratings": ratings}
+
+
+def board_ratings(data):
+    """Compute the current view without overwriting a single historical value."""
+    ratings = {}
+    for job in data["jobs"]:
+        current = dict(job, screeningVersion=1)
+        for key in ("match", "fit", "win"):
+            current.pop(key, None)
+        score = rate(current)
+        if not score["full"]:
+            score.update(match=None, fit=None, win=None)
+        score["model"] = "berlin-english-v1"
+        ratings[job["id"]] = score
+    return ratings
 
 
 search = Search(DATA, read, CLOUD)
@@ -120,16 +169,28 @@ def command(payload):
         if isinstance(payload, list) and len(payload) == 1:
             payload = payload[0]
         action = payload["action"]
+        if action in ("trash", "restore", "purge"):
+            return change_record(action, payload["id"], payload["expected"])
         if action == "load":
             data=read()
-            return {"state":data, "ratings":{j["id"]:rate(j) for j in data["jobs"]} if data else {}}
+            return {"state":data, "ratings":board_ratings(data) if data else {}}
         if action == "save":
             revision=store(payload["state"], payload["expected"])
-            return {"revision":revision, "ratings":{j["id"]:rate(j) for j in payload["state"]["jobs"]}}
+            return {"revision":revision, "ratings":board_ratings(payload["state"])}
         if action == "scan":
             return {"jobs": read_board(payload["board"])}
         if action == "fetch":
-            return {"job": resolve_public(payload["url"])}
+            job = import_posting(payload["url"],search)
+            return {"job":job, "scores":rate(job)}
+        if action == "read_posting":
+            text = providers.ocr(payload["image"]) if payload.get("image") else payload.get("text")
+            return {"job":providers.from_text(text)}
+        if action == "preview_posting":
+            job = {key:str(payload["job"].get(key) or "")[:25000]
+                   for key in ("company","title","location","description")}
+            return {"scores":rate(job)}
+        if action == "search_feedback":
+            return search.feedback(payload["kind"],payload["url"],payload["reason"])
         if action == "search_status":
             kind = "daily" if payload.get("kind") == "daily" else "manual"
             return {**search.status(kind,payload.get("full", True)), "mail": mail.status()}
@@ -164,7 +225,7 @@ def command(payload):
 
 def make_app():
     with gr.Blocks(title="Career Desk", analytics_enabled=False, fill_width=True) as ui:
-        script = "\n".join((ROOT / "frontend" / x).read_text() for x in ("engine.js", "desk.js"))
+        script = "\n".join((ROOT / "frontend" / x).read_text() for x in ("tailoring.js", "engine.js", "desk.js"))
         gr.HTML(html_template='<div id="career-desk">Opening your workspace…</div>',
                 apply_default_css=False, js_on_load=script, server_functions=[command])
     return ui

@@ -5,7 +5,6 @@ import json
 import os
 import re
 import secrets
-from pathlib import Path
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 from backend.schedule import clock,digest
@@ -105,13 +104,13 @@ class Mail:
                     self.config['scoredSent']=key
                     self.save()
                     return reply({})
-                result=digest(report,self.base)
+                result=digest(self.search.decorate(report),self.base)
                 result.update(id=key+'-scores',subject='Scores · '+result['subject'])
                 return reply(result)
             if request.headers.get('x-delivered')==key:
                 self.config['delivered']=key
                 self.save()
                 return reply({})
-            return reply(digest(report,self.base))
+            return reply(digest(self.search.decorate(report),self.base))
     def route(self):
         return Route('/daily-summary',self.endpoint,methods=['POST'])

@@ -18,24 +18,41 @@ def eligible(prefs,last,now):
 
 def digest(report,url):
     report=d.rated_report(report)
-    fresh=[j for j in report['jobs'] if j['new'] and d.recommend(j)]
+    # Keep translated versions and distinct requisitions in the app. In the
+    # limited digest prefer one copy per employer, title and workplace.
+    seen=set()
+    fresh=[]
+    def first(job):
+        title=re.sub(r'\b(?:[mfwxd] [mfwxd] (?:[mfwxd]|div)|all genders)\b','',d.norm(job['title'])).strip()
+        key=(d.norm(job['company']),title,job['scores'].get('work',{}).get('workplace',job['location']))
+        if key in seen:return False
+        seen.add(key)
+        return True
+    fresh=[j for j in report['jobs'] if j['new'] and d.recommend(j) and first(j)]
+    review=[j for j in report['jobs'] if j['new'] and j['tier']=='review'
+            and (j['scores']['match'] or 0)>=60 and j['scores']['fit']>=60 and first(j)]
     count=len(fresh)
     title=f"Career Desk · {count} new {'match' if count==1 else 'matches'} · {report['at'][:10]}"
     part=sum(s['status'] in {'failed','partial'} for s in report['sources'])
     body=[f"Your Berlin search on {report['at']} (Berlin time)",'',
-          f"{report['checked']:,} listings checked. {count} new recommendations (Match ≥ {d.MIN_MATCH}, Fit ≥ {d.MIN_FIT}). New listings before screening: {sum(bool(j['new']) for j in report['jobs'])}. Review all results in Career Desk.",
-          f"{part} sources incomplete or unavailable." if part else 'All selected sources responded.']
+          f"{report['checked']:,} listings checked. {count} new recommendations. {len(review)} to verify.",
+          f"{part} {'source' if part==1 else 'sources'} incomplete or unavailable." if part else 'All selected sources responded.']
     if not report['checked']:body.append('No listings could be checked. Please retry in Career Desk.')
-    if not report['baseline']:body.append('First daily search. These are currently available results, not necessarily newly posted.')
-    elif not count and report['checked']:body.append('No new roles cleared both thresholds today.')
-    body+=['', 'Review the daily results',url.rstrip('/')+'/?view=find&daily=1','']
-    body+=['Scores out of 100 · Match = skill signals · Fit = role alignment · Win = competitive standing.',
-           'Estimates based on the posting. Win is not a probability. A dash means more information is needed.','']
-    for j in fresh[:15]:
-        details=' · '.join([j['location'],j['source']]+list(j.get('tags',[]))[:2])
-        marks='    '.join(k.title()+' '+(str(j['scores'][k])+'/100' if j['scores'][k] is not None else '–') for k in ('match','fit','win'))
-        body.extend([j['title']+' · '+j['company'],marks,details,*j['scores']['checks'][:1],j['url'],''])
-    if count>15:body.append(f'Open Career Desk to see the other {count-15} results.')
+    if not report['baseline']:body.append('First search includes earlier postings.')
+    if not count:body.append('No new roles cleared all requirements today.')
+    body+=['', 'Review the daily results',url.rstrip('/')+'/?view=find&daily=1','',
+           'Strong matches require Berlin eligibility, no mandatory German, Match ≥ 75, Fit ≥ 75 and Win ≥ 45. Unspecified language has no penalty.',
+           'Scores are estimates. Win is not a probability.','']
+    items=fresh[:10]+review[:min(3,10-len(fresh[:10]))]
+    for j in items:
+        if j is items[0] or (review and j is review[0]):
+            body.append('Strong opportunities' if j['tier']=='strong' else 'Check before applying')
+        scores=j['scores']
+        work=scores.get('work',{})
+        details=' · '.join(filter(None,[j['location'],j['source'],work.get('language'),work.get('workplace')]))
+        marks='    '.join(k.title()+' '+str(scores[k])+'/100' for k in ('match','fit','win'))
+        body.extend([j['title']+' · '+j['company'],marks,details,*scores['checks'][:1],j['url'],''])
+    if count+len(review)>len(items):body.append('Open Career Desk to see the remaining results.')
     from urllib.parse import quote
     names={'Strategy & operations':'strategy operations','Transformation & change':'transformation',
            'Program management':'program manager','Quality & risk':'quality manager'}
@@ -48,7 +65,7 @@ def digest(report,url):
              'LinkedIn · https://www.linkedin.com/jobs/search/?keywords='+quote(words,safe='')+'&location='+region+'&f_TPR=r604800',
              'Stepstone · https://www.stepstone.de/jobs/'+quote('-'.join(words.lower().split()),safe='')+'/in-'+('berlin' if region=='Berlin' else 'deutschland'),
              'Glassdoor · https://www.glassdoor.de/Job/jobs.htm?sc.keyword='+quote(words,safe='')+'&locT='+('C&locId=2622109' if region=='Berlin' else 'N&locId=96')]
-    return {'id':report['at'][:10],'subject':title,'body':'\n'.join(body), 'html':email_html(body, fresh, count, report, url)}
+    return {'id':report['at'][:10],'subject':title,'body':'\n'.join(body), 'html':email_html(body, items, count, report, url)}
 
 class Search:
     def __init__(self,path,board,hosted=False):
@@ -72,6 +89,34 @@ class Search:
         return json.loads(file.read_bytes()) if file.exists() else default
     def write(self,name,value):
         d.replace(self.path/(name+'.json'),json.dumps(value,ensure_ascii=False).encode())
+    def decorate(self,report):
+        # Apply personal feedback to the search only. Never change saved application data.
+        if not report:return None
+        votes=self.data.get('feedback',{})
+        results=[]
+        for j in report['jobs']:
+            vote=votes.get(d.preference_key(j),{}).get('reason','')
+            tags=set(j.get('tags',[]))
+            changes=sum(1 if v['reason']=='Excellent recommendation' else -1
+                        for v in votes.values() if v['reason'] not in ('Wrong location','German required')
+                        and tags.intersection(v['tags']))
+            item=dict(j,feedback=vote,preferencePoints=max(-8,min(8,changes*2)))
+            results.append(item)
+        return d.rated_report(dict(report,jobs=results))
+
+    def feedback(self,kind,url,reason):
+        with self.lock:
+            report=self.reports.get(kind)
+            job=next((j for j in (report or {}).get('jobs',[]) if j['url']==url),None)
+            if not job or (reason and reason not in d.FEEDBACK):
+                raise ValueError('Refresh and choose a reason from this search.')
+            votes=self.data.setdefault('feedback',{})
+            key=d.preference_key(job)
+            if reason:votes[key]=dict(reason=reason,tags=job.get('tags',[]))
+            else:votes.pop(key,None)
+            self.write('history',self.data)
+            return self.status(kind)
+
     def change(self,filters,enabled,at):
         if not re.fullmatch(r'(?:[01]\d|2[0-3]):[0-5]\d',at):raise ValueError('Choose a valid Berlin time.')
         with self.lock:
@@ -84,8 +129,8 @@ class Search:
                       last=self.data['last'],dailyAvailable=bool(self.reports['daily']),manualAvailable=bool(self.reports['manual']))
             if full:
                 info.update(catalog=dict(focus=list(d.FOCUS),titles=list(d.TITLES),companies=sorted(d.BOARDS),
-                                         places=d.PLACES,default=d.DEFAULT,boards=list(d.REGIONAL)),
-                            report=d.rated_report(report) if report else None)
+                                         places=d.PLACES,default=d.DEFAULT,boards=list(d.REGIONAL),feedback=list(d.FEEDBACK)),
+                            report=self.decorate(report))
             return info
     def start(self,kind,filters=None,sync=False):
         with self.lock:
@@ -113,16 +158,42 @@ class Search:
                     if not report['checked']:return
                     seen={}
                     baseline=False
-                report.update(kind=kind,at=stamp,filters=config,baseline=baseline,version=3)
+                report.update(kind=kind,at=stamp,filters=config,baseline=baseline,version=4)
                 for j in report['jobs']:
                     keys={d.stable(k) for k in d.identities(j)}
                     prior=[seen[k] for k in keys if k in seen]
                     j['new']=not prior
                     j['first']=min(prior) if prior else stamp[:10]
                     seen.update({k:j['first'] for k in keys})
-                # Keep the entire match list, bound description payloads for low-memory devices.
-                for i,j in enumerate(report['jobs']):
-                    if i>=160:j['description']=''
+                # Only first-time or newly complete postings should qualify as new.
+                pending=self.data.setdefault(key+'Incomplete',[])
+                unfilled=set(pending)
+                for j in report['jobs']:
+                    code=d.stable(j['url'])
+                    if len(j.get('description','').strip())<180 or j.get('snippet'):
+                        unfilled.add(code)
+                    elif code in unfilled:
+                        j['new']=True
+                        unfilled.discard(code)
+                self.data[key+'Incomplete']=sorted(unfilled)[-5000:]
+                for meta in report['sources']:
+                    meta['unique']=sum(j['new'] and j.get('originSource')==meta['name'] for j in report['jobs'])
+                if kind=='daily':
+                    counts={}
+                    for job in self.decorate(report)['jobs']:
+                        if job['new'] and job['tier']=='strong':
+                            origin=job.get('originSource')
+                            counts[origin]=counts.get(origin,0)+1
+                    history=self.data.setdefault('weeklySources',{})
+                    today=datetime.fromisoformat(stamp[:10]).date()
+                    for day in list(history):
+                        if (today-datetime.fromisoformat(day).date()).days>=7:del history[day]
+                    history[stamp[:10]]={m['name']:{'new':m['unique'],'strong':counts.get(m['name'],0),
+                        'complete':int(m['status'] in ('ok','cached'))} for m in report['sources']}
+                    for m in report['sources']:
+                        days=[rows[m['name']] for rows in history.values() if m['name'] in rows]
+                        m['week']={k:sum(day[k] for day in days) for k in ('new','strong','complete')}
+                        m['week']['runs']=len(days)
                 self.write(kind,report)
                 self.reports[kind]=report
                 if report['checked']:
@@ -161,8 +232,12 @@ def email_html(body,fresh,count,report,url):
         '<h1 style="font-size:26px;margin:6px 0">'+str(count)+' new '+('match' if count==1 else 'matches')+'</h1>',
         esc(body[2])+' '+esc(body[3])+'</div><p>'+link(url.rstrip('/')+'/?view=find&daily=1','Review daily results in Career Desk')+'</p>']
     if not report['baseline']:parts.append('<p>Your first report includes earlier postings seen for the first time.</p>')
-    parts.append('<p style="font-size:14px"><b>Match</b> measures skill overlap. <b>Fit</b> weighs the role, level and location. <b>Win</b> estimates competitive standing. Scores are estimates out of 100. Win is not a probability. A dash means the posting needs more detail.</p>')
-    for j in fresh[:15]:
+    parts.append('<p style="font-size:14px"><b>Match</b> weighs skills and workplace requirements. Unconfirmed language carries no penalty. <b>Fit</b> weighs the role, level and location. <b>Win</b> estimates competitive standing. Scores are estimates out of 100. Win is not a probability. A dash means the posting needs more detail.</p>')
+    last=None
+    for j in fresh:
+        if j['tier']!=last:
+            last=j['tier']
+            parts.append('<h2>'+('Strong opportunities' if last=='strong' else 'Check before applying')+'</h2>')
         scores=j['scores']
         parts.append('<div style="background:white;border:1px solid #dfe6e2;padding:16px;border-radius:12px;margin:12px 0"><b>'+esc(j['company'])+'</b><h2 style="margin:5px 0 12px;font-size:18px">'+esc(j['title'])+'</h2>')
         parts.append('<table role="presentation" width="100%" style="border-spacing:3px"><tr>')
@@ -170,10 +245,12 @@ def email_html(body,fresh,count,report,url):
             score=scores[k]
             parts.append(f'<td width="33%" align="center" style="border-radius:8px;padding:8px 2px;background:{bg};color:{fg}"><b>{k.title()}</b><br><span style="font-size:23px;font-weight:bold">{score if score is not None else "–"}</span></td>')
         parts.append('</tr></table><p style="font-size:14px">'+esc(j['location'][:120])+' · '+esc(j['source'])+'</p>')
+        work=scores.get('work',{})
+        parts.append('<p>'+esc(' · '.join(filter(None,[work.get('language'),work.get('workplace')])))+'</p>')
         if scores['checks']:parts.append('<p style="color:#805314">'+esc(scores['checks'][0])+'</p>')
         if d.safe(j['url']):parts.append(link(j['url'],'Open posting'))
         parts.append('</div>')
-    if count>15:parts.append('<p>'+link(url.rstrip('/')+'/?view=find&daily=1','Review all '+str(count)+' new matches')+'</p>')
+    if count>10:parts.append('<p>'+link(url.rstrip('/')+'/?view=find&daily=1','Review all '+str(count)+' new matches')+'</p>')
     parts.append('<p>'+esc(body[-4])+'</p>')
     for item in body[-3:]:
         name,href=item.split(' · ',1)

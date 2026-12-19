@@ -500,3 +500,26 @@ body:has(#career-desk),.gradio-container:has(#career-desk) { background:#f6f7f5!
 #career-desk .classify p {font-size:13px;margin:6px 0 0;color:var(--muted)}
 #career-desk .anJob {min-width:0;overflow-wrap:anywhere}
 #career-desk .axRoles button.axMeter:hover {background:#f1f7f5}
+#career-desk .workplace{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 7px}
+#career-desk .workplace span{padding:5px 9px;border-radius:6px;background:#fff2d6;color:#714500;font-size:13px;font-weight:600}
+#career-desk .workplace .work-ok{background:#e2f4eb;color:#125541}
+#career-desk .workplace .work-blocked{background:#ffe9e5;color:#8f2f25}
+#career-desk small.quote{display:block;color:#40565a;font-size:13px;overflow-wrap:anywhere;line-height:1.55;border-left:3px solid #d2e2df;padding-left:9px;margin:8px 0}
+#career-desk .jobSearch .tiers{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 16px}
+#career-desk .ocrUpload{max-width:100%;min-width:0;font-size:13px}
+#career-desk .ocrUpload input{width:100%;max-width:245px}
+#career-desk #postingPreview:not(:empty){margin:15px 0;padding:16px;border:1px solid var(--line);border-radius:12px}
+
+#career-desk #draftReview {background:#f4faf7;border:1px solid #cce2da;border-radius:14px;padding:18px 20px;overflow-wrap:anywhere}
+#career-desk #draftReview strong {font-variant-numeric:tabular-nums;color:var(--sea);font-size:20px}
+#career-desk #draftReview p {font-size:14px;line-height:1.55;margin:.55em 0}
+#career-desk #draftReview details {padding:8px 0;border-top:1px solid #d5e6df}
+#career-desk #draftReview summary {cursor:pointer;font-weight:600}
+#career-desk #draftReview .proofTerm {padding:5px 0;border:0}
+#career-desk #draftReview .proofTerm summary {font-weight:400;font-size:14px}
+#career-desk #draftReview .draftMeasures {display:grid;grid-template-columns:repeat(auto-fit,minmax(166px,1fr));gap:7px;margin:12px 0}
+#career-desk #draftReview .draftMeasures span {display:flex;justify-content:space-between;font-size:13px;border-radius:6px;padding:8px 10px;background:white;gap:8px}
+
+#career-desk .recordControls, #career-desk .trashEntry {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:16px;padding:14px 0;overflow-wrap:anywhere}
+#career-desk button.danger {color:#963d35;background:transparent;border:1px solid #e6c6bd}
+#career-desk button.danger:hover {color:#792923;background:#fff2ee}

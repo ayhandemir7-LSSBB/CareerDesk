@@ -83,7 +83,7 @@ class DiscoveryTests(unittest.TestCase):
             self.assertEqual(len(r['jobs']),1)
             self.assertEqual(r['jobs'][0]['source'],'Greenhouse')
             self.assertEqual(r['duplicates'],1)
-            self.assertEqual(sum(m['status']=='failed' for m in r['sources']),2)
+            self.assertEqual(sum(m['status']=='failed' for m in r['sources']),len(d.REGIONAL)-1)
             self.assertFalse(d.run(self.root,d.options({'companies':['N26']}),[vacancy()])['jobs'])
     def test_scores(self):
         full=vacancy(title='Head of Operational Excellence', description=('Continuous improvement, Lean Six Sigma, AI adoption and program management. ' * 4))
@@ -150,9 +150,10 @@ class DiscoveryTests(unittest.TestCase):
         self.assertFalse(d.below_target('head of customer support'))
         self.assertFalse(d.below_target('ai agent transformation lead'))
         def item(i,title,m,f,w):
-            return vacancy(i,title=title,new=True,scores=dict(match=m,fit=f,win=w,checks=[]))
-        jobs=[item(1,'Weak overlap',28,76,58),item(2,'High fit',42,95,68),
-              item(3,'Strong overlap',74,80,61),item(4,'Sparse',None,62,None),
+            return vacancy(i,title=title,new=True,scores=dict(match=m,fit=f,win=w,checks=[],
+                work={'languageState':'ok','locationState':'ok','language':'English workplace','workplace':'Berlin'}))
+        jobs=[item(1,'Weak overlap',28,76,58),item(2,'High fit',78,95,68),
+              item(3,'Strong overlap',84,80,61),item(4,'Sparse',None,62,None),
               item(5,'Customer Support / Care Agent',81,85,65),
               item(6,'Low fit',82,38,25)]
         report=dict(jobs=jobs,checked=6,sources=[],baseline=True,at='2026-12-19 08:00')
@@ -177,7 +178,7 @@ class DiscoveryTests(unittest.TestCase):
         token=re.search(r'Bearer ([\w-]+)',script)[1]
         self.assertNotIn(token,m.file.read_text())
         headers={'Authorization':'Bearer '+token}
-        with patch.object(d,'run',return_value=dict(checked=1,jobs=[vacancy(description='Continuous improvement, Lean Six Sigma, AI adoption and program management. '*4)],sources=[])):self.s.start('daily',sync=True)
+        with patch.object(d,'run',return_value=dict(checked=1,jobs=[vacancy(description='English is the working language. Continuous improvement, Lean Six Sigma, AI adoption and program management. '*4)],sources=[])):self.s.start('daily',sync=True)
         sent=client.post(url,headers=headers)
         self.assertEqual(sent.status_code,200,sent.text[:100])
         self.assertIn('1 new match',sent.json()['subject'])

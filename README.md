@@ -12,7 +12,7 @@ Which roles justify an hour of tailoring, and what evidence from my work would m
 
 ## From a listing to an application
 
-1. **Find jobs.** Combine a location with a focus such as operational excellence or continuous improvement. Narrow the search by company or title. For a vacancy found elsewhere, use **Add posting** and paste the full text.
+1. **Find jobs.** Combine a location with a focus such as operational excellence or continuous improvement. Narrow the search by company or title. For a vacancy found elsewhere, use **Add posting**. Try the employer link, paste the description or read a screenshot. Check the preview before saving.
 2. **Check the evidence.** Save a role and review its requirements. A posting can mention Lean Six Sigma throughout and still require a language or tool I lack. The score breakdown flags what to check. **Portfolio** brings up the relevant project examples.
 3. **Prepare application.** Choose the evidence to feature and edit the drafts. The renderer checks the two-page CV and one-page cover letter for overflow before producing each PDF. I check the files and submit the application myself.
 4. **Track the outcome.** Record the submission date in **Applications**. **Follow-ups** brings it back for review after seven days unless I choose another date. Career Desk never contacts employers.
@@ -21,11 +21,11 @@ Which roles justify an hour of tailoring, and what evidence from my work would m
 
 | Score out of 100 | Question it helps answer |
 | --- | --- |
-| **Match** | How much of the posting overlaps with the skills in my profile? |
+| **Match** | How well does the vacancy align with my experience, discipline, seniority and workplace requirements? |
 | **Fit** | Do the discipline, seniority and location suit me? |
 | **Win** | How competitive might this application be for a shortlist, given the requirements and gaps? |
 
-Win is a ranking aid. A score of 60 does **not** mean a 60% chance of getting hired. Recorded Fit and Win values take precedence independently. The rules cap estimated Win at 70. Sparse postings can leave Match and Win blank. Employer prestige carries no weight.
+Win is a ranking aid. A score of 60 does **not** mean a 60% chance of getting hired. The board recomputes all three scores from complete postings when opened or saved. Original ratings remain available for comparison. The rules cap estimated Win at 70. Incomplete board entries stay unscored. Employer prestige carries no weight.
 
 ## Which applications lead to conversations?
 
@@ -41,6 +41,10 @@ Choose a period in **Analysis**, open **Caseworker report** and check the select
 
 Each row contains **submission date, employer, job title and current status**. The PDF has a name and a blank line for the customer number. Private notes, assessments and interview history stay out of the export. Incomplete applications appear under **Review records** until corrected. The user decides what to share.
 
+Use **Delete entry** on a saved or applied role to move it to **Your data → Trash**. Restore keeps its history. Permanent deletion requires a separate confirmation. Deleting a record has no effect on a submission made to an employer.
+
+See [Application drafts](docs/application-drafts.md) for private evidence import, editing, document readiness and repetition checks.
+
 ## How it runs
 
 Python and Gradio serve a single-user workspace. JavaScript handles the interactive views and draft selection. Matching and writing use local rules and private project evidence. ReportLab renders the PDFs. The app does not send the CV to job boards or an external language model.
@@ -48,7 +52,9 @@ Python and Gradio serve a single-user workspace. JavaScript handles the interact
 <details>
 <summary><strong>Search coverage, daily checks and optional email</strong></summary>
 
-The automated search reads public postings from Greenhouse, Ashby, Lever and SmartRecruiters, plus Arbeitnow, Berlin Startup Jobs and Remotive. **Search details** identifies unavailable or partial feeds. LinkedIn, Stepstone and Glassdoor open as separate searches and stay outside the automated totals.
+The Berlin search uses registered employer boards and four public job feeds. **Search details** identifies unavailable and partial feeds, missing descriptions and the number of new strong matches per source over seven days. The catalog is a watchlist. A configured source can be unavailable or have no eligible jobs. [Search configuration and tests](docs/daily-search.md) explains the connectors and optional dedicated alert mailbox.
+
+An unspecified working language carries no scoring penalty. Mandatory German or relocation excludes a vacancy from the email. You can still inspect it under **Excluded**. **Nearby** covers Berlin surroundings. The main digest requires Match of at least 75, Fit of at least 75 and Win of at least 45. A separate review section can use spare slots, with at most ten postings in total. Feedback is reversible and stays in the private search history.
 
 The hosted scheduler defaults to **08:00 Europe/Berlin** and catches up after a restart. Local scheduling starts off. Change the time or pause the search in **Find jobs**. Manual and scheduled searches maintain separate histories. “New” means first seen in that history, even if an employer posted the role earlier.
 

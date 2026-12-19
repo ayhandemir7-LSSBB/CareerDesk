@@ -8,8 +8,9 @@ const Desk=(()=>{
   {name:'Risk & controls',re:/fraud|abuse|access control|risk mitigation|trust (?:and|&) safety|internal control|governance|compliance|access management|permission|integrity/gi,point:1},
   {name:'Business planning',re:/business steering|business operations|annual planning|corporate planning|strategy execution|strategy.execution|planning cycle|strategic planning|investment priorities|business cases?|decision rights|steering committee|business planning|portfolio management|strategy (?:and|&) operations/gi,point:0}
  ];
- let rules={};
- function personalise(p){rules=p.rules;for(const t of themes){let item=p.themes.find(r=>r.name===t.name);if(!item)throw Error('Missing evidence for '+t.name);for(const field of ['tag','ask','action','fact'])t[field]=item[field]}}
+ let rules={},profile;
+ const writer=()=>typeof Tailoring!=='undefined'?Tailoring:require('./tailoring.js');
+ function personalise(p){profile=p;rules=p.rules;for(const t of themes){let item=p.themes.find(r=>r.name===t.name);if(!item)throw Error('Missing evidence for '+t.name);for(const field of ['tag','ask','action','fact'])t[field]=item[field]}}
  const norm=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,' ').replace(/\b(?:m w d|f m d|all genders|gmbh|d f m)\b/g,'').trim().replace(/ +/g,' ');
  const key=j=>norm(j.company.split(' (')[0])+'|'+norm(j.title);
  const safe=x=>{try{let u=new URL(x);return u.protocol==='https:'&&!u.username&&!u.password?u.href:''}catch{return ''}};
@@ -35,11 +36,9 @@ const Desk=(()=>{
    const verdict=issues.length?'Check first':!evidence.length?'Low overlap':priority>=48?'Prioritise':'Review';
    return {issues,checks,evidence,priority,verdict,ranking};
  }
- function draft(j,p,choice){
-   let r=assess(j),lead=themes.find(t=>t.name===choice)||r.ranking[0];
-   let order=[...new Set([lead.point,...r.ranking.map(x=>x.point)])];
-   const letter=['Dear Hiring Team,','I am applying for the '+j.title+' role at '+j.company+'. The part I would most like to take on is '+lead.ask+'.',lead.fact,p.example,lead.action+' I would welcome a conversation about where this would make the biggest difference at '+j.company+'.','Best regards,\n'+p.head[0]].join('\n\n');
-   return {tag:lead.tag+p.suffix,intro:p.intro,bullets:order.map(i=>p.points[i]),letter,focus:lead.name,contact:'Hi [name],\n\nI saw the '+j.title+' role at '+j.company+'. I’m particularly interested in '+lead.ask+'. '+lead.fact.split('. ')[0].replace(/[.]$/,'')+'. Would you be open to a short conversation about what the team needs most in the first six months?\n\nBest,\n'+p.head[0].split(' ')[0]};
+ function draft(j,p,choice,extra=[]){
+   const lead=themes.find(t=>t.name===choice)||assess(j).ranking[0];
+   return writer().create(j,p,extra,lead,choice);
  }
  function pages(j,p,d){
    const header=[['name',p.head[0].toUpperCase()],['tag',d.tag],['contact',p.head[2]],['links',p.head[3]]];
@@ -49,7 +48,7 @@ const Desk=(()=>{
    if(d.focus==='AI delivery') [sections[9],sections[10]]=[sections[10],sections[9]];
    let skill=sections.findIndex(([k])=>k==='skill'),offset={'AI delivery':2,'Manufacturing':3,'Customer experience':1,'Business planning':1}[d.focus]||0;
    if(skill>=0&&offset)sections.splice(skill,0,sections.splice(skill+offset,1)[0]);
-   return {cv:rows([...header,['section','EXECUTIVE SUMMARY'],['body',d.intro],...d.bullets.map(t=>['lead',t]),...sections]),letter:rows([...header,['subject',j.title+' · '+j.company],...d.letter.split(/\n\n+/).map(t=>['letter',t])])};
+   return {cv:rows([...header,['section','EXECUTIVE SUMMARY'],['body',d.intro],...d.bullets.map(t=>['lead',t]),...sections]),letter:rows([...header,['subject',writer().display(j.title+' · '+j.company)],...d.letter.split(/\n\n+/).map(t=>['letter',t])])};
  }
  function validate(d){
   let t=[d.tag,d.intro,...d.bullets,d.letter,d.contact].join('\n'),errors=[];
@@ -57,7 +56,7 @@ const Desk=(()=>{
   if(/\bL[4-7]\b|fully compliant|\$8B\b|—/i.test(t))errors.push('Remove internal levels, compliance guarantees, broad estimates or em dashes.');
   const sums=t.match(/\$[\d.,]+[kKMB]+\+?/g)||[];
   if(sums.some(v=>!rules.money.includes(v)))errors.push('Review the amount against the approved figures.');
-  if(!d.intro.includes(rules.total)||!d.bullets.join(' ').includes(rules.control))errors.push('Preserve the confirmed total and the control gap amount.');
+  if(!d.intro.includes(rules.total)||![...d.bullets,...(d.tailoring?profile.sections.map(x=>x[1]):[])].join(' ').includes(rules.control))errors.push('Preserve the confirmed total and the control gap amount.');
   if(t.split('\n').some(s=>s.includes(rules.opportunity)&&!/opportunity/i.test(s)))errors.push('Label the packing gap as an opportunity.');
   if(t.split('\n').some(s=>s.includes(rules.test)&&(!/synthetic/i.test(s)||!/(?:3|three) (?:testers|people)/i.test(s))))errors.push('Include the synthetic data and three testers beside the result.');
   return errors;
@@ -79,8 +78,17 @@ const Desk=(()=>{
     return {...c,matched:[...new Set(matched)],weight};
   }).filter(c=>c.weight>=3).sort((a,b)=>b.weight-a.weight).slice(0,4)
  }
- function canonical(url){let u=safe(url);if(!u)return url;let a=new URL(u);return a.origin+a.pathname.replace(/\/$/,'')+'|'+(a.searchParams.get('gh_jid')||a.searchParams.get('jobId')||a.searchParams.get('jobid')||a.searchParams.get('id')||a.searchParams.get('jk')||'')}
- function dedup(all,j){return all.find(r=>(!j.id||r.id!==j.id)&&(key(r)===key(j)||(r.url&&j.url&&canonical(r.url)===canonical(j.url))))}
+ function canonical(url){let u=safe(url);if(!u)return url;let a=new URL(u);return a.origin+a.pathname.replace(/(?:\/apply)?\/?$/,'')+'|'+(a.searchParams.get('gh_jid')||a.searchParams.get('jobId')||a.searchParams.get('jobid')||a.searchParams.get('id')||a.searchParams.get('jk')||a.searchParams.get('job')||a.searchParams.get('pid')||a.searchParams.get('currentJobId')||a.searchParams.get('jl')||'')}
+ function dedup(all,j){
+   return all.find(r=>{
+     if(j.id&&r.id===j.id)return false;
+     if(r.url&&j.url&&canonical(r.url)===canonical(j.url))return true;
+     if(key(r)!==key(j))return false;
+     if(r.location&&j.location&&norm(r.location)!==norm(j.location))return false;
+     if(r.url&&j.url&&safe(r.url)&&safe(j.url))return new URL(r.url).host!==new URL(j.url).host&&!!j.description&&norm(j.description)===norm(r.description);
+     return true;
+   })
+ }
  function shortlist(js,all){
   let fresh=[];for(let j of js){if(!j.company||!j.title||!safe(j.url))continue;
     if(!/berlin|potsdam|oranienburg|remote|germany|deutschland|europe/i.test(j.location)||!/(?:operation|process|excellence|change management|quality|transformation|customer experience|support|continuous improvement|artificial intelligence|\bAI\b|improvement|program manager|programme manager|automation|strategy)/i.test(j.title))continue;

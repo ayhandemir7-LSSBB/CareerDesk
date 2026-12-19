@@ -12,6 +12,11 @@ backend/**
 !backend/schedule.py
 !frontend/
 frontend/**
+!frontend/tailoring.js
 !frontend/desk.js
 !frontend/engine.js
 !frontend/style.css
+
+!backend/providers.py
+!backend/screening.py
+!backend/alerts.py

@@ -1,5 +1,7 @@
 """Public employer requests. No private data is passed to the boards."""
 import html
+import gzip
+import json
 import re
 from urllib.parse import urlparse
 import requests
@@ -37,7 +39,6 @@ def read_board(board, job=""):
                 contents.extend(chunk)
                 if len(contents) > 40_000_000:
                     raise ValueError("Board too large. Import a single Greenhouse job instead.")
-        import json
         data = json.loads(contents)
         entries = [data] if job else data["jobs"]
         return [listing(board, x) for x in entries if x.get("absolute_url", "").startswith("https://") and x.get("title")]
@@ -57,7 +58,7 @@ def resolve(url):
     return roles[0]
 
 
-def resolve_public(url):
+def _original(url):
     """Autofill only from known public endpoints, never from arbitrary URLs."""
     from backend import discovery as d
     u=urlparse(url)
@@ -79,3 +80,56 @@ def resolve_public(url):
         except Exception:
             pass
     raise ValueError('This link could not be filled automatically. Paste the company, job title and description.')
+
+def resolve_public(url, reports=()):
+    """Only registered employer sites or known recruiting systems may be read."""
+    from . import alerts, providers, discovery
+    if not isinstance(url,str) or not discovery.safe(url) or len(url)>2500:
+        raise ValueError('Enter an HTTPS vacancy URL without login details.')
+    host=urlparse(url).netloc.lower()
+    if alerts.provider(url):
+        lead=alerts.extract(url)
+        if not lead:raise ValueError('Use the job detail link or paste the description from the alert.')
+        return alerts.find_copy(lead,reports)
+    if host in {'boards.greenhouse.io','job-boards.greenhouse.io','job-boards.eu.greenhouse.io',
+                'jobs.ashbyhq.com','jobs.lever.co','jobs.smartrecruiters.com'}:
+        return _original(url)
+    try:
+        return providers.public_page(url)
+    except (requests.RequestException,KeyError,ValueError,TypeError,AttributeError,IndexError) as err:
+        if host=='gea.wd3.myworkdayjobs.com':
+            m=re.fullmatch(r'/(?:[a-z]{2}-[A-Z]{2}/)?GEACareers/job/([^/]+)/(.+?)_(JR-\d+)(?:-\d+)?(?:/apply)?/?',urlparse(url).path)
+            if m:
+                from urllib.parse import unquote
+                return dict(company='GEA',title=unquote(m[2]).replace('-',' ').strip(),location=unquote(m[1]),
+                            url='https://www.gea.com/en/careers/apply-now/item/?job='+m[3],
+                            source='Workday',description='',snippet=True)
+        if type(err) is ValueError and str(err).startswith(('Site not connected','Use the','Full description','Check the','This site')):
+            raise
+        if isinstance(err,requests.Timeout):raise ValueError('The employer site timed out. Retry or paste the text.') from err
+        raise ValueError('The employer did not return a readable vacancy. Paste the full text or choose a screenshot.') from err
+
+
+def import_posting(url, search):
+    """Reuse only complete public imports for a day. Never cache a failed read or an alert."""
+    from time import time
+    from . import alerts
+    from .discovery import stable, replace, safe
+    if not isinstance(url,str) or not safe(url) or len(url)>2500:
+        raise ValueError('Enter an HTTPS vacancy URL.')
+    if alerts.provider(url):
+        return resolve_public(url, list(search.reports.values()))
+    cache=search.path/'sources'/(stable('import|'+url)+'.gz')
+    try:
+        if time()-cache.stat().st_mtime<86400:
+            cached=json.loads(gzip.decompress(cache.read_bytes()))
+            return dict(cached,cachedImport=True)
+    except (OSError,ValueError,EOFError):
+        pass
+    job=resolve_public(url)
+    if len((job.get('description') or '').strip())>=180 and not job.get('snippet') and safe(job.get('url')):
+        try:
+            replace(cache,gzip.compress(json.dumps(job).encode()))
+        except OSError:
+            pass  # A temporarily full cache must not lose a successful import.
+    return job
