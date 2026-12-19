@@ -15,6 +15,7 @@ frontend/**
 !frontend/tailoring.js
 !frontend/desk.js
 !frontend/engine.js
+!frontend/interactions.js
 !frontend/style.css
 
 !backend/providers.py

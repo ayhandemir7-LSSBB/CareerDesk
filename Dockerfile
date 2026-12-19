@@ -6,5 +6,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app.py ./
 COPY backend/ ./backend/
 COPY frontend/ ./frontend/
+# Load the packaged UI before Render replaces the running service.
+RUN python -B -c "from app import make_app, ROOT; (ROOT / 'frontend/style.css').read_text(); make_app()"
 ENV DESK_CLOUD=1 PYTHONUNBUFFERED=1
 CMD ["python", "app.py"]
