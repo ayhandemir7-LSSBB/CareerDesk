@@ -664,7 +664,7 @@ body:has(#career-desk),.gradio-container:has(#career-desk) { background:#f6f7f5!
   #career-desk .jobRow .status {max-width:84px}
 }
 
-/* Portfolio → GitHub. All colours and layout are local to the demo cards and dialogs. */
+/* Portfolio → Ironhack and GitHub. All colours and layout are local to the demo cards and dialogs. */
 #career-desk .gh-spreekorb { --accent:#096a67; --wash:#d3eee7 }
 #career-desk .gh-fix { --accent:#405f1f; --wash:#e8f0d7 }
 #career-desk .gh-canyon { --accent:#204fb4; --wash:#dbe7fd }

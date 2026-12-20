@@ -1,7 +1,7 @@
-/* Portfolio → GitHub only. Repository names, not profile order, identify the demos.
+/* Ironhack and GitHub share one gallery and image cache. Repository names identify the demos.
    Each screen has a short label and a description. Each step names the actor,
    their action, what changes, and optional branches at a decision or handoff. */
-function githubGallery({api,e,icon,link,norm}) {
+function projectGallery({api,e,icon,link,norm}) {
  const tours = new Map([
   ['ecommerce_customersatisfaction_adiadoption', {
    album:'spreekorb', field:'Customer service', source:'Synthetic support emails', start:'mail', focus:1,
@@ -171,13 +171,15 @@ function githubGallery({api,e,icon,link,norm}) {
   return '<details class="ghWork"><summary>My contribution</summary><p>'+e(c.process)+'</p>'+
    (c.result?'<p>'+e(c.result)+'</p>':'')+'<div class="tags">'+(c.tags||[]).map(t=>'<span>'+e(t)+'</span>').join('')+'</div></details>';
  }
- function card({c,t}){
-  if(!t)return '<article class="ghCard ghUnknown"><h3>'+e(c.name)+'</h3><p>'+e(c.process)+'</p>'+
+ function card({c,t},iron){
+  const role=iron?[c.role,c.year].filter(Boolean).join(' · '):'';
+  const heading='<h3>'+e(c.name)+'</h3>'+(role?'<div class="ghSource">'+e(role)+'</div>':'');
+  if(!t)return '<article class="ghCard ghUnknown">'+heading+'<p>'+e(c.process)+'</p>'+
    (c.result?'<p>'+e(c.result)+'</p>':'')+link(c)+'</article>';
   return '<article class="ghCard gh-'+t.album+'">'+
    '<button type="button" class="ghCover" aria-haspopup="dialog" aria-label="Explore '+e(c.name)+' screenshots and process map">'+
    '<span class="ghWindow"><span class="ghPlaceholder">Loading preview…</span></span></button>'+
-   '<div class="ghCopy"><div class="ghKicker">'+mark(t.start)+e(t.field)+'</div><h3>'+e(c.name)+'</h3><p>'+e(t.summary)+'</p>'+
+   '<div class="ghCopy"><div class="ghKicker">'+mark(t.start)+e(t.field)+'</div>'+heading+'<p>'+e(t.summary)+'</p>'+
    '<div class="ghRoute">'+e(t.from)+icon('arrow')+e(t.to)+'</div>'+
    '<div class="ghActions"><button type="button" class="ghExplore" aria-haspopup="dialog" aria-label="View '+e(c.name)+' process map">'+mark('route')+'View process map</button>'+link(c)+'</div></div></article>';
  }
@@ -286,11 +288,13 @@ function githubGallery({api,e,icon,link,norm}) {
   load();
   if(openMap)showMap();
  }
- return function renderGallery(parent,projects,key){
+ return function renderGallery(parent,projects,key,collection){
+  const iron=collection==='iron';
   const rows=projects.map(c=>({c,t:tours.get(String(c.repo).toLowerCase())})).filter(({c,t})=>
    !key||norm([c.id,c.name,c.process,c.year,c.group,c.role,c.repo,c.result,...(c.tags||[]),
     t?.field,t?.summary,t?.from,t?.to,t?.screens.flat(),t?.flow.flat(Infinity)].join(' ')).includes(key));
-  parent.innerHTML=rows.length?rows.map(card).join(''):'<p class="summary" role="status">No matching repositories. Try a project name or skill.</p>';
+  const empty=iron?'No matching Ironhack projects.':'No matching repositories.';
+  parent.innerHTML=rows.length?rows.map(row=>card(row,iron)).join(''):'<p class="summary" role="status">'+empty+' Try a project name or skill.</p>';
   const entries=Array.from(parent.querySelectorAll('.ghCard'));
   entries.forEach((entry,i)=>{
    entry.querySelectorAll('button').forEach(button=>button.onclick=()=>showTour(parent,rows[i],button.classList.contains('ghExplore')));

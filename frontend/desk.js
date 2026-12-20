@@ -246,16 +246,16 @@ function caseItem(c){
  (c.repo?ext(gh(c.repo),'View repository'):'')+'</div>'+visualBack(c)+
  '<button type="button" class="flip" data-act="flip" aria-expanded="false">'+icon('stories')+'<span>View visual</span></button></article>';
 }
+const gallerySearch={iron:'Search Ironhack projects or skills',github:'Search repositories or skills'};
 let renderGallery;
 function portfolio(){
  if(!projects().length)collection='career';
  const groups=projects().length?{iron:'Ironhack',side:'Other builds',career:'Career projects',github:'GitHub'}:{career:'Career projects'};
- const info={iron:'Bootcamp projects and your contribution to each one.',side:'Personal projects and independent builds.',career:'Use these examples for interview stories and application evidence.',github:'Explore each project through screenshots and a process map.'};
- const github=collection==='github';
- const searchLabel=github?'Search repositories or skills':'Search all projects or skills';
- q('#canvas').innerHTML=top(github?'Follow a user from their first request to the outcome.':'Choose a project to support your next application.',account()?ext(gh(),'GitHub profile','outline'):false)+
+ const info={iron:'Explore each bootcamp project through screenshots and a process map.',side:'Personal projects and independent builds.',career:'Use these examples for interview stories and application evidence.',github:'Explore each project through screenshots and a process map.'};
+ const searchLabel=gallerySearch[collection];
+ q('#canvas').innerHTML=top(searchLabel?'Follow a user from their first request to the outcome.':'Choose a project to support your next application.',account()?ext(gh(),'GitHub profile','outline'):false)+
  '<div class="tabs" id="portfolioTabs"'+glide('projects','Portfolio sections')+'>'+Object.entries(groups).map(([id,t])=>choice('portfolio',t+' <small>'+projectSet(id).length+'</small>',id,collection===id)).join('')+'</div>'+
- '<div class="between searchBand"><p>'+info[collection]+'</p><input type="search" id="caseSearch" placeholder="'+searchLabel+'" aria-label="'+(github?searchLabel:'Search all projects')+'"></div><div class="cases" id="cases"></div>';
+ '<div class="between searchBand"><p>'+info[collection]+'</p><input type="search" id="caseSearch" placeholder="'+(searchLabel||'Search all projects or skills')+'" aria-label="'+(searchLabel||'Search all projects')+'"></div><div class="cases" id="cases"></div>';
  searchCases('');
 }
 function projectSet(key){
@@ -265,9 +265,9 @@ function projectSet(key){
 }
 function searchCases(text){
  const key=Desk.norm(text);
- if(collection==='github'){
-  renderGallery??=githubGallery({api,e,icon,link:c=>ext(gh(c.repo),'GitHub'),norm:Desk.norm});
-  return renderGallery(q('#cases'),projectSet('github'),key);
+ if(gallerySearch[collection]){
+  renderGallery??=projectGallery({api,e,icon,link:c=>c.repo?ext(gh(c.repo),'GitHub'):'',norm:Desk.norm});
+  return renderGallery(q('#cases'),projectSet(collection),key,collection);
  }
  const list=key?[...projects(),...work()].filter(c=>Desk.norm([c.id,c.name,c.process,c.year,c.group,c.role,c.repo,c.result,...c.tags].join(' ')).includes(key)):projectSet(collection);
  q('#cases').innerHTML=(key?'<p class="summary">'+list.length+' results across all projects</p>':'')+list.map(caseItem).join('')||'<p class="summary">Nothing here yet. Try Career projects.</p>';
