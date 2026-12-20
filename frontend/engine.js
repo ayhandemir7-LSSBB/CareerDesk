@@ -37,26 +37,37 @@ const Desk=(()=>{
    return {issues,checks,evidence,priority,verdict,ranking};
  }
  function draft(j,p,choice,extra=[]){
-   const lead=themes.find(t=>t.name===choice)||assess(j).ranking[0];
+   const ranking=assess(j).ranking;
+   const lead=themes.find(t=>t.name===choice)||ranking.find(t=>j.title.match(t.re))||ranking[0];
    return writer().create(j,p,extra,lead,choice);
  }
  function pages(j,p,d){
    const header=[['name',p.head[0].toUpperCase()],['tag',d.tag],['contact',p.head[2]],['links',p.head[3]]];
    const rows=a=>a.map(([kind,text])=>({kind,text}));
-   let sections=p.sections.map(a=>[...a]);
-   if(d.focus==='Business planning') [sections[14],sections[15]]=[sections[15],sections[14]];
-   if(d.focus==='AI delivery') [sections[9],sections[10]]=[sections[10],sections[9]];
-   let skill=sections.findIndex(([k])=>k==='skill'),offset={'AI delivery':2,'Manufacturing':3,'Customer experience':1,'Business planning':1}[d.focus]||0;
-   if(skill>=0&&offset)sections.splice(skill,0,sections.splice(skill+offset,1)[0]);
-   return {cv:rows([...header,['section','EXECUTIVE SUMMARY'],['body',d.intro],...d.bullets.map(t=>['lead',t]),...sections]),letter:rows([...header,['subject',writer().display(j.title+' · '+j.company)],...d.letter.split(/\n\n+/).map(t=>['letter',t])])};
+   let sections=d.tailoring?.sections;
+   if(!sections){
+     // Legacy drafts retain their original section order.
+     sections=p.sections.map(a=>[...a]);
+     if(d.focus==='Business planning'&&sections.length>15) [sections[14],sections[15]]=[sections[15],sections[14]];
+     if(d.focus==='AI delivery'&&sections.length>10) [sections[9],sections[10]]=[sections[10],sections[9]];
+     let skill=sections.findIndex(([k])=>k==='skill'),offset={'AI delivery':2,'Manufacturing':3,'Customer experience':1,'Business planning':1}[d.focus]||0;
+     if(skill>=0&&offset&&sections[skill+offset])sections.splice(skill,0,sections.splice(skill+offset,1)[0]);
+   }
+   const subject=d.tailoring?.version===2?writer().roleName(j):j.title;
+   const documents={cv:rows([...header,['section','EXECUTIVE SUMMARY'],['body',d.intro],...d.bullets.map(t=>['lead',t]),...sections]),letter:rows([...header,['subject',writer().display(subject+' · '+j.company)],...d.letter.split(/\n\n+/).map(t=>['letter',t])])};
+   if(d.tailoring?.version===2){
+     documents.cv[0].balanced=true;
+     documents.letter[0].balanced=true;
+   }
+   return documents;
  }
  function validate(d){
   let t=[d.tag,d.intro,...d.bullets,d.letter,d.contact].join('\n'),errors=[];
-  if(!d.tag.trim()||!d.intro.trim()||!d.letter.trim()||d.bullets.some(x=>!x.trim()))errors.push('Complete all document fields.');
+  if(!d.bullets.length||!d.tag.trim()||!d.intro.trim()||!d.letter.trim()||d.bullets.some(x=>!x.trim()))errors.push('Complete all document fields.');
   if(/\bL[4-7]\b|fully compliant|\$8B\b|—/i.test(t))errors.push('Remove internal levels, compliance guarantees, broad estimates or em dashes.');
   const sums=t.match(/\$[\d.,]+[kKMB]+\+?/g)||[];
   if(sums.some(v=>!rules.money.includes(v)))errors.push('Review the amount against the approved figures.');
-  if(!d.intro.includes(rules.total)||![...d.bullets,...(d.tailoring?profile.sections.map(x=>x[1]):[])].join(' ').includes(rules.control))errors.push('Preserve the confirmed total and the control gap amount.');
+  if(!d.intro.includes(rules.total)||![...d.bullets,...(d.tailoring?(d.tailoring.sections||profile.sections).map(x=>x[1]):[])].join(' ').includes(rules.control))errors.push('Preserve the confirmed total and the control gap amount.');
   if(t.split('\n').some(s=>s.includes(rules.opportunity)&&!/opportunity/i.test(s)))errors.push('Label the packing gap as an opportunity.');
   if(t.split('\n').some(s=>s.includes(rules.test)&&(!/synthetic/i.test(s)||!/(?:3|three) (?:testers|people)/i.test(s))))errors.push('Include the synthetic data and three testers beside the result.');
   return errors;

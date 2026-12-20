@@ -59,7 +59,72 @@ function run(){
  const gap={...job,title:'Lead',description:'No specific details available.'};
  A.equal(T.review(gap,profile,D.draft(gap,profile)).score,null);
  A.equal(T.display('🌐 Test — Role'),'Test - Role');
+ evidenceRegression();
  console.log('Tailoring passed. Evidence, role swaps, optional skills, gaps, stale drafts, duplicate warnings, manual edits and locked figures.');
+}
+function evidenceRegression(){
+ const p=structuredClone(profile);
+ p.intro='I spent 12 years in manufacturing and service. '+p.intro;
+ p.cases=[
+   {id:'label',name:'QA',tags:['AI'],process:'Quality Review / Assistant Evaluation'},
+   {id:'noun',name:'IT',tags:['AI'],process:'AI agent design and document automation.'},
+   {id:'heading',name:'Service',tags:['AI'],process:'Managed Services / Delivery'},
+   {id:'mixed',name:'Pilot',tags:['AI'],process:'AI test / Service Quality',result:'We improved accuracy in a small test.'}
+ ];
+ p.sections=[
+   ['section','PROFESSIONAL EXPERIENCE'],['role','Quality lead'],
+   ['bullet','Led a manufacturing programme involving eight factories.'],
+   ['bullet','Built a policy assistant for AI adoption and governance.'],
+   ['role','Earlier roles'],['bullet','Led a team running internal controls for three years.'],
+   ['page',''],['section','CAREER TRAJECTORY'],...p.sections.slice(4,7),
+   ['section','CORE SKILLS'],['skill','Operations: Manufacturing · Quality'],
+   ['skill','Technology: AI · SQL'],['section','CERTIFICATIONS'],['skill','Training: Controls']
+ ];
+ const role={...job,title:'AI Adoption and Governance Lead',description:'Your mission\nWork with AI Champions on enterprise intake. Integrate systems with MCP connectors. Define governance for workflow automation.\nBenefits\nFree courses in Celonis.'};
+ const alt={...role,title:'Manufacturing Manager',description:'Lead manufacturing and quality assurance in factories.'};
+ const detailed={id:'proof',name:'Policy assistant',tags:['AI'],
+   claim:'AI adoption: built an assistant for governance reviews and cut waiting time by 40%.',
+   anchor:'Built a policy assistant',
+   detail:'Built an AI governance assistant. Reviewers checked exceptions and cut waiting time by 40%.',
+   story:'I built an assistant that checked a request against our policy. Reviewers handled exceptions and cut waiting time by 40%.',
+   skill:'Governance: Access controls · Review procedures'};
+ const original=structuredClone(p);
+ D.personalise(p);
+ const base=T.sources(p);
+ A.ok(!base.some(x=>p.cases.some(c=>c.id===x.id)));
+ const fallback=D.draft(role,p);
+ A.match(fallback.bullets[0],/policy assistant/);
+ A.match(fallback.intro,/12 years/);
+ A.ok(!fallback.letter.includes('Assistant Evaluation'));
+ const extras=T.pack({format:'career-evidence-v1',projects:[detailed]});
+ const current=D.draft(role,p,'',extras);
+ A.equal(current.tailoring.version,2);
+ A.equal(current.bullets.length,4);
+ A.ok(current.letter.includes(detailed.story)&&current.letter.includes('MCP'));
+ A.ok(!current.letter.includes('Celonis'));
+ A.equal(current.bullets.filter(v=>v.includes('assistant')).length,1);
+ A.deepEqual(T.review(role,p,current,extras).unknown,[]);
+ A.ok(T.review(role,p,current,extras).refs.every(x=>x.verified));
+ const rows=D.pages(role,p,current).cv, text=rows.map(r=>r.text);
+ A.equal(rows.find(r=>r.kind==='bullet').text,detailed.detail);
+ A.equal(rows.find(r=>r.kind==='skill').text,detailed.skill);
+ A.equal(rows[text.indexOf('Earlier roles')-1].kind,'page');
+ A.equal(text.at(-1),'Training: Controls');
+ const updated=D.draft(alt,p,'',extras);
+ A.match(D.pages(alt,p,updated).cv.find(r=>r.kind==='bullet').text,/manufacturing/);
+ A.ok(!updated.letter.includes('MCP'));
+ A.deepEqual(p,original);
+ A.deepEqual(D.pages(alt,p,current).cv,rows);
+ A.throws(()=>T.pack({format:'career-evidence-v1',projects:[{...detailed,anchor:''}]}));
+ const other=structuredClone(p);
+ other.sections.push(['bullet','Built a policy assistant for another firm.']);
+ A.equal(T.sources(other,extras).find(x=>x.id==='proof').detail,'');
+ const gap=structuredClone(p);gap.points=['Technology and Data Governance'];gap.sections=[];
+ const blank=D.draft(role,gap);
+ A.equal(blank.bullets.length,0);
+ A.ok(D.validate(blank).length);
+ A.ok(T.review(role,gap,blank).flags.some(s=>s.includes('Fewer than four')));
+ D.personalise(profile);
 }
 if(require.main===module)run();
 module.exports={profile,pack,job,other};

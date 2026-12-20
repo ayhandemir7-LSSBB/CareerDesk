@@ -38,13 +38,25 @@ def render(rows, pages, rules):
     if not isinstance(rows, list) or not 5 < len(rows) <= 120:
         raise ValueError("Invalid document length.")
     with LOCK:
+        # A longer role title or extra lines of evidence can change a page
+        # break. Try the more readable layout first, then the original spacing.
+        if rows[0].get("balanced") is True:
+            try:
+                return _render(rows, pages, rules, spacious=True)
+            except _Overflow:
+                pass
         return _render(rows, pages, rules)
 
 
-def _render(rows, pages, rules):
+class _Overflow(ValueError):
+    """Only overflow can be retried. Never suppress a failed content check."""
+
+
+def _render(rows, pages, rules, spacious=False):
     out = BytesIO()
     width, height = A4
-    margin, page = 28.45, 1
+    letter = pages == 1 and spacious
+    margin, page = (46 if letter else 28.45), 1
     pdf = Canvas(out, pagesize=A4)
     pdf.setTitle("Curriculum Vitae" if pages == 2 else "Cover Letter")
     pdf.setAuthor(rows[0]["text"][:100])
@@ -66,11 +78,13 @@ def _render(rows, pages, rules):
         missing = {c for c in text if ord(c) not in glyphs and not c.isspace()}
         if missing:
             raise ValueError("Remove unsupported symbols before export " + " ".join(sorted(missing))[:20])
-        size = SIZES.get(kind, 9.5)
-        step = 15.6 if kind == "letter" else size * 1.22
+        size = SIZES.get(kind, 10 if spacious else 9.5)
+        step = (17 if letter else 15.6) if kind == "letter" else size * 1.22
         pad = 15.5 if kind in ("lead", "bullet") else 0
         center = kind in ("name", "tag", "contact", "links")
         y -= SPACE.get(kind, 3)
+        if spacious and kind in ("body", "bullet", "lead", "skill"):
+            y -= 1
         if kind == "foot":
             pdf.setLineWidth(0.7)
             pdf.line(margin, y, width - margin, y)
@@ -83,7 +97,7 @@ def _render(rows, pages, rules):
         para = Paragraph(body, style)
         _, h = para.wrap(width - 2 * margin - pad, height)
         if y - h < 22:
-            raise ValueError(f"Page {page} overflows near {kind}. Shorten the summary, bullet points or letter.")
+            raise _Overflow(f"Page {page} overflows near {kind}. Shorten the summary, bullet points or letter.")
         if pad:
             pdf.setFont("Desk", size)
             pdf.drawString(margin, y - size, "•")

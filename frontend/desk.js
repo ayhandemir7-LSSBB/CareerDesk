@@ -601,7 +601,7 @@ async function proofAction(action){
    const claims=rows.filter(c=>c.claim&&usable.some(x=>x.id===c.id && (x.claim===c.claim||x.claim===c.claim+'.')));
    pendingProof={rows,revision:state.revision};
    q('#proofPreview').innerHTML='<p>'+claims.length+' usable claims from '+rows.length+' projects. Review the exact wording. Import replaces the supplemental index only.</p>'+
-     '<details><summary>Review project claims</summary>'+rows.map(c=>'<p><b>'+e(c.name)+'</b><br>'+e(claims.includes(c)?c.claim:'Reference only')+(claims.includes(c)&&c.summary?'<br>'+e(c.summary):'')+(claims.includes(c)&&c.story?'<br>'+e(c.story):'')+'</p>').join('')+'</details>'+
+     '<details><summary>Review project claims</summary>'+rows.map(c=>'<p><b>'+e(c.name)+'</b><br>'+e(claims.includes(c)?c.claim:'Reference only')+(claims.includes(c)&&c.summary?'<br>'+e(c.summary):'')+(claims.includes(c)&&c.story?'<br>'+e(c.story):'')+(claims.includes(c)&&c.detail?'<br>Experience · '+e(c.anchor)+' → '+e(c.detail):'')+(claims.includes(c)&&c.skill?'<br>Skills · '+e(c.skill):'')+'</p>').join('')+'</details>'+
      (claims.length?btn('importProof','Approve and import','primary'):'');
    return;
  }
@@ -623,6 +623,7 @@ function draftingReport(){
  return '<div class="between"><b>Document readiness</b><strong>'+score+'</strong></div>'+
  '<p class="muted">Local drafting check. Employers use their own criteria. Optional skills never lower this score.</p>'+
  (missing.length?'<p class="check">Required terms to verify · '+e(missing.join(', '))+'</p>':'')+
+ (draft.tailoring?.version!==2&&active().draft?'<div class="actions">'+btn('previewDraft','Preview updated drafts','primary')+'</div><p>Save or download to replace your saved drafts. Go back to keep the originals.</p>':'')+
  r.flags.map(t=>'<p class="check">'+e(t)+'</p>').join('')+
  '<details><summary>CV coverage · '+r.core.hits+' of '+r.core.total+' core terms</summary>'+
  '<div class="draftMeasures">'+r.dimensions.map(([name,v])=>'<span>'+name+' <b>'+Math.round(v*100)+'%</b></span>').join('')+'</div>'+
@@ -676,7 +677,7 @@ function materials(){
  const focus={'':'Automatic · match this posting',...Object.fromEntries(Desk.themes.map(t=>[t.name,t.name]))};
  const tabs={cv:'CV',letter:'Cover letter',contact:'Outreach'};
  q('#canvas').innerHTML='<div class="editor">'+goBack('Back to role')+'<h1>Application drafts</h1><p>'+e(j.company)+' · '+e(j.title)+'</p><section id="draftReview">'+draftingReport()+'</section><section class="draftPanel"><details class="regenerate"><summary>Change evidence focus · ' +e(draft.focus)+'</summary><p>Rebuilding replaces all three drafts. Save any edits you want to keep first.</p><div class="inline"><label>Evidence focus<select id="focus">'+opts(focus,draft.tailoring?.chosen?draft.focus:'')+'</select></label>'+btn('regenerate','Rebuild drafts')+'</div></details><div class="tabs"'+glide('drafts','Application documents')+'>'+Object.entries(tabs).map(([id,t])=>choice('tab',t,id,id===tab)).join('')+'</div>'+
- (tab==='cv'?input('tag','Headline',draft.tag)+input('intro','Executive summary',draft.intro,'',4)+draft.bullets.map((t,i)=>input('b'+i,'Highlight '+(i+1),t,'',3)).join('')+'<details><summary>Review remaining CV sections</summary>'+Desk.pages(j,state.profile,draft).cv.slice(10).map(r=>r.kind==='page'?'<hr>':'<p class="'+(r.kind==='section'?'eyebrow':'')+'">'+e(r.text)+'</p>').join('')+'</details>':input(tab,tabs[tab],draft[tab],'',tab==='letter'?18:10))+
+ (tab==='cv'?input('tag','Headline',draft.tag)+input('intro','Executive summary',draft.intro,'',4)+draft.bullets.map((t,i)=>input('b'+i,'Highlight '+(i+1),t,'',3)).join('')+'<details><summary>Review remaining CV sections</summary>'+Desk.pages(j,state.profile,draft).cv.slice(6+draft.bullets.length).map(r=>r.kind==='page'?'<hr>':'<p class="'+(r.kind==='section'?'eyebrow':'')+'">'+e(r.text)+'</p>').join('')+'</details>':input(tab,tabs[tab],draft[tab],'',tab==='letter'?18:10))+
  '<p>'+(tab==='contact'?'Personalise the message before sending it yourself.':'Check the facts before downloading. After you apply, return to the role and set its stage to Applied.')+'</p><div class="actions draftActions">'+btn('saveDraft','Save drafts','outline')+(tab==='contact'?btn('copy','Copy message','primary'):btn('pdf','Download '+(tab==='cv'?'CV':'letter')+' PDF','primary'))+'</div></section><details><summary>Original posting</summary><p class="posting">'+e(j.description)+'</p></details></div>';
 }
 function openJob(j){
@@ -1150,11 +1151,11 @@ async function exportPdf(job,kind,saveFirst,update){
  if(material.tailoring&&audit.unknown.length)throw Error('Check unsupported figures before export: '+audit.unknown.join(', '));
  if(audit.stale&&!confirm('This posting changed after drafting. Export the saved wording anyway?'))return;
  if((audit.edited||audit.refs.some(x=>!x.verified)||!audit.matched.length)&&!confirm('Some wording has no exact project link. Have you checked the claims against your records?'))return;
- if(saveFirst){update('Saving drafts…');await saveJob(job)}
  const errors=Desk.validate(material);
  if(errors.length)throw Error(errors.join(' '));
  update('Creating PDF…');
  const reply=await api('pdf',{rows:Desk.pages(job,state.profile,material)[kind],kind});
+ if(saveFirst){update('Saving drafts…');await saveJob(job)}
  const data=Uint8Array.from(atob(reply.bytes),c=>c.charCodeAt(0));
  const name=[state.profile.head[0],kind==='cv'?'CV':'Letter',job.company].join('_').replace(/[^a-zA-Z0-9]+/g,'_');
  download(data,name+'.pdf','application/pdf');
@@ -1285,6 +1286,14 @@ async function action(a,id,update){
    if(!active().draft){update('Preparing drafts…');await ui.paint()}
    draft=active().draft?structuredClone(active().draft):Desk.draft(active(),state.profile,'',state.evidence);
    mode='draft';tab='cv';return render();
+ }
+ if(a==='previewDraft'){
+   if(!allow())return;
+   update('Preparing preview…');await ui.paint();
+   const focus=draft.tailoring?.chosen?draft.focus:'';
+   draft=Desk.draft(active(),state.profile,focus,state.evidence);
+   dirty=true;materials();
+   return notice('Preview only. Save or download to replace your previous drafts.');
  }
  if(a==='regenerate'){
    if(!confirm('Rebuild all three drafts for the selected focus? Saving will replace your previous drafts.'))return;

@@ -6,7 +6,7 @@ const w=dom.window,d=w.document;
 w.structuredClone=structuredClone;w.confirm=()=>true;
 w.element=d.querySelector('#component');
 w.URL.createObjectURL=()=>'blob:dummy';w.URL.revokeObjectURL=()=>{};
-let downloads=0;
+let downloads=0, failPdf=false;
 w.HTMLAnchorElement.prototype.click=()=>{downloads++};
 let state={version:1,profile,jobs:[job],revision:0,boards:''};
 w.server={command:async data=>{
@@ -27,6 +27,7 @@ w.server={command:async data=>{
   state=structuredClone(data.state);state.revision++;
   return {revision:state.revision};
  }
+ if(data.action==='pdf'&&failPdf)return {error:'Page overflow'};
  if(data.action==='pdf')return {bytes:Buffer.from('%PDF-').toString('base64')};
  throw Error('Unexpected request '+data.action);
 }};
@@ -35,13 +36,30 @@ const query=s=>{const el=d.querySelector(s);A.ok(el,s+' missing. '+d.body.textCo
 const click=async (act,id)=>{query('button[data-act="'+act+'"]'+(id?'[data-id="'+id+'"]':'')).click();await wait()};
 const field=(id,text)=>{let x=query('#'+id);x.value=text;x.dispatchEvent(new w.Event('input',{bubbles:true}))};
 (async()=>{
+ const legacy=process.env.TEST_OLD_DRAFT==='1';
+ if(legacy){
+   const D=require('../frontend/engine');
+   const original=D.draft(job,profile);
+   original.tailoring.version=1;delete original.tailoring.sections;
+   original.bullets[0]='Previous personal wording.';
+   state.jobs[0]={...job,draft:original};
+ }
  w.eval(['tailoring','engine','interactions','desk'].map(f=>fs.readFileSync('frontend/'+f+'.js','utf8')).join('\n'));
  await wait();await click('go','backup');
  const upload=structuredClone(pack);upload.projects[0].name='Project <img src=x>';
  Object.defineProperty(query('#proofFile'),'files',{value:[{size:1024,text:async()=>JSON.stringify(upload)}]});
  await click('previewProof');A.ok(!d.querySelector('#proofPreview img'));A.equal(state.evidence,undefined);
- await click('importProof');A.equal(state.evidence.length,7);A.equal(state.jobs[0].draft,undefined);
+ await click('importProof');A.equal(state.evidence.length,7);if(!legacy)A.equal(state.jobs[0].draft,undefined);
  await click('go','saved');await click('select');await click('draft');
+ if(legacy){
+   const before=structuredClone(state);
+   A.equal(query('#b0').value,'Previous personal wording.');
+   await click('previewDraft');
+   A.notEqual(query('#b0').value,'Previous personal wording.');
+   A.deepEqual(state,before);
+   failPdf=true;await click('pdf');failPdf=false;
+   A.equal(downloads,0);A.deepEqual(state,before);
+ }
  A.match(query('#draftReview').textContent,/Power BI/);
  A.ok(!d.querySelector('#draftReview img'));
  const original=query('#b0').value;

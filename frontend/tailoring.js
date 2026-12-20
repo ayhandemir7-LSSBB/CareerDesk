@@ -22,32 +22,37 @@ const Tailoring = (() => {
     ['process improvement','continuous improvement|process (?:improvement|optim\\w*|excellence|mapping|design|management)|operational excellence|operations excellence|prozess\\w*|kontinuierliche verbesserung','map the highest-volume workflow with the people who run it and measure where delays and rework occur'],
     ['root cause analysis','root causes?|defect elimination|ursachenanalyse','separate recurring defects from isolated cases and test the largest cause against operational data'],
     ['Lean Six Sigma','lean six sigma|six sigma|dmaic|kaizen|lean management','agree on the defect definition and establish a baseline before testing a countermeasure'],
-    ['AI adoption','ai (?:adoption|enablement|transformation|strategy)|ki transformation|ai champions','follow one team through its first AI pilot and measure repeat use, quality and time saved before expanding it'],
-    ['agentic AI','agentic|ai agents?|ki agent\\w*','test an agent on real exceptions and define when it needs to hand a decision back to a person'],
+    ['use-case selection','use cases?|prioriti[sz]e initiatives|use case discovery|(?:buy and build|build (?:or|versus|vs) buy)','compare the cost of adapting an existing tool with the cost of buying or building one, including the time people spend reviewing exceptions'],
+    ['workflow integration','workflow orchestration|low code|no code|system integrations?|model context protocol|mcp connectors?|workflow automation','prototype one handoff between systems and test how it handles incomplete requests and missing permissions'],
+    ['AI adoption','ai (?:adoption|enablement|transformation|strategy)|ki transformation|ai champions','follow one team through its first AI pilot and measure repeat use, quality and time saved'],
+    ['agentic AI','agentic|ai agents?|ai assistants?|n8n agent|ki agent\\w*','test an agent on real exceptions and define when it needs to hand a decision back to a person'],
     ['generative AI','generative ai|genai|llms?|large language models?|generative ki','build a representative evaluation set and agree what an acceptable answer looks like with domain experts'],
-    ['automation','automation|automatisierung\\w*|automate\\w*','compare manual effort and exception rates across workflows and pilot the one with the strongest case for automation'],
+    ['automation','automations?|automatisierung\\w*|automate\\w*','compare manual effort and exception rates across workflows and pilot the one with the strongest case for automation'],
     ['AI delivery','ai|artificial intelligence|machine learning|kunstliche intelligenz|ki','pick one use case with a measurable outcome and agree with users how to compare it with the current process'],
     ['quality assurance','quality (?:assurance|control|management|systems?)|supplier quality|qualitat\\w*','review defects with those responsible for the process and introduce a check where failures first arise'],
     ['manufacturing','manufacturing|production (?:line|process)|factory|plant|fertigung\\w*|produktion\\w*','observe a production cycle and test how variation at each step affects output and rework'],
     ['fraud prevention','fraud|abuse|loss prevention|betrug\\w*','compare abuse patterns with legitimate customer behaviour before tightening controls'],
     ['access controls','access (?:management|control\\w*)|permissions?|berechtigung\\w*','compare access rights with actual tasks and prioritise exceptions by exposure'],
-    ['governance','governance|internal controls?|audit\\w*|compliance|risk management|risikomanagement','trace a high-risk decision from request to approval and agree what evidence reviewers need'],
-    ['change management','change management|organisational change|organizational change|transformation|veranderungsmanagement','work with a pilot team to identify barriers to adoption and measure what changes in day-to-day use'],
+    ['governance','governance|internal controls?|access controls?|permission groups|data privacy|auditability|audit\\w*|compliance|risk management|risikomanagement','trace a high-risk decision from request to approval and agree what evidence reviewers need'],
+    ['change management','change management|adoption playbooks?|organisational change|organizational change|transformation|veranderungsmanagement','work with a pilot team to identify barriers to adoption and measure what changes in day-to-day use'],
+    ['process ownership','process owner\\w*|end to end processes|process governance|process owners?|prozessverantwort\\w*','trace a recurring exception to the person who can change the underlying process and agree when the fix will be reviewed'],
+    ['performance management','performance management|performance improvement|operational performance|service performance|performance metrics','agree which measure best represents the customer outcome and test it against a sample of recent cases'],
+    ['digital transformation','digital(?:is|iz)ation|digital transformation|digitisation|digitization|digitalisierung\\w*','compare the current process with a small digital pilot and measure whether staff can complete it with fewer handoffs'],
     ['programme delivery','program(?:me)? management|program(?:me)? manager|project management|projektmanagement|projektleiter\\w*|pmo|roadmap\\w*','map the dependencies that could delay delivery and agree on owners and decision dates'],
     ['cross-market rollout','across markets|cross market|rollouts?|roll out|multi market|eu[5-9]|across \\w+ markets','compare two markets with different constraints and use their feedback to plan the rollout'],
     ['stakeholder management','stakeholder\\w*|cross functional|bereichsubergreifend\\w*','bring the teams responsible for one shared outcome together to settle ownership and decision rights'],
-    ['business planning','business cases?|portfolio management|strategic planning|investment priorities|business operations|annual planning|business strategy|strategische planung','compare priorities by expected benefit, effort and risk and identify the assumptions most worth testing'],
+    ['business planning','strategy and operations|strategy operations|strategic operations|business cases?|portfolio management|strategic planning|investment priorities|business operations|annual planning|business strategy|strategische planung','compare priorities by expected benefit, effort and risk and identify the assumptions most worth testing'],
     ['analytics','analytics|data analysis|data driven|reporting|data analytics|dashboards?|metrics?|kpis?|datenanalyse\\w*','work backwards from a decision the team needs to make and check whether its current measures support that decision'],
-    ['training','staff training|training and coaching|coaching|learning and development|schulung\\w*','observe where new colleagues need help and test whether a change to training improves performance on the job'],
-    ['supply chain','supply chain|logistics|logistik\\w*|procurement|einkauf','trace a recurring supply issue to the first point where a team could have prevented it'],
+    ['training','staff training|trainings?|training and coaching|coaching|learning excellence|learning and development|schulung\\w*','observe where new colleagues need help and test whether a change to training improves performance on the job'],
+    ['supply chain','supply chain|logistics|shipping|transportation|logistik\\w*|procurement|einkauf','trace a recurring supply issue to the first point where a team could have prevented it'],
     ['partnerships','partnerships?|partner management|partner operations','review handoffs with partners and agree on a service measure both sides can influence'],
     ['commercial operations','commercial operations|sales operations|revenue operations|go to market|gtm','follow a recent opportunity across teams to find where decisions slowed down'],
     ['maintenance','maintenance|instandhaltung\\w*|wartungs\\w*','compare recurring faults with the maintenance schedule and quantify avoidable downtime'],
     ['transport operations','transport operations|betriebsleiter\\w*|schienenverkehr|eisenbahn\\w*','review one recurring operational disruption with frontline teams and trace how they restore service'],
     ['service delivery','service delivery|service quality|service levels?|sla\\w*','separate demand changes from process delays and agree on a service baseline with the delivery team'],
   ];
-  const specifics = ['SQL','Python','Power BI','Tableau','Looker','Excel','Salesforce','SAP','Celonis','process mining','n8n','RAG','LangChain','LangGraph','AWS','Azure','Jira','ServiceNow','CRM','GDPR','EU AI Act','P&L','PMP','Scrum','API','machine learning','Black Belt','MBA','PhD','Workday','Snowflake','Java','Kubernetes','Databricks','BigQuery','HubSpot','Zendesk','Figma','Minitab'];
-  const dictionary = [...concepts,...specifics.map(n=>[n,norm(n)]),
+  const specifics = ['SQL','Python','Power BI','Tableau','Looker','Excel','Salesforce','SAP','Celonis','process mining','n8n','MCP','RAG','LangChain','LangGraph','AWS','Azure','Jira','ServiceNow','CRM','GDPR','EU AI Act','P&L','PMP','Scrum','API','machine learning','Black Belt','MBA','PhD','Workday','Snowflake','Java','Kubernetes','Databricks','BigQuery','HubSpot','Zendesk','Figma','Minitab'];
+  const dictionary = [...concepts,...specifics.map(n=>[n,n==='API'?'apis?':norm(n)]),
     ["master's degree",'master s degree|masters degree|masterabschluss'],["bachelor's degree",'bachelor s degree|bachelors degree|bachelorabschluss']]
     .map(([name,re,action])=>({name,re:new RegExp('\\b(?:'+re+')\\b'),action}));
   const optional = /\b(?:preferred|ideally|bonus|advantage\w*|optional|nice to have|good to have|a plus|an asset|not (?:a )?(?:must|required|mandatory|necessary)|von vorteil|wunschenswert|kein muss|idealerweise)\b/;
@@ -55,9 +60,9 @@ const Tailoring = (() => {
   const headings = [
     [/^(?:nice to haves?|preferred(?: qualifications| skills)?|bonus(?: points)?|desirable|optional|good to have|wunschenswert)$/,'optional'],
     [/^(?:must haves?|requirements|minimum qualifications|required (?:skills|qualifications)|what you need|anforderungen|voraussetzungen)$/,'required'],
-    [/^(?:responsibilities|your mission|what you ll do.*|your role|your tasks|deine aufgaben|aufgaben|the role.*|what you will do.*|your impact)$/,'duties'],
-    [/^(?:qualifications|your profile|dein profil|your toolkit|what you ll bring.*|about you|what you bring.*|what we re looking for.*)$/,'skills'],
-    [/^(?:about us|about the company|benefits.*|perks.*|what we offer.*|equal opportunit.*|our benefits.*|why join.*|wir bieten.*|das bieten wir.*|our offer|how to apply.*)$/,'skip']
+    [/^(?:responsibilities|your mission|what you ll do.*|your role|your tasks|deine aufgaben|aufgaben|the role.*|what you will do.*|your impact|what we d love you to do.*)$/,'duties'],
+    [/^(?:qualifications|your profile|dein profil|your toolkit|what you ll bring.*|about you|we d love to meet you if|what you bring.*|what we re looking for.*)$/,'skills'],
+    [/^(?:about us|about the company|benefits.*|perks.*|what we offer.*|equal opportunit.*|our benefits.*|why join.*|wir bieten.*|das bieten wir.*|our offer|inclusive by design|how to apply.*)$/,'skip']
   ];
   function analyse(j) {
     const found=new Map(), samples={required:[],optional:[],duties:[],skills:[]};
@@ -99,10 +104,15 @@ const Tailoring = (() => {
       if(!row||!/^[-A-Za-z0-9_]{1,35}$/.test(row.id)||typeof row.id!=='string'||ids.has(row.id)||!clean(row.name)||
         typeof row.name!=='string'||row.name.length>150||!Array.isArray(row.tags)||row.tags.length>35||
         row.tags.some(t=>typeof t!=='string'||t.length>80)||typeof row.claim!=='string'||row.claim.length>235||
-        (row.summary!=null&&(typeof row.summary!=='string'||row.summary.length>125))||
+        (row.summary!=null&&(typeof row.summary!=='string'||row.summary.length>410))||
         (row.story!=null&&(typeof row.story!=='string'||row.story.length>410)))throw Error('Check project IDs, names, claims and tags in the evidence file.');
+      for(const [key,max] of Object.entries({anchor:100,detail:410,skill:140})){
+        if(row[key]!=null&&(typeof row[key]!=='string'||row[key].length>max))throw Error('Check the experience or skill text for '+row.id+'.');
+      }
+      if(!!clean(row.anchor)!==!!clean(row.detail)||(row.detail&&norm(row.anchor).length<10))
+        throw Error('A longer example needs a distinctive phrase from the original experience bullet.');
       ids.add(row.id);
-      return {id:row.id,name:clean(row.name),tags:row.tags.map(clean),claim:clean(row.claim),story:clean(row.story),summary:clean(row.summary)};
+      return {id:row.id,name:clean(row.name),tags:row.tags.map(clean),claim:clean(row.claim),story:clean(row.story),summary:clean(row.summary),anchor:clean(row.anchor),detail:clean(row.detail),skill:clean(row.skill)};
     });
   }
   function safeClaim(text,rules){
@@ -111,105 +121,128 @@ const Tailoring = (() => {
       && (!rules.opportunity||!text.includes(rules.opportunity)||/opportunity/i.test(text))
       && (!rules.test||!text.includes(rules.test)||(/synthetic/i.test(text)&&/(?:3|three) (?:testers|people)/i.test(text)));
   }
-  // Accept complete sentences only. Never truncate a figure or its caveat.
+  // Topic tags and portfolio headings help retrieval but are not achievements.
+  const verb=/^(?:built|saved|launched|developed|created|designed|reduced|improved|implemented|led|drove|delivered|introduced|trained|cut|owned|managed|established|closed|co-led|wrote|ran|raised|mapped|analysed|validated|standardised|used|removed|redesigned|founded|brought|architected|took|achieved|grew|automated|increased|scaled|shipped|deployed|tested|identified|resolved|aligned|facilitated|coached|coordinated|directed|negotiated|secured|transformed|partnered|mentored|restructured|replaced|reached|evaluated|worked|integrated|streamlined|oversaw|set up|recovered|re-engineered)\b/i;
+  const stripLabel=s=>s.replace(/^[^:.!?]{2,45}:\s+/,'');
+  function complete(s){
+    // Portfolio taxonomies may resemble verbs, e.g. "Managed Services / Delivery".
+    if(/\s\/\s/.test(s)&&!/[.!?] .+/.test(s))return false;
+    if(/^[A-Z][a-z]+(?: [A-Z][\w-]+){2,}\.?$/.test(s))return false;
+    return verb.test(stripLabel(s))||verb.test(s)||
+      /^(?:I|We)\s+[a-z]+\s/i.test(s)||
+      /^(?:In|At|As|For|With|Working|During)\b.{2,85},? (?:I|we) [a-z]+ /i.test(s)||
+      /\b(?:rose|fell|grew|dropped|increased|decreased|improved|declined|saved|reduced|reached|cut)\b.{0,70}\d/i.test(s);
+  }
   function sources(p,extra=[]) {
     const rows=[], ids=new Set(), claims=new Set();
-    function add(id,name,tags,claim,story='',kind='Project',summary=''){
+    function add(id,name,tags,claim,story='',kind='Project',summary='',fields={}){
       claim=clean(claim);
-      if(!safeClaim(claim,p.rules)||claim.length>235||ids.has(id)||claims.has(norm(claim)))return;
+      const approved=t=>safeClaim(t,p.rules)&&complete(t);
+      if(!approved(claim)||claim.length>(kind==='Experience'?300:235)||ids.has(id)||claims.has(norm(claim)))return;
       ids.add(id);claims.add(norm(claim));
-      rows.push({id,name,kind,claim:sentence(claim),summary:safeClaim(summary,p.rules)?sentence(summary):'',story:safeClaim(story,p.rules)?sentence(story):'',tags:tags||[]});
+      const {anchor='',detail='',skill=''}=fields;
+      // A reference can elaborate exactly one existing bullet. Never create a job
+      // or attach an achievement to an ambiguous employer or date.
+      let section=-1;
+      if(anchor&&norm(anchor).length>=10&&approved(detail)){
+        const matches=p.sections.flatMap(([k,v],i)=>k==='bullet'&&norm(v).includes(norm(anchor))?[i]:[]);
+        if(matches.length===1)section=matches[0];
+      }
+      rows.push({id,name,kind,claim:sentence(claim),summary:summary&&safeClaim(summary,p.rules)&&/^(I |My )/.test(summary)?sentence(summary):'',
+        story:story&&approved(story)?sentence(story):'',tags:tags||[],section,detail:section<0?'':detail,
+        skill:skill&&safeClaim(skill,p.rules)&&/^[^:]{2,35}: .+/.test(skill)?skill:''});
     }
-    for(const c of extra)add(c.id,c.name,c.tags,c.claim,c.story,'Project',c.summary);
+    for(const c of extra)add(c.id,c.name,c.tags,c.claim,c.story,'Project',c.summary,c);
     for(const c of [...(p.cases||[]),...(p.builds||[])]){
-      const combined=clean([c.process,c.result].filter(Boolean).join(' '));
-      const claim=[c.claim,combined,c.process,c.result].map(clean).find(t=>t.length<=235 && safeClaim(t,p.rules));
+      const process=clean(c.process), result=clean(c.result);
+      const combined=complete(process)&&result?sentence(process)+' '+result:'';
+      // Do not separate a pilot result from its test population or caveats.
+      const claim=[c.claim,combined,!result?process:''].map(clean).find(t=>complete(t)&&t.length<=235&&safeClaim(t,p.rules));
       if(claim)add(c.id,c.name,c.tags,claim,combined);
     }
+    p.sections.forEach(([kind,v],i)=>{
+      if(kind==='bullet')add('experience-'+i,'Experience · '+clean(v).split(' ').slice(0,5).join(' '),[],v,'','Experience');
+    });
     p.points.forEach((v,i)=>add('profile-'+i,'Profile highlight '+(i+1),[],v,'','Profile'));
-    // Existing profile statements remain available even for a sparse portfolio.
     return rows;
   }
-  function rank(j,p,extra,analysis,lead,chosen) {
+  const metrics=s=>s.match(/(?:[$€£]\s*)?\d+(?:[.,]\d+)*(?:%|[KMB]+\b)?\+?/gi)||[];
+  function sameExample(a,b){
+    if(a.section>=0&&a.section===b.section)return true;
+    if(a.section>=0&&b.id==='experience-'+a.section||b.section>=0&&a.id==='experience-'+b.section)return true;
+    const numbers=metrics(a.claim).filter(n=>/[%$€,\.]/.test(n));
+    return numbers.some(n=>metrics(b.claim).includes(n))||similarity(a.claim,b.claim)>.54;
+  }
+  const capital=s=>s.charAt(0).toUpperCase()+s.slice(1);
+  function highlight(x,used){
+    if(x.kind==='Profile'||x.claim.includes(':'))return x.claim;
+    const topic=x.keywords.find(k=>!used.has(k)&&concepts.some(c=>c[0]===k));
+    if(!topic)return x.claim;
+    used.add(topic);
+    const text=verb.test(x.claim)?x.claim[0].toLowerCase()+x.claim.slice(1):x.claim;
+    return capital(topic)+': '+text;
+  }
+  function rank(j,p,evidence,analysis,lead,chosen) {
     const title=tokenSet(j.title), description=tokenSet(j.description), ids=p.themes.find(t=>t.name===lead.name)?.stories||[];
-    const rows=sources(p,extra);
+    const rows=[...evidence];
+    const titleText=norm(j.title);
+    const vocabulary=rows.map(x=>tokenSet(x.claim));
+    const frequency=new Map();
+    for(const words of vocabulary)for(const word of words)frequency.set(word,1+(frequency.get(word)||0));
+    const core=analysis.items.filter(t=>t.kind!=='optional');
     for(const source of rows){
       const plain=norm(source.claim), searchable=norm([source.name,source.claim,...source.tags].join(' '));
-      const hits=analysis.items.filter(t=>t.re.test(searchable));
-      source.matches=hits.map(t=>t.name);
-      source.keywords=hits.filter(t=>t.re.test(plain)).map(t=>t.name);
-      const common=[...tokenSet(searchable)].filter(w=>description.has(w)||title.has(w));
-      const overlap=common.reduce((n,w)=>n+(title.has(w)?4:1),0);
+      const direct=core.filter(t=>t.re.test(plain));
+      const titleHits=direct.filter(t=>t.re.test(titleText)).length;
+      const common=[...tokenSet(plain)].filter(w=>description.has(w)||title.has(w));
+      // Rare words in the posting distinguish similar roles. Repeated generic
+      // terms have less influence than shared technical or industry terms.
+      const overlap=common.reduce((n,w)=>n+(title.has(w)?6:2)/Math.sqrt(frequency.get(w)),0);
       const focus=ids.includes(source.id)||source.id==='profile-'+lead.point;
-      source.relevance=hits.reduce((n,t)=>n+t.score*(t.re.test(plain)?2:1),0)+Math.min(overlap,14);
-      source.score=source.relevance+(focus?(chosen?15:2):0)+(source.kind==='Project'?5:0);
-      source.why=distinct([...source.matches,...common]).slice(0,5);
+      source.keywords=direct.map(t=>t.name);
+      source.relevance=direct.reduce((n,t)=>n+t.score,0)+Math.min(overlap,16);
+      const context=core.filter(t=>t.re.test(searchable)&&!direct.includes(t));
+      // Prefer direct title matches and measured real-world results. A tag
+      // alone never makes a project relevant or verifies a skill.
+      const quality=(source.story?3:0)+(metrics(source.claim).length?3:0)+
+        (source.section>=0?2:0)+(/\b(?:in production|into production|to production|adopted worldwide)\b/i.test(source.claim)?4:0);
+      const supporting=context.reduce((n,t)=>n+(t.re.test(titleText)?4:1),0);
+      const aligned=ids.includes(source.id)?6:focus?1:0;
+      source.score=source.relevance+titleHits*9+quality+Math.min(8,supporting)+(chosen&&focus?28:aligned);
+      if(!direct.length&&overlap<2.8)source.relevance=0;
     }
     const selected=[], covered=new Set();
-    // Reward additional requirements rather than picking four variants of one success.
-    while(rows.length && selected.length<4){
-      const value=x=>x.score+(selected.length===0?0:x.matches.filter(k=>!covered.has(k)).length*3+
-        x.keywords.filter(k=>!covered.has(k)).reduce((n,k)=>{
-          const type=analysis.items.find(t=>t.name===k)?.kind;
-          return n+(type==='required'?36:type==='optional'?0:22);
-        },0));
+    while(rows.length&&selected.length<4){
+      const value=x=>{
+        const fallback=!x.relevance&&!(chosen&&ids.includes(x.id));
+        const fresh=core.filter(t=>x.keywords.includes(t.name)&&!covered.has(t.name));
+        const bonus=fresh.reduce((n,t)=>n+(t.kind==='required'?18:t.score+4),0);
+        return x.score+(selected.length?bonus:0)-(fallback?50:0);
+      };
       rows.sort((a,b)=>value(b)-value(a));
       const next=rows.shift();
-      if(selected.some(x=>similarity(x.claim,next.claim)>.64))continue;
-      if(!next.relevance&&next.kind!=='Profile')continue;
+      if(selected.some(x=>sameExample(x,next)))continue;
+      if(!next.relevance&&next.kind!=='Profile'&&!(chosen&&ids.includes(next.id)))continue;
       selected.push(next);
       next.keywords.forEach(k=>covered.add(k));
     }
-    // Prioritise the strongest role-specific evidence before broader profile points.
-    selected.sort((a,b)=>(b.score+(b.story?5:0))-(a.score+(a.story?5:0)));
-    for(const [i,claim] of p.points.entries()){
-      if(selected.length>=4)break;
-      if(!selected.some(x=>norm(x.claim)===norm(claim)))selected.push({id:'profile-'+i,kind:'Profile',name:'Profile highlight '+(i+1),claim,why:[],matches:[],keywords:[],relevance:0});
-    }
-    // Preserve locked facts in their existing experience sections; carry forward
-    // an original highlight only if it is the sole source of a required figure.
+    // Preserve a protected figure when its only source is a profile highlight.
     const fixed=p.sections.map(x=>x[1]).join(' ');
     const locked=new Set();
     for(const key of [p.rules.control,p.rules.opportunity,p.rules.test]){
       if(!key||fixed.includes(key))continue;
       let index=selected.findIndex(x=>x.claim.includes(key));
       if(index<0){
-        const i=p.points.findIndex(x=>x.includes(key));
+        const i=p.points.findIndex(x=>x.includes(key)&&complete(x)&&safeClaim(x,p.rules));
         if(i<0)continue;
-        index=selected.findLastIndex((_,i)=>!locked.has(i));
+        index=selected.length<4?selected.length:selected.findLastIndex((_,i)=>!locked.has(i));
         if(index<0)continue;
-        selected[index]={id:'profile-'+i,name:'Protected profile figure',kind:'Profile',claim:p.points[i],why:[],matches:[],keywords:[],relevance:0};
+        selected[index]={id:'profile-'+i,name:'Protected profile figure',kind:'Profile',claim:p.points[i],keywords:[],relevance:0};
       }
       locked.add(index);
     }
     return selected;
   }
-  const questions = {
-    'knowledge management':'How can support teams and AI agents give the same reliable answer when a policy changes?',
-    'process standardisation':'Which steps should every team follow, and where does a local exception improve the outcome?',
-    'product operations':'How can a central product decision become a workable change in each local market?',
-    'operating model':'Where does ownership become unclear when work passes from one team to another?',
-    'customer experience':'What brings customers back for a second contact after the first appeared to resolve the issue?',
-    'customer service':'What would help frontline colleagues solve more problems on the first contact?',
-    'process improvement':'Which part of the current process creates the most avoidable work for the next team?',
-    'Lean Six Sigma':'Which source of variation accounts for the most rework?',
-    'AI adoption':'What would make a team keep using an AI tool once the pilot is over?',
-    'agentic AI':'Which decisions can an agent handle reliably, and when should a person take over?',
-    'generative AI':'How will the team know whether a model is reliable enough for everyday use?',
-    'automation':'Where would automation save the most time without making exceptions harder to resolve?',
-    'AI delivery':'What would a successful AI implementation change for the people doing the work?',
-    'quality assurance':'Where could a defect be caught earlier, while it is still inexpensive to fix?',
-    'manufacturing':'Which changes on the line would improve output without compromising quality?',
-    'fraud prevention':'How can a control prevent abuse without disrupting legitimate customers?',
-    'governance':'How can a team make decisions quickly while leaving a clear record of the risks it considered?',
-    'change management':'What needs to change in daily routines for a new approach to last?',
-    'programme delivery':'Which dependencies need a decision now to keep delivery on track?',
-    'cross-market rollout':'What can one market teach the next before a rollout begins?',
-    'business planning':'Which assumption matters most to the investment decision?',
-    'analytics':'Which measure would actually change the decision the team makes?',
-    'training':'How can the team see whether training changes what happens on the job?',
-    'stakeholder management':'How can teams with different priorities reach a decision they can all implement?'
-  };
   function stamp(value) {
     // Change detection only. Verification compares the current text with its sources.
     let n=0;
@@ -219,63 +252,141 @@ const Tailoring = (() => {
   const roleName=j=>display(j.title).replace(/\s*[\[(](?:[mfwdx][/-][mfwdx][/-][mfwdx]|all genders|all genders welcome)[\])]/gi,'');
   const signature=j=>stamp([j.company,j.title,j.location,j.description]);
   const voice = x=>{
-    if(x.story)return x.story;
-    const phrase=x.claim.replace(/^[^:.]{2,36}:\s*/,'');
-    if(/^(?:I |We |My |At |In |As )/.test(phrase))return phrase;
-    if(/^(?:built|saved|launched|developed|created|designed|reduced|improved|implemented|led|drove|delivered|introduced|trained|cut|owned|managed|established|closed|co-led|wrote|ran|raised|mapped|analysed|validated|standardised)\b/i.test(phrase))
-      return 'I '+phrase[0].toLowerCase()+phrase.slice(1);
-    return x.claim;
+    if(!x)return '';
+    const raw=x.story||x.claim;
+    if(verb.test(raw))return 'I '+raw[0].toLowerCase()+raw.slice(1);
+    const phrase=raw.includes(',')&&raw.indexOf(',')<raw.indexOf(':')?raw:stripLabel(raw);
+    if(verb.test(phrase))return 'I '+phrase[0].toLowerCase()+phrase.slice(1);
+    return /^(?:I |We |My |At |In |As |For |With |During )/.test(phrase)?phrase:raw;
   };
+
+  // Sort within a single job only. Keep the approved wording with the draft so
+  // a later evidence import cannot silently change a saved application.
+  function sectionsFor(p,analysis,selected,alternates){
+    const rows=p.sections.map(a=>[...a]);
+    const relevance=text=>{
+      const plain=norm(text);
+      return analysis.items.reduce((n,t)=>n+(t.kind!=='optional'&&t.re.test(plain)?t.score:0),0);
+    };
+    const locked=[p.rules.control,p.rules.test,p.rules.opportunity].filter(Boolean);
+    const skills=distinct(selected.filter(x=>x.relevance&&x.skill&&relevance(x.skill)).map(x=>x.skill));
+    const updated=new Set(),preferred=new Set();
+    for(const x of [...selected,...alternates]){
+      if(x.section<0||!x.detail||updated.has(x.section))continue;
+      if(!selected.includes(x)&&!analysis.items.some(t=>t.kind!=='optional'&&t.score>=4&&t.re.test(norm(x.detail))))continue;
+      updated.add(x.section);
+      const original=rows[x.section][1];
+      if(locked.every(k=>!original.includes(k)||x.detail.includes(k))){
+        rows[x.section][1]=x.detail;
+        if(selected.includes(x)&&x.relevance)preferred.add(x.detail);
+      }
+    }
+    let inSkills=false;
+    for(let i=0;i<rows.length;){
+      const [kind,text]=rows[i];
+      if(kind==='section')inSkills=/skills|competenc/i.test(text);
+      if(kind!=='bullet'&&!(inSkills&&kind==='skill')){i++;continue}
+      let end=i+1;
+      while(rows[end]?.[0]===kind)end++;
+      const value=([,text])=>relevance(text)+(preferred.has(text)?20:0);
+      let group=rows.slice(i,end).sort((a,b)=>value(b)-value(a));
+      if(kind==='skill'){
+        const labels=new Set();
+        group=[...skills.map(s=>['skill',s]),...group].filter(([,s])=>{
+          const key=norm(s.split(':')[0]);
+          if(labels.has(key))return false;
+          labels.add(key);return true;
+        }).slice(0,end-i);
+      }
+      rows.splice(i,end-i,...group);
+      i+=group.length;
+    }
+    // Move the entire earlier-career block together, never a partial job.
+    const page=rows.findIndex(([k])=>k==='page');
+    const earlier=rows.findIndex(([k,s])=>k==='role'&&/^earlier\b/i.test(s));
+    if(earlier>0&&earlier<page)rows.splice(earlier,0,...rows.splice(page,1));
+    return rows;
+  }
+
+  // The posting selects a business decision. Only the private sources below
+  // supply the applicant's experience, tools, credentials or measured results.
+  function argument(top,second,topics,company,j,readable){
+    const has=name=>topics.some(t=>t.name===name&&t.kind!=='optional');
+    const brief=norm(j.title+' '+j.description);
+    const role='the '+readable+' role at '+company;
+    if(has('AI adoption')&&has('governance')&&['AI adoption','governance','AI delivery'].includes(top?.name)){
+      const team=/\bcorporate governance\b/.test(brief)?'Corporate Governance':'your team';
+      const champion=/\bai champions\b/.test(brief)?'one of your AI Champions':'a colleague who handles those requests';
+      const workflow=/\bintake\b/.test(brief)?'intake':'review';
+      const connection=has('MCP')&&has('workflow integration')?' A small MCP prototype could show how the handoff works when a permission is missing.':'';
+      const choice=has('use-case selection')?' We could then compare the cost of adapting an existing tool with buying or building a new one.':'';
+      return ['A colleague in '+team+' reviewing an AI recommendation needs to see which rule applied and when to step in. Making that possible is what draws me to '+role+'.',
+        'At '+company+', I would start by mapping a single '+workflow+' process with '+champion+'.'+choice+connection,
+        'To decide whether to expand, I would '+top.action+'. I would welcome a conversation about the exceptions your team most needs to catch.'];
+    }
+    const openings={
+      'AI adoption':'A pilot can look promising in a demonstration and still go unused. I would judge it by the work people choose to do differently once the pilot team steps away.',
+      'workflow integration':'The hardest part of connecting two systems is often deciding what happens when a request arrives incomplete.',
+      'use-case selection':'I would start with the cost of the problem, including the time people spend checking or correcting the output.',
+      'knowledge management':'A change in policy should reach a customer in the next answer they receive, whichever channel they choose.',
+      'operating model':'An operating model earns its place when two teams can resolve a disputed handoff without escalating it.',
+      'customer experience':'A repeat contact gives a team two chances to learn. It shows where the customer first ran into trouble and why the first response failed to fix it.',
+      'customer service':'The customer contacts I would examine first are the ones a better process could have prevented.',
+      'governance':'A useful control makes the safe decision easy to take and leaves a clear record when an exception is needed.',
+      'manufacturing':'A change on the line has to hold through the next shift. That is why I would involve the operators who see the variation first.',
+      'process improvement':'The first place I look for wasted effort is the work that has to be done twice.',
+      'programme delivery':'When a programme stalls between teams, the first decision I look for is the one nobody has clear authority to make.',
+      'automation':'Before automating a workflow, I would look at its exceptions. They often determine how much work the automation will really save.',
+      'change management':'I would judge the success of a change by what colleagues can do on their own once the rollout team leaves.'
+    };
+    if(!top)return ['I am applying for '+role+'.','',''];
+    const opening=openings[top.name]||'';
+    const reason=second?'What interests me about '+role+' is the connection between '+top.name+' and '+second.name+'.':'I am applying for '+role+'.';
+    return [opening?opening+' That is what drew me to '+role+'.':reason,
+      'At '+company+', I would '+top.action+'.'+(second?' From there, I would '+second.action+'.':''),
+      'I would welcome the chance to discuss how your team measures success in '+top.name+'.'];
+  }
   function create(j,p,extra,lead,chosen) {
     const analysis=analyse(j);
-    const selected=rank(j,p,extra,analysis,lead,chosen);
+    const evidence=sources(p,extra);
+    const selected=rank(j,p,evidence,analysis,lead,chosen);
     const actions=analysis.items.filter(t=>t.action&&t.kind!=='optional');
     const aims=actions.filter(t=>!['AI delivery','stakeholder management'].includes(t.name)||actions.length<3);
     const top=aims[0]||actions[0], second=aims[1]||actions.find(a=>a!==top);
     const focus=list([top,second].filter(Boolean).map(t=>t.name));
-    const spine=clean(p.intro).match(/[^.!?]*(?:\.\d+[^.!?]*)*[.!?]+(?:\s|$)|[^.!?]+$/g)||[];
-    const anchor=clean(spine.find(s=>p.rules.total&&s.includes(p.rules.total))||p.intro);
     const proof=selected.filter(x=>x.relevance>0);
-    // Mention demonstrated capabilities, not skills copied from the advert.
-    const labels={'operating model':'operating model design','cross-market rollout':'cross-market rollouts','AI delivery':'applied AI',
-      'governance':'governance and controls','programme delivery':'programme management','training':'team development'};
-    const strengths=distinct(proof.flatMap(x=>x.keywords)).filter(n=>analysis.items.some(t=>t.action&&t.name===n&&t.kind!=='optional'))
-      .map(n=>labels[n]||n).slice(0,3);
-    const bridge=strengths.length?(strengths.length>1?'My work spans ':'My experience includes ')+list(strengths)+'.':'';
-    const openingFact=proof[0]?.summary;
-    const background=anchor.replace(/^([A-Z][a-zA-Z ]{2,48}) with (\d+ years of experience)/,(_,role,years)=>
-      'As '+(/^[aeiou]/i.test(role)?'an ':'a ')+role[0].toLowerCase()+role.slice(1)+', I have '+years);
-    const intro=bridge&&anchor.includes(p.rules.total)?
-      [openingFact,sentence(background),bridge].filter(Boolean).join(' '):p.intro;
-    const company=display(j.company),title=display(j.title);
-    const readable=roleName(j);
-    const question=top&&questions[top.name];
-    const opening=question?question+' That question drew me to the '+readable+' role at '+company+'.':
-      'I am applying for the '+readable+' role at '+company+'.';
-    const example=proof[0]||selected[0];
-    const narrative=[voice(example)];
-    if(proof.length>1&&similarity(voice(proof[0]),voice(proof[1]))<.38)narrative.push(voice(proof[1]));
-    if(narrative.length>1&&narrative[0].split(' ').slice(0,2).join(' ')===narrative[1].split(' ').slice(0,2).join(' ')&&narrative[1].startsWith('I ')){
-      narrative[1]='In another project, '+narrative[1];
+    const has=name=>proof.some(x=>x.keywords.includes(name));
+    const dual=lead.name==='AI delivery'&&has('AI adoption')&&has('governance');
+    const credentials=p.suffix.split(' · ');
+    if(lead.name==='AI delivery'&&credentials[0]===''){
+      credentials.shift();
+      credentials.sort((a,b)=>Number(/\bAI\b/.test(b))-Number(/\bAI\b/.test(a)));
+      credentials.unshift('');
     }
-    const plan=top?'At '+company+', I would '+top.action+'.'+(second?' I would then '+second.action+'.':''):
-      'I would welcome a conversation about the outcomes your team needs most from this role.';
-    const close=top?'I would welcome a conversation about your priorities for the first few months.':'';
-    // Lead with the business problem, a relevant result, or the implementation plan.
-    const leadIn='I am applying for the '+readable+' role at '+company+'.';
-    const proposal=leadIn+' '+plan.replace('At '+company+', I would ','I would start by working with your team to ');
-    let paragraphs=[opening,...narrative,plan,close];
-    if(top && !question)paragraphs=[proposal,...narrative,close];
-    else if(top && ['AI adoption','governance','customer experience','manufacturing','automation','process improvement'].includes(top.name))
-      paragraphs=[leadIn+' '+narrative[0],...narrative.slice(1),plan,close];
-    else if(top && ['product operations','programme delivery','cross-market rollout','operating model','stakeholder management'].includes(top.name))
-      paragraphs=[proposal,...narrative,'I would be interested in your perspective on the challenge behind this role. '+question];
-    const letter=['Dear Hiring Team,',...paragraphs,'Best regards,\n'+p.head[0]].filter(Boolean).join('\n\n');
+    const tag=(dual?'AI Adoption & Governance'+(/\bleader\b/i.test(lead.tag)?' Leader':''):lead.tag)+credentials.join(' · ');
+    const subjects=distinct(proof.flatMap(x=>x.keywords)).filter(n=>actions.some(t=>t.name===n))
+      .filter(n=>n!=='AI delivery'||actions.length===1).slice(0,2);
+    const opener=proof[0]?.summary;
+    const focusSentence=!opener&&subjects.length?'My experience includes '+list(subjects)+'.':'';
+    const intro=opener&&p.rules.total&&opener.includes(p.rules.total)?opener:
+      [opener,clean(p.intro),focusSentence].filter(Boolean).join(' ');
+    const company=display(j.company),title=display(j.title),readable=roleName(j);
+    const [opening,plan,close]=argument(top,second,analysis.items,company,j,readable);
+    const example=proof[0]||selected[0];
+    const other=proof.filter(x=>x!==example&&similarity(voice(example),voice(x))<.38);
+    const next=other.find(x=>x.story&&dual&&x.keywords.includes('change management'))||
+      other.find(x=>x.story&&second&&x.keywords.includes(second.name)&&!example.keywords.includes(second.name))||
+      other.find(x=>x.story&&x.keywords.some(k=>!example.keywords.includes(k)))||other.find(x=>x.story)||other[0];
+    const greeting=company.length<=30&&/^[\p{L}\d .&'-]+$/u.test(company)?'Dear '+company+' Hiring Team,':'Dear Hiring Team,';
+    const letter=[greeting,opening,
+      voice(example),voice(next),plan,close,'Best regards,\n'+p.head[0]].filter(Boolean).join('\n\n');
     const contact=['Hi [name],','I saw the '+title+' role at '+company+'. '+voice(example),
       'Would you be open to a short conversation about '+(focus||'the team’s priorities')+'?',
       'Best,\n'+p.head[0].split(' ')[0]].join('\n\n');
-    return {tag:lead.tag+p.suffix,intro,letter,contact,bullets:selected.map(x=>x.claim),focus:lead.name,
-      tailoring:{version:1,posting:signature(j),point:lead.point,chosen:!!chosen,refs:selected.map(x=>x.id)}};
+    const used=new Set();
+    return {tag,intro,letter,contact,bullets:selected.map(x=>highlight(x,used)),focus:lead.name,
+      tailoring:{version:2,posting:signature(j),point:lead.point,chosen:!!chosen,refs:selected.map(x=>x.id),
+        sections:sectionsFor(p,analysis,selected,evidence.filter(x=>x.detail))}};
   }
   const grams = text=>{
     const tokens=norm(text).split(' ');
@@ -312,50 +423,55 @@ const Tailoring = (() => {
   }
   function review(j,p,d,extra=[],history=[]) {
     const front=[d.intro,...d.bullets].join(' ');
-    const full=[front,...p.sections.map(x=>x[1])].join(' ');
+    const sections=d.tailoring?.sections||p.sections;
+    const full=[d.tag,front,...sections.map(x=>x[1])].join(' ');
     const evidence=sources(p,extra), byId=new Map(evidence.map(x=>[x.id,x]));
     const analysis=analyse(j);
     const current=coverage(j,full);
     // Compare manual edits with the current evidence, never a self-asserted approval flag.
     const lead=p.themes.find(t=>t.name===d.focus);
     const original=d.tailoring&&lead?create(j,p,extra,{...lead,point:d.tailoring.point},d.tailoring.chosen):null;
-    const edited=!!original&&(d.intro!==original.intro||d.tag!==original.tag||d.letter!==original.letter||d.bullets.some((v,i)=>original.bullets[i]!==v));
+    const edited=!!original&&(d.intro!==original.intro||d.tag!==original.tag||d.letter!==original.letter||JSON.stringify(d.bullets)!==JSON.stringify(original.bullets)||JSON.stringify(sections)!==JSON.stringify(original.tailoring.sections));
     const refs=d.bullets.map((claim,i)=>{
       const ref=byId.get(d.tailoring?.refs?.[i])||evidence.find(x=>x.claim===claim);
-      const verified=!!ref&&ref.claim===claim;
+      const generated=!!original&&original.tailoring.refs[i]===ref?.id&&original.bullets[i]===claim;
+      const verified=!!ref&&(ref.claim===claim||generated);
       const matching=analysis.items.filter(t=>t.re.test(norm(claim))).map(t=>t.name);
       return {id:ref?.id,name:ref?.name||'Manual text',verified,matching};
     });
     const overlap=nearest(j,d,history);
     const stale=!!d.tailoring&&d.tailoring.posting!==signature(j);
     const flags=[];
-    const facts=[p.intro,...p.points,...p.sections.map(x=>x[1]),...evidence.flatMap(x=>[x.claim,x.story,x.summary])].join('\n');
-    const figures=s=>s.match(/(?:[$€£]\s*)?\d+(?:[.,]\d+)*(?:%|[KMB]+\b)?\+?/gi)||[];
-    const known=new Set(figures(facts));
-    const unknown=distinct(figures([d.tag,front,body(j,d)].join(' ')).filter(n=>!known.has(n)&&!p.themes.some(t=>t.tag&&figures(t.tag+p.suffix).includes(n))));
+    if(d.bullets.length<4)flags.push('Fewer than four supported examples. Check your project evidence before export.');
+    if(d.tailoring&&d.tailoring.version!==2)flags.push('Earlier draft. Preview the updated highlights and letter before you save or download.');
+    const facts=[p.intro,...p.points,...p.sections.map(x=>x[1]),...evidence.flatMap(x=>[x.claim,x.story,x.summary,x.detail,x.skill])].join('\n');
+    const known=new Set(metrics(facts));
+    const unknown=distinct(metrics([d.tag,front,body(j,d),...sections.map(x=>x[1])].join(' ')).filter(n=>!known.has(n)&&!p.themes.some(t=>t.tag&&metrics(t.tag+p.suffix).includes(n))));
     if(edited)flags.push('The wording differs from the current evidence draft. Verify all edits before export.');
     if(unknown.length)flags.push('Verify new figures against a source: '+unknown.join(', ')+'.');
     if(stale)flags.push('The posting changed. Review your edits or rebuild the drafts.');
     if(!d.tailoring)flags.push('Saved earlier. Rebuild to use project selection, or keep your edits.');
+    if(clean(j.description).length<180)flags.push('Limited posting detail. Add the full responsibilities before using this draft.');
     if(!analysis.items.some(t=>t.action&&t.kind!=='optional'))flags.push('No clear responsibility recognised. Write the opening and proposal before applying.');
     if(!refs.some(x=>x.matching.length))flags.push('No direct skill match in the highlights. Check the original requirements.');
     if(refs.some(x=>!x.verified))flags.push('Review edited or unlinked highlights against the original evidence.');
     if(overlap.letter>=75)flags.push('Cover letter shares '+overlap.letter+'% of its phrasing with '+overlap.letterRole+'.');
     if(overlap.cv>=85)flags.push('Summary and highlights share '+overlap.cv+'% of their phrasing with '+overlap.cvRole+'.');
     const matched=evidence.filter(x=>d.letter.includes(voice(x)));
-    const topics=analysis.items.filter(t=>t.action&&t.kind!=='optional'&&t.re.test(norm(body(j,d))));
-    const checks=[d.letter.includes(display(j.company))&&d.letter.includes(roleName(j)),topics.length>0,matched.length>0,topics.some(t=>d.letter.includes(t.action))];
+    const relevant=analysis.items.filter(t=>t.action&&t.kind!=='optional');
+    const topics=relevant.filter(t=>t.re.test(norm(body(j,d))));
+    const checks=[d.letter.includes(display(j.company))&&d.letter.includes(roleName(j)),topics.length>0,matched.length>0,relevant.some(t=>d.letter.includes(t.action))];
     const fraction=({hits,total})=>total?hits/total:null;
     const dimensions=[
       ['Required skills',fraction(current.required),30],
       ['Core CV coverage',fraction(current.core),25],
-      ['Relevant highlights',refs.filter(x=>x.verified&&x.matching.length).length/refs.length,15],
+      ['Relevant highlights',refs.filter(x=>x.verified&&x.matching.length).length/Math.max(1,refs.length),15],
       ['Letter specificity',checks.filter(Boolean).length/4,15],
-      ['Linked highlights',refs.filter(x=>x.verified).length/refs.length,15]
+      ['Linked highlights',refs.filter(x=>x.verified).length/Math.max(1,refs.length),15]
     ].filter(x=>x[1]!=null);
     const score=current.core.total?Math.round(100*dimensions.reduce((n,x)=>n+x[1]*x[2],0)/dimensions.reduce((n,x)=>n+x[2],0)):null;
     return {score,dimensions,refs,overlap,flags,unknown,stale,edited,matched:matched.map(x=>x.name),...current};
   }
-  return {create,analyse,review,coverage,similarity,body,sources,pack,signature,display};
+  return {create,analyse,review,coverage,similarity,body,sources,pack,signature,display,roleName};
 })();
 if(typeof module!=='undefined')module.exports=Tailoring;

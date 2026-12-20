@@ -118,6 +118,24 @@ class TestCareerDesk(unittest.TestCase):
         with self.assertRaises(ValueError):
             app.render([dict(kind="letter", text="overflow " * 480)] * 8, 1, rules)
 
+    def test_document_spacing_and_overflow(self):
+        rules = dict(total="$9M", control="$3M", opportunity="$8M")
+        rows = [dict(kind="name", text="Sample Applicant", balanced=True),
+                dict(kind="section", text="CAREER TRAJECTORY"),
+                dict(kind="lead", text="Delivery: Verified $9M total and $3M control gap."),
+                dict(kind="body", text="The $8M opportunity is separate. This was a synthetic test."),
+                dict(kind="page", text=""),
+                dict(kind="section", text="PRIOR EXPERIENCE")]
+        # At the larger spacing this block overflows. At normal size it fits.
+        rows.extend(dict(kind="bullet", text=f"Example {i} from the earlier work history.") for i in range(50))
+        doc = PdfReader(io.BytesIO(app.render(rows, 2, rules)))
+        self.assertEqual(len(doc.pages), 2)
+        self.assertIn("Example 49", doc.pages[-1].extract_text())
+        with self.assertRaisesRegex(ValueError, "overflows"):
+            app.render(rows + rows[-10:], 2, rules)
+        with self.assertRaisesRegex(ValueError, "locked impact"):
+            app.render(rows, 2, {**rules, "control": "$6M"})
+
     def test_activity_intervals(self):
         from datetime import date
         from backend.documents import _activity_bins
