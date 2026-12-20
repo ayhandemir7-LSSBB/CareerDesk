@@ -20,6 +20,8 @@ frontend/**
 !frontend/github/
 !frontend/github/*/
 !frontend/github/*/*.webp
+frontend/github/*/cover.webp
+frontend/github/oido/**
 !frontend/style.css
 
 !backend/providers.py

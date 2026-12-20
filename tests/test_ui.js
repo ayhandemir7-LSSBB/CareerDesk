@@ -71,8 +71,9 @@ const field=(id,text)=>{let x=query('#'+id);x.value=text;x.dispatchEvent(new w.E
  assert.equal(d.querySelectorAll('button[data-act="keep"]').length,1);await click('keep');assert.equal(stored.jobs.length,104);
  await click('go','stories');
  if(stored.profile.builds){
-  assert.equal(d.querySelectorAll('.ghCard .ghExplore').length,5);
-  assert.equal(d.querySelectorAll('.ghCard a').length,5);
+  assert.equal(d.querySelectorAll('.ghCard .ghExplore').length,6);
+  assert.equal(d.querySelectorAll('.ghCard img,.ghCard .ghFlow').length,0);
+  assert.equal(d.querySelectorAll('.gh-plus').length,1);
   await click('portfolio','side');assert.equal(d.querySelectorAll('.case').length,4);
   const card=[...d.querySelectorAll('.case')].find(x=>x.querySelector('h3').textContent==='Career Desk');
   assert(card.querySelector('a').href.endsWith('/CareerDesk'));assert(!d.querySelector('a[href*="score-apply-bot"]'));

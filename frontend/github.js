@@ -89,20 +89,19 @@ function projectGallery({api,e,icon,link,norm}) {
     ['Leadership · Week 8','Decide whether to expand','Compare deals linked to campaigns with the baseline. The recommendation is to scale, adjust or stop based on those results.']
    ]
   }],
-  ['el-oido', {
-   album:'oido', field:'Music education', source:'Practice preview · Sample song data', start:'music',
-   summary:'Salsa dancers isolate instruments and practise hearing a change before it happens.',
-   from:'Salsa track', to:'Recognition drill',
+  ['el-oido-plus', {
+   album:'plus',field:'Salsa practice',source:'El Oído Plus · Demo library',start:'music',
+   summary:'Dancers use a shared library to loop tricky passages and test their ear with a blind quiz.',
+   from:'Shared recording',to:'Listening practice',
    screens:[
-    ['Instruments','The colourful lanes show when each instrument plays. The dancer can solo the timbal or mute the vocals.'],
-    ['Song map','The overview places the current eight-count inside the song and marks where the next section starts.'],
-    ['Practice','The music pauses before a transition. The dancer predicts the next event and gets feedback on the answer.']
+    ['Song map','Choose the trumpet solo from the 19 sections in this example. Start an eight-count early to hear the cue.'],
+    ['Instrument lanes','The eight-count display highlights 2 and 6. Solo the bass, then mute it and try to hold the pulse.']
    ],
    flow:[
-    ['Dancer','Chooses a song','The player lines up instrument tracks, song sections and key musical changes.'],
-    ['Dancer','Isolates a musical cue','Jump to a break or the start of the mambo. Solo the timbal, slow down and loop eight counts.','counts'],
-    ['Practice mode','Pauses before the change','The dancer listens to the lead-in and predicts what comes next without seeing the answer.'],
-    ['Dancer','Checks the prediction','Replay the cue after feedback, then try another moment to recognise the change by ear.']
+    ['Dancer','Chooses a track or adds a recording','The full track is available in the private library while new uploads wait for analysis.'],
+    ['Audio processing','Builds the practice map','A background worker separates instruments and estimates section changes. A listener checks the cues.'],
+    ['Practice','Rehearses the lead-in','Start just before the solo. Slow playback to 0.75×, isolate an instrument and loop eight counts.','cue'],
+    ['Dancer','Tests recognition without the map','Use Draw for a blind listen or Quiz to identify a track from a ten-second clip. Reveal the map and replay any missed cue.']
    ]
   }],
   ['careerdesk', {
@@ -144,11 +143,11 @@ function projectGallery({api,e,icon,link,norm}) {
   rewrite:'<div class="ghLoop"><div>Draft'+icon('arrow')+'Check'+icon('arrow')+'Approve</div><span>↶ &nbsp; Return flagged copy for revision</span></div>',
   audio:'<div class="ghAudio">'+icon('draft')+'Script'+icon('arrow')+mark('audio')+'Speech'+icon('arrow')+'MP3</div>',
   pilot:'<div class="ghPilot"><div>Wk 1–2<b>Map</b></div><div>Wk 3–4<b>Baseline</b></div><div>Wk 5–8<b>Pilot</b></div><div>Wk 8<b>Decide</b></div></div>',
-  counts:'<div class="ghCounts"><b>Practice loop · Bar 24</b><div>'+[1,2,3,4,5,6,7,8].map(n=>'<span>'+n+'</span>').join('')+'</div></div>',
+  cue:'<div class="ghCue"><span>1:09<b>Percussion</b></span>'+icon('arrow')+'<span>1:18<b>Trumpet call</b></span>'+icon('arrow')+'<span>1:19<b>Solo</b></span></div>',
   scores:'<div class="ghScores"><b>Match 89</b><b>Fit 86</b><b>Win 68</b></div>'
  };
- const stageIcons={timing:icon('analysis'),audio:mark('audio'),policy:icon('find'),rewrite:mark('pen'),
-  pilot:icon('follow'),counts:mark('audio'),scores:icon('analysis')};
+ const stageIcons={cue:mark('music'),timing:icon('analysis'),audio:mark('audio'),policy:icon('find'),rewrite:mark('pen'),
+  pilot:icon('follow'),scores:icon('analysis')};
  const cache=new Map();
  function album(name){
   if(!cache.has(name)){
@@ -173,22 +172,21 @@ function projectGallery({api,e,icon,link,norm}) {
  }
  function card({c,t},iron){
   const role=iron?[c.role,c.year].filter(Boolean).join(' · '):'';
-  const heading='<h3>'+e(c.name)+'</h3>'+(role?'<div class="ghSource">'+e(role)+'</div>':'');
-  if(!t)return '<article class="ghCard ghUnknown">'+heading+'<p>'+e(c.process)+'</p>'+
-   (c.result?'<p>'+e(c.result)+'</p>':'')+link(c)+'</article>';
+  const meta=role?'<span class="ghRole">'+e(role)+'</span>':'';
+  if(!t)return '<article class="ghCard ghUnknown"><h3>'+e(c.name)+'</h3>'+meta+
+   '<p>'+e(c.process)+'</p>'+(c.result?'<p>'+e(c.result)+'</p>':'')+link(c)+'</article>';
   return '<article class="ghCard gh-'+t.album+'">'+
-   '<button type="button" class="ghCover" aria-haspopup="dialog" aria-label="Explore '+e(c.name)+' screenshots and process map">'+
-   '<span class="ghWindow"><span class="ghPlaceholder">Loading preview…</span></span></button>'+
-   '<div class="ghCopy"><div class="ghKicker">'+mark(t.start)+e(t.field)+'</div>'+heading+'<p>'+e(t.summary)+'</p>'+
-   '<div class="ghRoute">'+e(t.from)+icon('arrow')+e(t.to)+'</div>'+
-   '<div class="ghActions"><button type="button" class="ghExplore" aria-haspopup="dialog" aria-label="View '+e(c.name)+' process map">'+mark('route')+'View process map</button>'+link(c)+'</div></div></article>';
+   '<div class="ghKicker">'+e(t.field)+meta+'</div>'+
+   '<h3><button type="button" class="ghExplore" aria-haspopup="dialog" aria-label="Open '+e(c.name)+' screenshots and process map">'+
+   e(c.name)+'<span aria-hidden="true">'+icon('add')+'</span></button></h3>'+
+   '<p>'+e(t.summary)+'</p></article>';
  }
  function processMap(t){
   const steps=t.flow.map(([who,action,detail,branches],i)=>{
    const end=i===t.flow.length-1;
    const node=i===0?mark(t.start):end?mark('check'):Array.isArray(branches)?mark('fork'):
     stageIcons[branches]||
-    icon(({spreekorb:'find',fix:'active',canyon:'draft',podcast:i===1?'find':'draft',silver:'active',oido:'guide',desk:i===2?'draft':'link'})[t.album]);
+    icon(({plus:'mark',spreekorb:'find',fix:'active',canyon:'draft',podcast:i===1?'find':'draft',silver:'active',desk:i===2?'draft':'link'})[t.album]);
    const fork=Array.isArray(branches)?'<div class="ghFork">'+branches.map(([name,body])=>'<div><b>'+e(name)+'</b>'+e(body)+'</div>').join('')+'</div>':visuals[branches]||'';
    return '<li><span class="ghNode" aria-hidden="true">'+node+'</span><div><div class="ghKicker">'+e(who)+'</div>'+
     '<h4>'+e(action)+'</h4><p>'+e(detail)+'</p>'+fork+'</div></li>';
@@ -226,26 +224,26 @@ function projectGallery({api,e,icon,link,norm}) {
    pan.focus({preventScroll:true});
   };
  }
- function showTour(parent,{c,t},openMap){
+ function showTour(parent,{c,t}){
+  const route='<div class="ghRoute">'+e(t.from)+icon('arrow')+e(t.to)+'</div>';
   const el=dialog(parent,'ghTour gh-'+t.album,c.name+' walkthrough',
    '<div class="ghHead"><div><div class="ghKicker">'+e(t.field)+'</div><h2>'+e(c.name)+'</h2></div>'+link(c)+closeButton('Close walkthrough')+'</div>'+
-   '<div class="ghBody"><div class="ghMedia"><div class="ghAlbum" aria-busy="true"></div>'+
-   '<div class="ghSource">'+e(t.source)+'</div>'+contribution(c)+'</div>'+processMap(t)+'</div>');
+   '<div class="ghBody"><div class="ghMedia"><button type="button" class="quiet ghJump">Process map ↓</button><div class="ghAlbum" aria-busy="true"></div>'+
+   '<div class="ghSource">'+e(t.source)+'</div>'+route+contribution(c)+'</div>'+processMap(t)+'</div>');
   const box=el.querySelector('.ghAlbum');
   const flow=el.querySelector('.ghFlow');
-  const media=el.querySelector('.ghMedia');
-  // On narrow screens the two columns stack. Keep the requested view in reach.
-  const stacked=()=>flow.offsetTop>media.offsetTop+50;
-  function showMap(){
-   if(stacked())el.scrollTop=flow.offsetTop-el.querySelector('.ghHead').offsetHeight-12;
-  }
-
+  const jump=el.querySelector('.ghJump');
   const back=document.createElement('button');
   back.type='button';
   back.textContent='Screenshots ↑';
   back.className='quiet ghReturn';
-  back.onclick=()=>{openMap=false;el.scrollTop=0;box.querySelector('button')?.focus({preventScroll:true})};
   flow.querySelector('h3').append(back);
+  function showMap(){
+   el.scrollTop=flow.offsetTop-el.querySelector('.ghHead').offsetHeight-12;
+   back.focus({preventScroll:true});
+  }
+  jump.onclick=showMap;
+  back.onclick=()=>{el.scrollTop=0;box.querySelector('button')?.focus({preventScroll:true})};
   async function load(){
    box.setAttribute('aria-busy','true');
    box.innerHTML='<div class="ghStage" role="status">Loading screenshots…</div>';
@@ -282,32 +280,23 @@ function projectGallery({api,e,icon,link,norm}) {
     box.querySelector('button').onclick=load;
    }finally{
     box.setAttribute('aria-busy','false');
-    if(el.open&&openMap)showMap();
+    if(el.open&&document.activeElement===back)showMap();
    }
   }
   load();
-  if(openMap)showMap();
  }
  return function renderGallery(parent,projects,key,collection){
   const iron=collection==='iron';
+  const compact=key.replaceAll(' ','');
   const rows=projects.map(c=>({c,t:tours.get(String(c.repo).toLowerCase())})).filter(({c,t})=>
-   !key||norm([c.id,c.name,c.process,c.year,c.group,c.role,c.repo,c.result,...(c.tags||[]),
+   !key||norm(c.repo).replaceAll(' ','').includes(compact)||norm(c.name).replaceAll(' ','').includes(compact)||
+   norm([c.id,c.name,c.process,c.year,c.group,c.role,c.repo,c.result,...(c.tags||[]),
     t?.field,t?.summary,t?.from,t?.to,t?.screens.flat(),t?.flow.flat(Infinity)].join(' ')).includes(key));
   const empty=iron?'No matching Ironhack projects.':'No matching repositories.';
   parent.innerHTML=rows.length?rows.map(row=>card(row,iron)).join(''):'<p class="summary" role="status">'+empty+' Try a project name or skill.</p>';
-  const entries=Array.from(parent.querySelectorAll('.ghCard'));
-  entries.forEach((entry,i)=>{
-   entry.querySelectorAll('button').forEach(button=>button.onclick=()=>showTour(parent,rows[i],button.classList.contains('ghExplore')));
+  parent.querySelectorAll('.ghCard').forEach((entry,i)=>{
+   const open=entry.querySelector('.ghExplore');
+   if(open)open.onclick=()=>showTour(parent,rows[i]);
   });
-  if(!rows.some(r=>r.t))return;
-  // A search or tab change can replace the grid while the covers are in flight.
-  const paint=images=>entries.forEach((entry,i)=>{
-   const win=entry.querySelector('.ghWindow');
-   if(!entry.isConnected||!win)return;
-   const src=images?.[rows[i].t.album];
-   if(src)win.replaceChildren(picture(src,''));
-   else win.querySelector('.ghPlaceholder').textContent='Open project walkthrough';
-  });
-  album('covers').then(paint,()=>paint(null));
  };
 }

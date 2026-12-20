@@ -29,20 +29,27 @@ LOCK = RLock()
 CLOUD = any(os.getenv(k) for k in ("DESK_CLOUD", "RENDER", "RENDER_SERVICE_ID"))
 STAGES = {"new", "shortlisted", "applied", "interview", "offer", "withdrawn", "rejected", "dismissed"}
 
-# Index only packaged demo images. A request never supplies a filesystem path.
+# Only these demo folders can be fetched from the signed-in portfolio.
 _GALLERY = ROOT / "frontend" / "github"
-_ALBUMS = {"covers": {p.parent.name: p for p in _GALLERY.glob("*/cover.webp")}}
-for _name, _cover in _ALBUMS["covers"].items():
-    _ALBUMS[_name] = {p.stem: p for p in _cover.parent.glob("[1-9].webp")}
+PACKAGED_ALBUMS = ("spreekorb", "fix", "canyon", "podcast", "silver", "desk")
 
 
-@lru_cache(maxsize=12)
+@lru_cache(maxsize=8)
 def portfolio_images(album):
-    images = _ALBUMS.get(album)
-    if not images:
+    if album == "plus":
+        # The Plus repository is private. Keep its two demo views out of the
+        # public source tree and the initial HTML sent to the browser.
+        views = (os.environ.get("DESK_PLUS_MAP_WEBP", ""),
+                 os.environ.get("DESK_PLUS_PLAYER_WEBP", ""))
+        for view in views:
+            raw = base64.b64decode(view, validate=True)
+            if raw[:4] != b"RIFF" or raw[8:12] != b"WEBP" or int.from_bytes(raw[4:8], "little") + 8 != len(raw):
+                raise ValueError("The private demo images are unavailable.")
+        return {str(i): view for i, view in enumerate(views, 1)}
+    if album not in PACKAGED_ALBUMS:
         raise ValueError("This project has no screenshots available.")
-    return {key: base64.b64encode(path.read_bytes()).decode("ascii")
-            for key, path in images.items()}
+    return {str(i): base64.b64encode((_GALLERY / album / f"{i}.webp").read_bytes()).decode("ascii")
+            for i in range(1, 4)}
 
 
 def remove_legacy_method(job):
@@ -350,6 +357,12 @@ if __name__ == "__main__":
     migrate_workspace()
     if CLOUD:
         check_score_coverage(read())
+        if os.getenv("DESK_PLUS_MAP_WEBP") or os.getenv("DESK_PLUS_PLAYER_WEBP"):
+            try:
+                views = portfolio_images("plus")
+                print(f"Portfolio ready with {len(views)} private demo images.", flush=True)
+            except ValueError:
+                print("Private portfolio images are missing or invalid.", flush=True)
     demo = make_app()
     search.launch()
     demo.launch(app_kwargs={"routes":[mail.route()]},css=(ROOT / "frontend" / "style.css").read_text(), server_name="0.0.0.0" if CLOUD else "127.0.0.1",

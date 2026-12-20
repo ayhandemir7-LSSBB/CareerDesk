@@ -68,20 +68,30 @@ class TestCareerDesk(unittest.TestCase):
             jobs.read_board("../invalid")
 
     def test_portfolio_albums(self):
-        names = {"spreekorb", "fix", "canyon", "podcast", "silver", "oido", "desk"}
-        covers = app.command({"action": "portfolio_images", "album": "covers"})["images"]
-        self.assertEqual(set(covers), names)
-        self.assertEqual(len(set(covers.values())), len(names))
+        names = {"spreekorb", "fix", "canyon", "podcast", "silver", "desk"}
+        self.assertEqual(set(app.PACKAGED_ALBUMS), names)
         for name in names:
             frames = app.command({"action": "portfolio_images", "album": name})["images"]
             self.assertEqual(set(frames), {"1", "2", "3"})
             self.assertEqual(len(set(frames.values())), 3)
-            for image in [covers[name], *frames.values()]:
+            for image in frames.values():
                 data = base64.b64decode(image, validate=True)
                 self.assertEqual(data[:4], b"RIFF")
                 self.assertEqual(data[8:12], b"WEBP")
-        for value in ("", None, [], "../private/workspace", "desk/1.webp", "unknown"):
+        for value in ("", None, [], "../private/workspace", "desk/1.webp", "unknown", "covers", "oido"):
             self.assertIn("error", app.command({"action": "portfolio_images", "album": value}))
+
+    def test_plus_screens_are_private_and_validated(self):
+        app.portfolio_images.cache_clear()
+        self.addCleanup(app.portfolio_images.cache_clear)
+        views = app.portfolio_images("desk")
+        payload = {"action": "portfolio_images", "album": "plus"}
+        with patch.dict(os.environ, {"DESK_PLUS_MAP_WEBP": views["1"], "DESK_PLUS_PLAYER_WEBP": ""}):
+            self.assertIn("error", app.command(payload))
+            os.environ["DESK_PLUS_PLAYER_WEBP"] = views["2"][:-8]
+            self.assertIn("error", app.command(payload))
+            os.environ["DESK_PLUS_PLAYER_WEBP"] = views["2"]
+            self.assertEqual(app.command(payload)["images"], {"1": views["1"], "2": views["2"]})
 
     def test_session_and_import(self):
         ui = app.make_app()
@@ -97,6 +107,7 @@ class TestCareerDesk(unittest.TestCase):
                                                     fn_name="command", data=params))
         self.assertIn(send(action="load").status_code, [401, 403])
         self.assertIn(send(action="portfolio_images", album="desk").status_code, [401, 403])
+        self.assertIn(send(action="portfolio_images", album="plus").status_code, [401, 403])
         login = client.post("/login", data={"username": "test-user", "password": "only-for-local-tests"})
         self.assertEqual(login.status_code, 200)
         reply = send(action="load")

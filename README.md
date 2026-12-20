@@ -88,9 +88,11 @@ Keep the workspace and unencrypted backups outside source control. The password 
 
 The [Render blueprint](render.yaml) specifies one paid Docker service in Frankfurt, manual deployment and a 1 GB disk at `/var/data`. Set `DESK_DATA` to the mount path. Configure `DESK_USER` and a strong `DESK_PASSWORD` through the hosting environment. Sign in over HTTPS, import a private backup and verify that the board survives a restart. Keep one writer per disk.
 
+The Ironhack and GitHub tabs share project walkthroughs. Opening a card requests its screenshots through the signed-in app. Set `DESK_PLUS_MAP_WEBP` and `DESK_PLUS_PLAYER_WEBP` on the service to the base64-encoded WebP demo images for the private Plus project. Keep the values outside this repository. The process map remains available without those images.
+
 The dashboard groups by submission date in Berlin. Weeks start on Monday. Activity averages include quiet and partial periods. Score averages omit missing values and retain zeroes. By default, score charts use full postings. Select **Include provisional scores** in Analysis to include estimates. The charts group current scores by submission date. **Your data → Check history** can fill missing classifications and milestones from a matching private board export. The record identifier, employer, title and date must agree.
 
-Run `python -m unittest discover` for the server and search checks. With Node.js 22 or later and `jsdom`, run `node tests/test_interactions.js`, `node tests/test_search_ui.js`, `node tests/test_tailoring.js` and `node tests/test_tailoring_ui.js` without a private workspace. Two other tests use the original private snapshot and its expected counts. With that fixture available, run `node tests/test.js` before the Python tests to include document cases, and run `node tests/test_ui.js` for the full board. Live feed availability and deployment require separate checks.
+Run `python -m unittest discover` for the server and search checks. With Node.js 22 or later and `jsdom`, run `node tests/test_github_ui.js`, `node tests/test_interactions.js`, `node tests/test_search_ui.js`, `node tests/test_tailoring.js` and `node tests/test_tailoring_ui.js` without a private workspace. Two other tests use the original private snapshot and its expected counts. With that fixture available, run `node tests/test.js` before the Python tests to include document cases, and run `node tests/test_ui.js` for the full board. Live feed availability and deployment require separate checks.
 
 </details>
 

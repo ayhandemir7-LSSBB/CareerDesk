@@ -74,7 +74,24 @@ function intro(){
  root.innerHTML='<section class="setup"><div class="brand"><b>CD</b> Career Desk</div><h1>Open your private board</h1><p>Choose your Career Desk private import or a backup. This adds your career profile and applications to this instance.</p><input type="file" id="import" accept=".json,application/json"><br>'+btn('import','Open workspace','primary')+'</section><div id="notice" hidden></div>';
 }
 const careerDeskCard={"id": "P02", "name": "Career Desk", "group": "Other builds", "role": "Independent build", "year": "2026", "process": "I built a private workspace for finding jobs, comparing requirements with my project history and preparing applications.", "result": "It checks for duplicate roles, generates CV and cover letter PDFs and tracks follow-ups. I review each application before sending it.", "tags": ["Python", "Gradio", "Job matching", "PDF generation", "Workflow design"], "repo": "CareerDesk"};
-const projects=()=>(state.profile.builds||[]).map(x=>x.id==='P02'?careerDeskCard:x);
+// Normalise older imports for display without rewriting the saved evidence or drafts.
+const plusCard={
+ id:'P01',name:'El Oído Plus',repo:'el-oido-plus',role:'Independent project',year:'2026',group:'Other builds',
+ process:'I built a shared salsa practice library so dancers can rehearse a change in the music on a phone or computer.',
+ result:'Dancers can practise the same eight counts, isolate an instrument and test their ear without the song map.',
+ tags:['Python','FastAPI','JavaScript','Audio processing','Music education']
+};
+function projects(){
+ const items=[];
+ for(const project of state.profile.builds||[]){
+  const repo=String(project.repo||'').toLowerCase();
+  if(project.id==='P01'||repo==='el-oido'||repo===plusCard.repo||
+     (!repo&&['eloido','eloidoplus'].includes(Desk.norm(project.name).replaceAll(' ','')))){
+   if(!items.includes(plusCard))items.push(plusCard);
+  }else items.push(project.id==='P02'?careerDeskCard:project);
+ }
+ return items;
+}
 const work=()=>state.profile.cases||[];
 const account=()=>state.profile.github||state.profile.head[3]?.match(/github\.com\/([\w-]+)/i)?.[1];
 const gh=(repo='')=>account()?'https://github.com/'+encodeURIComponent(account())+(repo?'/'+encodeURIComponent(repo):''):'';
@@ -215,7 +232,7 @@ function drawList(){
 }
 const diagrams={
  P02:['#0f5147','#aee8ce','Posting','Match','PDF draft','Review'],
- P01:['#453578','#dbccff','Audio','Beat grid','Song map','Practice'],
+ P01:['#165644','#ccebdd','Library','Song map','Loop 8','Quiz'],
  IH04:['#164569','#afdeff','Email','Triage','Draft','Approval'],
  IH03:['#4c3881','#d7c8ff','Request','Search','Rerank','Review'],
  IH02:['#743322','#ffcf9c','Brief','Sources','Draft','Preview'],
@@ -251,9 +268,9 @@ let renderGallery;
 function portfolio(){
  if(!projects().length)collection='career';
  const groups=projects().length?{iron:'Ironhack',side:'Other builds',career:'Career projects',github:'GitHub'}:{career:'Career projects'};
- const info={iron:'Explore each bootcamp project through screenshots and a process map.',side:'Personal projects and independent builds.',career:'Use these examples for interview stories and application evidence.',github:'Explore each project through screenshots and a process map.'};
+ const info={iron:'Screenshots, process maps and your contribution.',side:'Personal projects and independent builds.',career:'Use these examples for interview stories and application evidence.',github:'Screenshots, process maps and repository links.'};
  const searchLabel=gallerySearch[collection];
- q('#canvas').innerHTML=top(searchLabel?'Follow a user from their first request to the outcome.':'Choose a project to support your next application.',account()?ext(gh(),'GitHub profile','outline'):false)+
+ q('#canvas').innerHTML=top(searchLabel?'Select a project to explore how it works.':'Choose a project to support your next application.',account()?ext(gh(),'GitHub profile','outline'):false)+
  '<div class="tabs" id="portfolioTabs"'+glide('projects','Portfolio sections')+'>'+Object.entries(groups).map(([id,t])=>choice('portfolio',t+' <small>'+projectSet(id).length+'</small>',id,collection===id)).join('')+'</div>'+
  '<div class="between searchBand"><p>'+info[collection]+'</p><input type="search" id="caseSearch" placeholder="'+(searchLabel||'Search all projects or skills')+'" aria-label="'+(searchLabel||'Search all projects')+'"></div><div class="cases" id="cases"></div>';
  searchCases('');
@@ -261,7 +278,8 @@ function portfolio(){
 function projectSet(key){
  if(key==='career')return work();
  if(key==='github')return projects().filter(x=>x.repo);
- return projects().filter(x=>x.group===(key==='iron'?'Ironhack':'Other builds'));
+ if(key==='iron')return projects().filter(x=>x.group==='Ironhack'||x===plusCard);
+ return projects().filter(x=>x.group==='Other builds');
 }
 function searchCases(text){
  const key=Desk.norm(text);
