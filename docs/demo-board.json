@@ -1,0 +1,145 @@
+{
+  "version": 1,
+  "revision": 0,
+  "boards": "",
+  "profile": {
+    "head": ["Sam Taylor", "Operations Lead", "Berlin, Germany · sam.taylor@example.org", "https://example.org/sam"],
+    "intro": "I help service teams resolve problems on the first contact. My projects across customer support and fulfilment have delivered $5M in verified savings.",
+    "suffix": " · Demonstration profile",
+    "example": "Fictional example for testing Career Desk. Do not submit these materials.",
+    "points": [
+      "Led a Lean Six Sigma programme that cut the time to resolve a return from five days to two.",
+      "Redesigned customer service training around the most common causes of repeat contacts.",
+      "Tested workflow automation with service agents before rolling it out to the wider team.",
+      "Introduced supplier quality checks that caught missing parts before assembly."
+    ],
+    "rules": {
+      "total": "$5M",
+      "control": "$2M",
+      "opportunity": "$3M",
+      "test": "15%",
+      "money": ["$5M", "$2M", "$3M"],
+      "language": "B1"
+    },
+    "sections": [
+      ["section", "CAREER TRAJECTORY"],
+      ["firm", "Paper Kite Supply  ·  Berlin"],
+      ["role", "Service Operations Lead  |  2022 to present"],
+      ["body", "I work with support agents, warehouse teams and finance partners on returns and refunds."],
+      ["bullet", "Closed a $2M control gap by reconciling duplicate refunds against dispatch records."],
+      ["bullet", "Coached team leads to run weekly process improvement reviews using a sample of reopened cases."],
+      ["bullet", "Identified a $3M opportunity in packaging costs and prepared a business case for a trial."],
+      ["role", "Customer Experience Analyst  |  2019 to 2022"],
+      ["bullet", "Mapped the customer journey from the first request to the final refund."],
+      ["bullet", "Used SQL to trace repeat contacts to gaps in the knowledge base."],
+      ["page", ""],
+      ["firm", "Kestrel Assembly  ·  Potsdam"],
+      ["role", "Quality Specialist  |  2016 to 2019"],
+      ["bullet", "Led root cause analysis with manufacturing teams after recurring assembly failures."],
+      ["bullet", "Introduced a quality assurance checklist for incoming parts from new suppliers."],
+      ["section", "SELECTED EXPERIMENT"],
+      ["body", "A workflow automation pilot using synthetic cases with three testers reduced review time by 15%. A live trial is still pending."],
+      ["section", "SKILLS"],
+      ["skill", "Operations: Lean Six Sigma, continuous improvement, process mapping and change management"],
+      ["skill", "Customer experience: service quality, contact centre training and knowledge management"],
+      ["skill", "Analysis: SQL, root cause analysis, workflow automation and reporting"],
+      ["skill", "Manufacturing: supplier quality, incoming inspection and quality assurance"],
+      ["section", "EDUCATION AND LANGUAGES"],
+      ["body", "BSc in Industrial Engineering, Sample Institute of Technology"],
+      ["body", "English (fluent) and German (B1)"],
+      ["foot", "Fictional Career Desk demonstration. Do not submit."]
+    ],
+    "themes": [
+      {
+        "name": "Operations", "tag": "Operational Excellence Lead",
+        "ask": "reduce delays in service operations", "action": "trace reopened cases back to the handoff",
+        "fact": "I used Lean Six Sigma to shorten the returns process from five days to two.",
+        "stories": ["returns", "handoffs"]
+      },
+      {
+        "name": "Customer experience", "tag": "Customer Experience Lead",
+        "ask": "reduce repeat contacts", "action": "review escalations with support agents",
+        "fact": "I traced repeat contacts to missing refund instructions.",
+        "stories": ["handoffs"]
+      },
+      {
+        "name": "AI delivery", "tag": "Workflow Automation Lead",
+        "ask": "test automation safely", "action": "compare results against a manual review",
+        "fact": "I ran a workflow automation pilot using synthetic cases with three testers.",
+        "stories": ["trial"]
+      },
+      {
+        "name": "Manufacturing", "tag": "Supplier Quality Lead",
+        "ask": "prevent assembly failures", "action": "check incoming parts before assembly",
+        "fact": "I worked with operators to catch defects before parts reached the production line.",
+        "stories": ["parts"]
+      },
+      {
+        "name": "Risk & controls", "tag": "Operational Controls Lead",
+        "ask": "prevent duplicate refunds", "action": "reconcile payments and dispatch records",
+        "fact": "I worked with finance to close a $2M control gap.",
+        "stories": ["returns"]
+      },
+      {
+        "name": "Business planning", "tag": "Business Operations Lead",
+        "ask": "prioritise improvements", "action": "separate projected savings from verified results",
+        "fact": "I identified a $3M packaging opportunity for a trial.",
+        "stories": ["returns"]
+      }
+    ],
+    "cases": [
+      {
+        "id": "returns", "name": "Faster returns", "role": "Project lead", "year": "2025",
+        "tags": ["Lean Six Sigma", "continuous improvement", "operational excellence"],
+        "process": "Led a Lean Six Sigma review of the returns process with warehouse and support teams.",
+        "result": "Customers received a decision in two days instead of five."
+      },
+      {
+        "id": "handoffs", "name": "One owner per case", "role": "Project lead", "year": "2024",
+        "tags": ["customer service", "contact centre", "customer experience"],
+        "process": "Redesigned the customer service handoff so one agent owned each refund until it closed.",
+        "result": "Repeat contacts fell by 18% in the first quarter."
+      },
+      {
+        "id": "trial", "name": "Review assistant", "role": "Pilot lead", "year": "2025",
+        "tags": ["workflow automation", "AI adoption"],
+        "process": "Tested workflow automation on synthetic cases with three testers.",
+        "result": "Review time fell in the trial. A live test is still pending."
+      },
+      {
+        "id": "parts", "name": "Incoming inspection", "role": "Quality specialist", "year": "2018",
+        "tags": ["supplier quality", "manufacturing", "quality assurance"],
+        "process": "Introduced supplier quality checks for missing parts on a manufacturing line.",
+        "result": "Assembly stoppages fell from six a month to two."
+      }
+    ],
+    "builds": []
+  },
+  "jobs": [
+    {
+      "id": "demo-cedar", "screeningVersion": 1, "company": "Cedar Works", "title": "Operational Excellence Lead",
+      "location": "Berlin", "stage": "shortlisted", "source": "Demo posting",
+      "url": "https://example.org/jobs/cedar", "date": "", "note": "",
+      "description": "Our customer service teams handle returns for an online retailer. Too many cases come back to the contact centre because no one owns the next step.\n\nResponsibilities\nLead continuous improvement across customer service and fulfilment. Use process mapping and root cause analysis to identify repeat contacts. Coach team leads on change management and track customer experience after each rollout.\n\nRequirements\nLean Six Sigma experience is required. Power BI is required for weekly reporting. German is a plus."
+    },
+    {
+      "id": "demo-finch", "screeningVersion": 1, "company": "Finch Assembly", "title": "Senior Supplier Quality Manager",
+      "location": "Berlin", "stage": "new", "source": "Demo posting",
+      "url": "https://example.org/jobs/finch", "date": "", "note": "",
+      "description": "Our manufacturing team builds small machines for packaging facilities.\n\nResponsibilities\nLead supplier quality and quality assurance for a new production line. Work with plant managers to identify the root cause of failures and reduce rework. Coach operators on incoming inspection.\n\nRequirements\nExperience in manufacturing and quality management is required. English is our working language."
+    },
+    {
+      "id": "demo-elm", "screeningVersion": 1, "company": "Elm Dispatch", "title": "Senior Operations Manager",
+      "location": "Berlin", "stage": "applied", "source": "Demo posting",
+      "url": "https://example.org/jobs/elm", "date": "2026-11-18", "note": "Fictional application for the follow-up queue.",
+      "description": "Lead service operations across two dispatch centres. Work with customer support and delivery teams on process improvement. Develop a weekly reporting cycle for service quality. Applicants should have experience in change management and business planning."
+    },
+    {
+      "id": "demo-birch", "screeningVersion": 1, "company": "Birch Studio", "title": "Customer Experience Lead",
+      "location": "Berlin", "stage": "rejected", "source": "Demo posting",
+      "url": "https://example.org/jobs/birch", "date": "2026-11-05", "note": "",
+      "description": "Lead customer experience for our online store. Review customer journey data with the contact centre, test improvements to our support process and design training for new team members. Fluent German is required for daily customer calls."
+    }
+  ],
+  "trash": []
+}

@@ -1,109 +1,151 @@
 # Career Desk
 
-**A private workspace for deciding which jobs deserve an application.**
+**A private job search workspace for finding roles, tailoring applications and tracking interviews.**
 
-Which roles justify an hour of tailoring, and what evidence from my work would make the strongest case? I built Career Desk to help me make that call while the vacancy is still open.
+I built Career Desk to answer a question I kept asking during my job search in Berlin. **Is this role worth an hour of tailoring?** I want to work in English without relocating. When a listing says “German is a plus,” I still want to see it. When it requires fluent German, I want to know before I start writing.
 
-**Today** brings the next decision to the top. In this example, a promising role already has a draft. I can open the draft or go back to the posting to check a requirement.
+[Try the demo](#clone-and-adapt-career-desk) · [See how scoring works](#what-changes-a-recommendation) · [Adapt the search to your priorities](docs/README.md#change-the-search-and-scoring)
 
-![Today suggests finishing the Cedar Works application, with Match 91, Fit 86 and Win 68 above the draft button.](brand/screenshots/career-today.png)
+![Today shows Sam's next step, the Cedar Works application, with Match 90, Fit 91 and Win 60. Below it are a follow-up and two saved roles.](brand/screenshots/career-today.png)
 
-*Both screens use a fictional profile and sample applications. The public repository contains the app code. The working board and career documents stay private.*
+*The screenshots use fictional data. The [starter board](docs/demo-board.json) includes Sam Taylor, four roles and four project examples. You can try it locally without an email connection or API key.*
 
-## From a listing to an application
+## From a morning search to a shortlist
 
-1. **Find jobs.** Combine a location with a focus such as operational excellence or continuous improvement. Narrow the search by company or title. For a vacancy found elsewhere, use **Add posting**. Try the employer link, paste the description or read a screenshot. Check the preview before saving.
-2. **Check the evidence.** Save a role and review its requirements. A posting can mention Lean Six Sigma throughout and still require a language or tool I lack. The score breakdown flags what to check. **Portfolio** brings up the relevant project examples.
-3. **Prepare application.** Choose the evidence to feature and edit the drafts. The renderer checks the two-page CV and one-page cover letter for overflow before producing each PDF. I check the files and submit the application myself.
-4. **Track the outcome.** Record the submission date in **Applications**. **Follow-ups** brings it back for review after seven days unless I choose another date. Career Desk never contacts employers.
+In **Find jobs**, choose a focus such as operational excellence, customer experience or AI transformation. Narrow the search by location, title, employer or keyword. Run it once or save a daily schedule.
 
-### What the scores mean
-
-| Score out of 100 | Question it helps answer |
+| Where a role comes from | How it gets into Career Desk |
 | --- | --- |
-| **Match** | How well does the vacancy align with my experience, discipline, seniority and workplace requirements? |
-| **Fit** | Do the discipline, seniority and location suit me? |
-| **Win** | How competitive might this application be for a shortlist, given the requirements and gaps? |
+| **118 employer boards** | The default list includes Bosch, DeepL and GEA. Connectors read public listings from Greenhouse, Ashby, Workday, Personio and other hiring systems. |
+| **Four job feeds** | Arbeitnow, Berlin Startup Jobs, Remotive and Jobicy broaden the search beyond the employer list. |
+| **Stepstone, LinkedIn, Glassdoor and Indeed** | Open a separate search or forward job alerts to an optional dedicated mailbox. An alert link needs a complete posting before it can earn a recommendation. |
+| **A vacancy you found yourself** | Use **Add posting** with an employer link, including a Workday application link. If the page blocks access, paste the description or read a screenshot. Review the extracted text before saving. |
 
-Win is a ranking aid. A score of 60 does **not** mean a 60% chance of getting hired. The board recomputes all three scores when opened or saved. Original ratings remain available for comparison. The rules cap estimated Win at 70. Employer prestige carries no weight.
-
-**≈ marks provisional scores.** For a named role with only a title, an archived summary or a partial posting, the tracker uses the available text and location. The existing limit of 62 for Fit applies until a full posting is available. Replace the summary with the full posting in **Edit posting** to refresh all three scores. Records missing both a usable title and a posting show **Job title needed**. Daily recommendations still require a complete posting.
-
-## Which applications lead to conversations?
-
-![Analysis shows weekly submission bars for 60 fictional applications, score averages and a breakdown of their current status.](brand/screenshots/career-analysis.png)
-
-Select a week to inspect its applications, then filter by employer or role category. Switch to a cumulative view to see how quickly the total grew. **Current status** shows where each application stands today. The **funnel** preserves the furthest recorded round, including interviews that ended in rejection. Unknown interview histories stay out of the conversation and offer rate denominators.
-
-Each role also has a private **discipline fit** label. Strong means direct experience, Adjacent means transferable experience, and Mismatch means a different discipline. Open a row to see where a label came from or correct it. An edit leaves the numerical scores intact.
-
-### A separate report for an adviser
-
-Choose a period in **Analysis**, open **Caseworker report** and check the selected rows. The German and English PDF includes a chart summary and a dated log. A log-only PDF and a comma-separated values (CSV) file are also available.
-
-Each row contains **submission date, employer, job title and current status**. The PDF has a name and a blank line for the customer number. Private notes, assessments and interview history stay out of the export. Incomplete applications appear under **Review records** until corrected. The user decides what to share.
-
-Use **Delete entry** on a saved or applied role to move it to **Your data → Trash**. Restore keeps its history. Permanent deletion requires a separate confirmation. Deleting a record has no effect on a submission made to an employer.
-
-See [Application drafts](docs/application-drafts.md) for private evidence import, editing, document readiness and repetition checks.
-
-## How it runs
-
-Python and Gradio serve a single-user workspace. JavaScript handles the interactive views and draft selection. Matching and writing use local rules and private project evidence. ReportLab renders the PDFs. The app does not send the CV to job boards or an external language model.
+Career Desk checks for duplicates and skips roles already on your board. **Search details** distinguishes a source that returned no matches from one that failed. It also shows which sources contributed new strong matches over the last seven days.
 
 <details>
-<summary><strong>Search coverage, daily checks and optional email</strong></summary>
+<summary><strong>See the search filters and a daily result</strong></summary>
 
-The Berlin search uses registered employer boards and four public job feeds. **Search details** identifies unavailable and partial feeds, missing descriptions and the number of new strong matches per source over seven days. The catalog is a watchlist. A configured source can be unavailable or have no eligible jobs. [Search configuration and tests](docs/daily-search.md) explains the connectors and optional dedicated alert mailbox.
+![Find jobs with the Berlin area, remote work in Europe and nine areas of work selected.](brand/screenshots/career-filters.png)
 
-An unspecified working language carries no scoring penalty. Mandatory German or relocation excludes a vacancy from the email. You can still inspect it under **Excluded**. **Nearby** covers Berlin surroundings. The main digest requires Match of at least 75, Fit of at least 75 and Win of at least 45. A separate review section can use spare slots, with at most ten postings in total. Feedback is reversible and stays in the private search history.
+In this simulated search, two of five postings qualified as strong, two needed a closer look and one was excluded. The Cedar Works card quotes the employer's language requirement.
 
-The hosted scheduler defaults to **08:00 Europe/Berlin** and catches up after a restart. Local scheduling starts off. In **Find jobs**, open the daily schedule, adjust **Daily search**, **Email summary** or the time, then choose **Save daily settings**. The email switch appears when Google is connected. Pausing email keeps that connection and the job search running. Pausing the daily search also pauses its email. Manual and scheduled searches maintain separate histories. “New” means first seen in that history, even if an employer posted the role earlier.
-
-For private delivery, select **Connect Google** in the hosted daily settings. Copy the script into a private Google Apps Script project and run `install` once with the Google account on the CV. The script checks for a digest every ten minutes. It needs permission to identify the account, make external requests, install triggers and send email. It has no inbox access. The first connection can send the current summary to that same account. Disconnect in Career Desk to invalidate the summary token, then remove the trigger in Google to stop the checks.
+![Daily results for five fictional postings. Cedar Works is a strong match with German optional and a tool requirement to verify.](brand/screenshots/career-search.png)
 
 </details>
 
 <details>
-<summary><strong>Local setup and private data</strong></summary>
+<summary><strong>See the optional morning email</strong></summary>
 
-A working board requires a compatible private Career Desk import or backup in JSON format. It is intentionally excluded from this repository. On macOS, open `Start_Career_Desk.command` with Terminal and leave the window open. For manual setup, use Python 3.11 and Arial on macOS or Liberation Sans on Linux.
+The hosted search defaults to **08:00 Berlin time**. The email lists up to ten new roles, with strong matches first. Up to three roles that need review can fill unused places. “New” refers to the search history, so a first run can include older postings.
+
+The Google connection sends the summary to your own account without reading your inbox. You can pause email while keeping daily search on. Forwarded job alerts use a separate mailbox. [Set up daily search and email](docs/daily-search.md#schedule-and-email).
+
+<img src="brand/screenshots/career-email.png" width="510" alt="Example digest with two strong matches, two roles to check and links to the original postings.">
+
+</details>
+
+## What changes a recommendation?
+
+Take the **Operational Excellence Lead** role at Cedar Works. Keep the title, responsibilities and Berlin location the same. Change only the final sentence of the [sample posting](docs/demo-board.json).
+
+| Final sentence | Match | Fit | Win | Daily result |
+| --- | ---: | ---: | ---: | --- |
+| “German is a plus.” | 90 | 91 | 60 | Strong |
+| No language statement | 90 | 91 | 60 | Strong |
+| “Fluent German is required.” | 30 | 39 | 25 | Excluded |
+| “Relocation to Munich is mandatory.” | 20 | 39 | 25 | Excluded |
+
+**Match** weighs experience signals in the posting, discipline, seniority, language, location and industry. **Fit** focuses on the kind of work, level and location. **Win** estimates how competitive the application looks under these rules. It tops out at 70. A Win of 60 does **not** mean a 60% chance of getting hired.
+
+Strong recommendations need a complete posting, Berlin-compatible work, no mandatory German and scores of at least **75 Match, 75 Fit and 45 Win**. An unstated working language carries no penalty. Confirm the team's language before applying. A preferred office location stays eligible when attendance there is optional.
+
+Saved and applied roles are rescored when the board loads or saves. An **≈** marks an estimate from a title, summary or partial posting. Add the full text to refresh it. [Read the screening and feedback rules](docs/daily-search.md#eligibility).
+
+## Write for the job in front of you
+
+Cedar Works wants to reduce repeat customer contacts. Sam's strongest example shows how assigning one owner to each refund cut repeat contacts by 18%. The posting also requires Power BI, which Sam's profile doesn't document. **Prepare application** flags that gap for review.
+
+![The Cedar Works cover letter connects Sam's refund project to a proposed first step. Document readiness is 84 out of 100 and flags Power BI.](brand/screenshots/career-letter.png)
+
+Switch to **Senior Supplier Quality Manager** at Finch Assembly. The same profile now leads with incoming parts checks that reduced assembly stoppages from six a month to two.
+
+- **CV** selects up to four highlights from your career history and projects. Inspect the sources, change the focus or edit the wording.
+- **Cover letter and outreach** draw on relevant examples and suggest what you could do first in the role.
+- **Document readiness** checks skill coverage, evidence and letter specificity. It flags repeated wording across applications. This is a local editing aid. An employer's applicant tracking system may evaluate the file differently.
+
+<details>
+<summary><strong>See the CV editor and how to review a draft</strong></summary>
+
+![CV editor showing the headline, summary and four editable highlights selected for Cedar Works.](brand/screenshots/career-cv.png)
+
+Open **Portfolio** to review project stories. Configured Ironhack and GitHub cards reveal screenshots and process maps when you open them. The starter board uses four career projects.
+
+Check every claim and open **Original posting** to compare the requirements. The PDF exporter checks that the CV fits two pages and the letter fits one. Reopening a draft preserves your edits. [How evidence selection, overlap warnings and draft updates work](docs/application-drafts.md).
+
+</details>
+
+## Follow up and learn from your applications
+
+You submit the application yourself. Set the stage to **Applied** and record the date. **Follow-ups** brings it back after seven days unless you choose another review date. Career Desk never contacts employers.
+
+**Analysis** lets you compare application volume, scores and outcomes by period, employer and role. A rejection after a final interview still counts as reaching that round in the funnel.
+
+<details>
+<summary><strong>See an eight-week application history and reporting options</strong></summary>
+
+![Analysis for a larger fictional board with 48 applications across eight weeks, weekly totals, average scores and a breakdown by current status.](brand/screenshots/career-analysis.png)
+
+The **Caseworker report** produces a bilingual German and English PDF or a CSV log. Each row contains the application date, employer, title and status. Scores, notes and interview history stay private. Review the export before sharing it.
+
+Move a saved role or application to **Your data → Trash** to remove it from reports and reminders. You can restore it or permanently delete it in a separate step.
+
+</details>
+
+## Clone and adapt Career Desk
+
+Career Desk is a single-user Python and Gradio app. The local installation uses your own data folder. Search requests go to job sites. Matching and drafting run inside the app without sending your CV to an external language model.
+
+### 1. Run the demo
+
+Use Git and Python 3.11 or 3.12 on macOS or Linux. PDF generation needs Arial on macOS or Liberation Sans on Linux (`fonts-liberation2` on Debian). Screenshot reading additionally needs Tesseract with English and German language data.
 
 ```sh
-python3.11 -m venv .venv
+git clone https://github.com/ayhandemir7-LSSBB/CareerDesk.git
+cd CareerDesk
+python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
+export DESK_DATA="$PWD/private/demo"
 python app.py --set-login
 python app.py --open
 ```
 
-The local server listens on `127.0.0.1`, starting at port `7863`. Import your backup only into an empty workspace. The board lives in `private/workspace/desk.json`. An optional `portfolio.json` sits alongside it. **Your data** exports a combined board backup. Local and hosted copies do not sync.
+Sign in with your new local login. Choose `docs/demo-board.json` from the cloned folder and click **Open workspace**. Try **Today → View role → Prepare application**. Compare Cedar Works with Finch Assembly under **Saved roles**. The jobs and achievements are fictional. Never submit the sample documents.
 
-Keep the workspace and unencrypted backups outside source control. The password verifier stays separate. Search history and delivery settings live under `discovery/` and are excluded from board exports. Before upgrading an older installation, take a backup and stop the app before moving any workspace files.
+### 2. Make a separate private copy
 
-</details>
+Stop the demo with **Ctrl+C**. From the repository root, copy the example to the ignored `private/` folder.
 
-<details>
-<summary><strong>Deployment, reporting rules and tests</strong></summary>
+```sh
+mkdir -p private
+cp -i docs/demo-board.json private/my-board.json
+```
 
-The [Render blueprint](render.yaml) specifies one paid Docker service in Frankfurt, manual deployment and a 1 GB disk at `/var/data`. Set `DESK_DATA` to the mount path. Configure `DESK_USER` and a strong `DESK_PASSWORD` through the hosting environment. Sign in over HTTPS, import a private backup and verify that the board survives a restart. Keep one writer per disk.
+Edit **only the private copy**. Set `jobs` and `trash` to empty arrays. Replace Sam's contact details, history, highlights, projects, themes and figures with your own verified information. [Follow the profile guide](docs/README.md#prepare-a-personal-board) before importing. If you already have a compatible Career Desk backup, use it instead.
 
-The Ironhack and GitHub tabs share project walkthroughs. Opening a card requests its screenshots through the signed-in app. Set `DESK_PLUS_MAP_WEBP` and `DESK_PLUS_PLAYER_WEBP` on the service to the base64-encoded WebP demo images for the private Plus project. Keep the values outside this repository. The process map remains available without those images.
+**The ranking and PDF checks still reflect my own job search.** Changing the profile alone leaves the Berlin and language rules in place. If the example's protected claims don't apply to you, [adapt the validation rules](docs/README.md#change-the-search-and-scoring) before using the documents.
 
-The dashboard groups by submission date in Berlin. Weeks start on Monday. Activity averages include quiet and partial periods. Score averages omit missing values and retain zeroes. By default, score charts use full postings. Select **Include provisional scores** in Analysis to include estimates. The charts group current scores by submission date. **Your data → Check history** can fill missing classifications and milestones from a matching private board export. The record identifier, employer, title and date must agree.
+### 3. Start your own board
 
-Run `python -m unittest discover` for the server and search checks. With Node.js 22 or later and `jsdom`, run `node tests/test_github_ui.js`, `node tests/test_interactions.js`, `node tests/test_search_ui.js`, `node tests/test_tailoring.js` and `node tests/test_tailoring_ui.js` without a private workspace. Two other tests use the original private snapshot and its expected counts. With that fixture available, run `node tests/test.js` before the Python tests to include document cases, and run `node tests/test_ui.js` for the full board. Live feed availability and deployment require separate checks.
+```sh
+export DESK_DATA="$PWD/private/personal"
+python app.py --set-login
+python app.py --open
+```
 
-</details>
+Import your private JSON into this empty workspace. Select your filters in **Find jobs**. Local scheduling starts off and only runs while the server is running.
 
-## Repository guide
+For later sessions, activate the virtual environment, set `DESK_DATA` to the same personal folder and run `python app.py --open`. Use **Your data → Download backup** before making changes. Backups contain readable personal data. Keep them out of GitHub.
 
-| Folder | Contents |
-| --- | --- |
-| [backend](backend/) | Job sources, scoring, scheduling, email delivery and document generation |
-| [frontend](frontend/) | Workspace interface, browser-side rules and styles |
-| [tests](tests/) | Python and JavaScript regression tests. Run the commands above from the repository root. |
-| [brand](brand/) | [Product screenshots](brand/screenshots/) with fictional data |
-| [docs](docs/) | Business case and compliance documentation |
-
-Keep `app.py` and the macOS launcher at the root. The Docker build includes only runtime files. Keep private application records, CVs, credentials and generated reports outside the tracked folders.
+[Customise the rules, run tests or host your own instance](docs/README.md)

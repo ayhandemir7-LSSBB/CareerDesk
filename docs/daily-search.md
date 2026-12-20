@@ -2,13 +2,28 @@
 
 ## Eligibility
 
-The Berlin preset accepts a Berlin worksite or remote work explicitly available in Germany. A workplace described only as preferred or optional stays eligible without a preference penalty. The app shows a reminder to confirm Berlin eligibility. Binding office attendance and residency rules take priority. Ambiguous remote or office terms require review. Nearby towns have a separate group. Broad manual location searches remain available. Excluded and incomplete roles stay visible for review when they pass the initial location and role filters.
+The Berlin preset accepts a Berlin worksite or remote work explicitly available in Germany. A workplace described only as preferred or optional stays eligible without a location penalty. The app shows a reminder to confirm Berlin eligibility. Binding office attendance and residency rules take priority. Ambiguous remote or office terms require review. Nearby towns have a separate group. Broad manual location searches remain available. Excluded and incomplete roles stay visible for review when they pass the initial location and role filters.
 
 Unspecified working language has the same numerical treatment as English. German workplace duties or required German exclude a role even if the advertisement is in English. German as a bonus is allowed. Check the evidence shown on each role. Rules can misread unusual wording, and an English advertisement alone cannot confirm a team's working language.
 
-Match uses up to 30 points for experience signals, 20 for core disciplines, 15 for seniority, 15 for language compatibility, 15 for location and 5 for industry. German requirements cap Match at 30, relocation at 20 and unconfirmed location at 69. A full description is required for a Match or Win estimate. The board recalculates Match, Fit and Win from complete postings on load and save, including historical applications. Original scores stay in the private record. Incomplete board entries have no current rating. A résumé, eligibility or interview likelihood cannot be inferred from these numbers alone.
+Match uses up to 30 points for experience signals, 20 for core disciplines, 15 for seniority, 15 for language compatibility, 15 for location and 5 for industry. German requirements cap Match at 30, relocation at 20 and unconfirmed location at 69. Daily recommendations require a full posting. The app treats a description of at least 180 characters as full unless it is flagged as a snippet or archived summary. Check the source text for missing requirements even when the length check passes.
+
+The tracker recalculates Match, Fit and Win on load and save, including historical applications. A named role with partial evidence receives provisional scores marked **≈**, with Fit capped at 62. If both a usable title and a full posting are missing, the tracker shows **Job title needed**. Original scores stay in the private record. Replace a partial description through **Edit posting** to refresh the estimates.
+
+A strong recommendation requires Match ≥ 75, Fit ≥ 75 and Win ≥ 45. Eligibility and seniority screens still apply. The digest shows up to ten new strong matches. Up to three review candidates with Match and Fit of at least 60 can take unfilled slots. It groups duplicates by employer, title and workplace. Numerical scores cannot establish eligibility or predict an interview.
 
 Feedback on a role can hide it. Positive and negative votes adjust scores for shared focus areas by two points per vote, up to eight either way. Language and location feedback affects the individual role only. Undo from the same role, including in Excluded. Votes do not override location or German requirements.
+
+## Schedule and email
+
+In **Find jobs**, expand the schedule, set **Daily search** and the Berlin time, then select **Save daily settings**. Scheduling starts off locally. The hosted default is 08:00 Europe/Berlin. The scheduler checks for a missed run on restart and needs a running server. Manual and scheduled searches keep independent histories. The first run may include older roles. A previously incomplete posting can appear as new when its full description arrives.
+
+The optional email connection works on a hosted Render workspace with its HTTPS `.onrender.com` address. The Google account must match the email in the third entry of `profile.head`.
+
+1. Open **Connect Google** in the hosted schedule. Copy the generated script into a new private Google Apps Script project.
+2. Run `install` once. The script asks to identify the account, call Career Desk, install a trigger and send email. It has no inbox access. Installation can send today's summary immediately.
+3. The trigger checks for a new summary every ten minutes. Use **Email summary** and **Save daily settings** to pause delivery while keeping daily search on. Turning off daily search pauses email too.
+4. To remove the connection, choose **Disconnect email** to revoke the token and remove the trigger in Google. Keep the script private because it contains the token.
 
 ## Sources and limits
 

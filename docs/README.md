@@ -1,11 +1,82 @@
-# Career Desk documentation
+# Set up your own Career Desk
 
-These folders are reserved for future work. No assessment is complete yet.
+Start with the [local demo](../README.md#clone-and-adapt-career-desk). It exercises both search decisions and document preparation with a fictional applicant. The [search guide](daily-search.md) covers sources, scheduling and email. The [drafting guide](application-drafts.md) explains evidence selection and editing.
 
-| Topic | Planned document |
+## Prepare a personal board
+
+The first-run importer expects a Career Desk JSON file. It cannot build a profile from a PDF. Use an existing backup or make a private copy of [demo-board.json](demo-board.json). The example in `docs/` is tracked publicly, so never edit it with your own details.
+
+Keep `version` at 1, `revision` at 0 and `boards` as a string. For a fresh start set `jobs` and `trash` to `[]`. Edit the fields inside `profile` before the first import.
+
+| Field | What to provide |
 | --- | --- |
-| [Return on investment](business-case/roi/) | `business-case/roi/README.md` |
-| [GDPR](compliance/gdpr/) | `compliance/gdpr/README.md` |
-| [EU AI Act](compliance/eu-ai-act/) | `compliance/eu-ai-act/README.md` |
+| `head` | Four strings in order. Use your name, headline, contact line and links. The optional email connection looks for your address in the third string. |
+| `intro`, `suffix`, `example` | Your introduction, headline suffix and a writing example. Remove all demonstration text. |
+| `points` | Four distinct, verifiable career highlights. |
+| `sections` | At least 20 pairs of a row type and text. Keep the `CAREER TRAJECTORY` heading and one `["page", ""]` break for the current two-page layout. Edit the employment history, skills, education, dates and footer. |
+| `themes` | Keep all six names from the example so the editor can find them. Replace the headline, goal, action, supporting fact and project IDs for each. |
+| `cases`, `builds` | Use your own project examples or empty arrays. Give each project a unique ID, descriptive tags, your contribution and a supported result. Match `stories` in the themes to those IDs. Remove unused references. |
+| `rules` | Review the approved amounts, language level and claim checks below. These values affect PDF export. |
 
-Replace each folder’s `.gitkeep` when adding its first document. Use fictional or anonymised examples in this public repository.
+**Before using real documents**, check the assumptions behind the example. The current validator expects a career total, a control gap, an opportunity and a synthetic pilot. It also checks the context around the pilot result and the size of its test group. If those examples do not describe your work, replace the checks with ones appropriate to your evidence. Never copy a fictional claim into an application to pass validation.
+
+Check the JSON syntax locally without printing the contents.
+
+```sh
+python -m json.tool private/my-board.json > /dev/null
+```
+
+[Start the personal workspace](../README.md#3-start-your-own-board) and import your file there. Test both PDF exports against a sample role and read every page. An existing workspace protects its profile from being overwritten. To try a revised base profile, back up your board, stop the server and use a new empty data folder. For additional project evidence alone, use **Your data → Project evidence** on the existing board.
+
+## Change the search and scoring
+
+For routine changes, use **Find jobs** to set focus areas, locations, titles, companies and keywords. Choose **Save daily settings** for scheduled runs. The current ranking uses a preset for senior operations and transformation roles. Importing a new CV profile changes the drafting evidence. The scoring rules still use the same preset.
+
+For a different career path or home city, adjust these parts together in your own copy.
+
+| Change | Files and checks |
+| --- | --- |
+| Employer coverage and job families | [Discovery](../backend/discovery.py) defines the employer list, focus areas, title filters and ranking. [Providers](../backend/providers.py) adds employer entries and connectors. |
+| City, remote eligibility and language | [Screening](../backend/screening.py) interprets requirements and scores Match. Check location filters and the Fit and Win rules in [discovery](../backend/discovery.py) too. Try required, preferred and unstated wording. |
+| Schedule and digest | [Schedule](../backend/schedule.py) sets the timezone and email text. Update Berlin-specific labels, dates, links and score explanations in the [interface](../frontend/desk.js). |
+| Profile format and locked claims | Keep [import validation](../app.py), [draft validation](../frontend/engine.js), [evidence selection](../frontend/tailoring.js) and [PDF checks](../backend/documents.py) consistent. If you change a theme name, update both the profile and the code that uses it. |
+| Portfolio | Start with your own career cases. The original Ironhack and GitHub walkthroughs use specific project IDs, [gallery content](../frontend/github.js) and [card definitions](../frontend/desk.js). Replace those before showcasing your projects. |
+
+A useful comparison is to run the same posting with one changed requirement. Check the [four expected results](../README.md#what-changes-a-recommendation) before adapting the defaults. Then try two unrelated roles and verify that the CV highlights and proposed first steps respond to each posting.
+
+## Storage and hosting
+
+The local server listens on `127.0.0.1`. Use the URL printed in the terminal if the browser doesn't open. On macOS, the included [launcher](../Start_Career_Desk.command) starts at port 7863. Without `DESK_DATA`, the default workspace is `private/workspace`. Use the same folder every time you want to open a particular board.
+
+- The board lives in `desk.json`. An optional `portfolio.json` can supplement an older profile. **Your data → Download backup** exports the board, including drafts, evidence and Trash.
+- Keep the data folder, backups, PDFs, passwords and email setup script private. The backup is unencrypted. Login verification, search history, feedback and delivery settings are separate from the board export.
+- Local and hosted copies do not sync. Back up the board before changing installations. Stop the app before moving any workspace files.
+
+The [Render blueprint](../render.yaml) specifies one paid Docker service in Frankfurt, manual deployment and a 1 GB disk at `/var/data`. Keep one writer per disk. Set `DESK_DATA` to the mounted directory. Set `DESK_USER` and a unique `DESK_PASSWORD` through the hosting environment. Sign in over HTTPS, import a private board and verify that the board survives a restart. The [Docker build](../Dockerfile) includes only runtime files, so choose the JSON from your computer when importing.
+
+The signed-in portfolio loads screenshots and process maps when a card opens. The original private El Oído Plus gallery uses `DESK_PLUS_MAP_WEBP` and `DESK_PLUS_PLAYER_WEBP` for base64-encoded WebP demo images. Its process map works without those images. Keep private assets outside the repository.
+
+## Reading the reports
+
+Analysis groups submissions by Berlin date. Weeks start on Monday. Activity averages include quiet and partial periods. Score averages retain zeroes and omit missing values. By default, charts show current scores for complete postings grouped by submission date. Select **Include provisional scores** to include estimates. The funnel uses the furthest recorded stage. Unknown interview histories are excluded from conversation and offer rate denominators.
+
+Discipline fit is a separate editable label for direct, transferable or mismatched experience. Changing it leaves numerical scores intact. **Your data → Check history** can fill missing classifications and milestones from a matching Job Match Board export. ID, employer, title and application date must agree. Review incomplete entries before producing a caseworker report.
+
+## Run the checks
+
+From the repository root with the Python environment active, run `python -m unittest discover`. One PDF regression requires private fixtures. The following interface checks use fictional data and need Node.js 22 or later with `jsdom` available.
+
+```sh
+node tests/test_github_ui.js
+node tests/test_interactions.js
+node tests/test_search_ui.js
+node tests/test_tailoring.js
+node tests/test_tailoring_ui.js
+TEST_OLD_DRAFT=1 node tests/test_tailoring_ui.js
+```
+
+The original board regressions in `tests/test.js` and `tests/test_ui.js` need a specific private snapshot. The public demo has different records. With the original fixture available, run `node tests/test.js` before the Python suite to generate the document cases. Live feeds and delivery require separate checks.
+
+## Planned documentation
+
+The [business case](business-case/roi/), [GDPR](compliance/gdpr/) and [EU AI Act](compliance/eu-ai-act/) folders are reserved for future work. No assessment is complete yet. Use fictional or anonymised examples in public documentation.
