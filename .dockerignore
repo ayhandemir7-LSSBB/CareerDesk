@@ -16,6 +16,10 @@ frontend/**
 !frontend/desk.js
 !frontend/engine.js
 !frontend/interactions.js
+!frontend/github.js
+!frontend/github/
+!frontend/github/*/
+!frontend/github/*/*.webp
 !frontend/style.css
 
 !backend/providers.py

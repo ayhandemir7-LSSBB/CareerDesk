@@ -67,6 +67,22 @@ class TestCareerDesk(unittest.TestCase):
         with self.assertRaises(ValueError):
             jobs.read_board("../invalid")
 
+    def test_portfolio_albums(self):
+        names = {"spreekorb", "fix", "canyon", "podcast", "silver", "oido", "desk"}
+        covers = app.command({"action": "portfolio_images", "album": "covers"})["images"]
+        self.assertEqual(set(covers), names)
+        self.assertEqual(len(set(covers.values())), len(names))
+        for name in names:
+            frames = app.command({"action": "portfolio_images", "album": name})["images"]
+            self.assertEqual(set(frames), {"1", "2", "3"})
+            self.assertEqual(len(set(frames.values())), 3)
+            for image in [covers[name], *frames.values()]:
+                data = base64.b64decode(image, validate=True)
+                self.assertEqual(data[:4], b"RIFF")
+                self.assertEqual(data[8:12], b"WEBP")
+        for value in ("", None, [], "../private/workspace", "desk/1.webp", "unknown"):
+            self.assertIn("error", app.command({"action": "portfolio_images", "album": value}))
+
     def test_session_and_import(self):
         ui = app.make_app()
         app.configure_local("test-user", "only-for-local-tests")
@@ -80,6 +96,7 @@ class TestCareerDesk(unittest.TestCase):
             return client.post(endpoint, json=dict(session_hash="test", component_id=next(iter(ui.blocks)),
                                                     fn_name="command", data=params))
         self.assertIn(send(action="load").status_code, [401, 403])
+        self.assertIn(send(action="portfolio_images", album="desk").status_code, [401, 403])
         login = client.post("/login", data={"username": "test-user", "password": "only-for-local-tests"})
         self.assertEqual(login.status_code, 200)
         reply = send(action="load")

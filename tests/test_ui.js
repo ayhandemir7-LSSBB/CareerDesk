@@ -15,6 +15,7 @@ const catalog={default:defaults,boards:['Arbeitnow'],companies:['Wolt','N26'],pl
 const job={company:'Test Studio',title:'Head of Process Excellence',location:'Berlin',url:'https://example.com/1',source:'Greenhouse',description:'Lead customer operations and process improvement across Germany. Own the operating model, AI adoption and change management. Work with senior leaders to test new service standards across multiple markets.'};
 w.server={command: async data=>{
  switch(data.action){
+ case 'portfolio_images':return {images:{}};
  case 'load':return {state:structuredClone(stored),ratings:{}};
  case 'fetch':return {job};
  case 'preview_posting':return {scores:{match:65,fit:81,win:60,recorded:[],checks:[]}};
@@ -35,7 +36,7 @@ w.server={command: async data=>{
  }
 }};
 w.element=d.querySelector('#component');
-const js=fs.readFileSync('frontend/tailoring.js','utf8')+'\n'+fs.readFileSync('frontend/engine.js','utf8')+'\n'+fs.readFileSync('frontend/interactions.js','utf8')+'\n'+fs.readFileSync('frontend/desk.js','utf8');
+const js=fs.readFileSync('frontend/tailoring.js','utf8')+'\n'+fs.readFileSync('frontend/engine.js','utf8')+'\n'+fs.readFileSync('frontend/interactions.js','utf8')+'\n'+fs.readFileSync('frontend/github.js','utf8')+'\n'+fs.readFileSync('frontend/desk.js','utf8');
 const tick=()=>new Promise(r=>setImmediate(r));
 const query=s=>{const el=d.querySelector(s);assert.ok(el,'Missing '+s+' '+d.querySelector('#notice')?.textContent);return el};
 const click=async (key,id)=>{query('button[data-act="'+key+'"]'+(id?'[data-id="'+id+'"]':'')).click();await tick()};
@@ -79,7 +80,7 @@ const field=(id,text)=>{let x=query('#'+id);x.value=text;x.dispatchEvent(new w.E
   assert(!card.querySelector('.caseBack').hidden);assert(card.querySelector('svg[aria-label]').getAttribute('aria-label').includes('Match'));
   card.querySelector('.flip').click();assert.equal(card.querySelector('.caseBack').hidden,true);
   field('caseSearch','Career Desk');assert(query('#cases').textContent.includes('Career Desk'));
-  await click('portfolio','github');assert.equal(d.querySelectorAll('.case').length,7);
+  await click('portfolio','github');assert.equal(d.querySelectorAll('.ghCard').length,7);
  }
  await click('portfolio','career');assert.equal(d.querySelectorAll('.case').length,58);
  field('caseSearch','AuditAI');assert.ok(query('#cases').textContent.includes('AuditAI'));

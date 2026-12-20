@@ -12,6 +12,7 @@ import sys
 import tempfile
 from time import monotonic
 from collections import deque
+from functools import lru_cache
 from threading import RLock
 import gradio as gr
 from backend.documents import render, log_export, named_role
@@ -27,6 +28,21 @@ STATE = DATA / "desk.json"
 LOCK = RLock()
 CLOUD = any(os.getenv(k) for k in ("DESK_CLOUD", "RENDER", "RENDER_SERVICE_ID"))
 STAGES = {"new", "shortlisted", "applied", "interview", "offer", "withdrawn", "rejected", "dismissed"}
+
+# Index only packaged demo images. A request never supplies a filesystem path.
+_GALLERY = ROOT / "frontend" / "github"
+_ALBUMS = {"covers": {p.parent.name: p for p in _GALLERY.glob("*/cover.webp")}}
+for _name, _cover in _ALBUMS["covers"].items():
+    _ALBUMS[_name] = {p.stem: p for p in _cover.parent.glob("[1-9].webp")}
+
+
+@lru_cache(maxsize=12)
+def portfolio_images(album):
+    images = _ALBUMS.get(album)
+    if not images:
+        raise ValueError("This project has no screenshots available.")
+    return {key: base64.b64encode(path.read_bytes()).decode("ascii")
+            for key, path in images.items()}
 
 
 def remove_legacy_method(job):
@@ -191,6 +207,8 @@ def command(payload):
         if isinstance(payload, list) and len(payload) == 1:
             payload = payload[0]
         action = payload["action"]
+        if action == "portfolio_images":
+            return {"images": portfolio_images(payload.get("album"))}
         if action in ("trash", "restore", "purge"):
             return change_record(action, payload["id"], payload["expected"])
         if action == "load":
@@ -249,7 +267,7 @@ def command(payload):
 
 def make_app():
     with gr.Blocks(title="Career Desk", analytics_enabled=False, fill_width=True) as ui:
-        script = "\n".join((ROOT / "frontend" / x).read_text() for x in ("tailoring.js", "engine.js", "interactions.js", "desk.js"))
+        script = "\n".join((ROOT / "frontend" / x).read_text() for x in ("tailoring.js", "engine.js", "interactions.js", "github.js", "desk.js"))
         gr.HTML(html_template='<div id="career-desk">Opening your workspace…</div>',
                 apply_default_css=False, js_on_load=script, server_functions=[command])
     return ui
