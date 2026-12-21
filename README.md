@@ -1,4 +1,4 @@
-# Career Desk
+# <img src="brand/compass.svg" alt="" width="40" height="40" align="absmiddle"> Career Desk
 
 **A private job search workspace for finding roles, tailoring applications and tracking interviews.**
 

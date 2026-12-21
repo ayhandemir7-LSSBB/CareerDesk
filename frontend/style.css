@@ -22,8 +22,8 @@ body:has(#career-desk),.gradio-container:has(#career-desk) { background:#f6f7f5!
 #career-desk .shell { display:grid; grid-template-columns:235px minmax(0,1fr); min-height:100vh }
 #career-desk aside { position:sticky; top:0; height:100vh; display:flex; flex-direction:column; padding:35px 17px 24px; background:#fff; border-right:1px solid var(--line); overflow:auto }
 #career-desk .brand { display:flex; align-items:center; gap:11px; font-size:20px; font-weight:670; letter-spacing:-.6px; padding:0 12px 36px }
-#career-desk .brand b { border-radius:11px; width:35px; height:35px; display:grid; place-items:center; color:#d5ffe8; background:#094e43 }
-#career-desk .brand svg { width:24px; height:24px }
+#career-desk .brand img { width:35px; height:35px; flex:none }
+#career-desk .setup .brand { padding:0 0 20px }
 #career-desk nav { display:flex; flex-direction:column; gap:5px }
 #career-desk nav button { width:100%; justify-content:flex-start; font-size:15px; gap:12px; padding:12px 14px; font-weight:500; color:#465b60; border:0; background:none }
 #career-desk nav button:hover { background:#f4f7f6 }

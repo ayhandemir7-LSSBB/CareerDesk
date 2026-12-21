@@ -97,10 +97,17 @@ class TestCareerDesk(unittest.TestCase):
         ui = app.make_app()
         app.configure_local("test-user", "only-for-local-tests")
         ui.auth = app.access()
-        ui.auth_message = None
+        ui.auth_message = app.LOGIN_MESSAGE
+        ui.favicon_path = str(app.COMPASS)
         ui.blocked_paths = [str(app.DATA)]
         api = gr.routes.App.create_app(ui)
         client = TestClient(api)
+        # Browser tabs and the login banner fetch the same public icon before sign-in.
+        self.assertIn("/favicon.ico?v=compass", client.get("/").text)
+        icon = client.get("/favicon.ico")
+        self.assertEqual(icon.status_code, 200)
+        self.assertEqual(icon.headers["content-type"], "image/png")
+        self.assertEqual(icon.content, app.COMPASS.read_bytes())
         endpoint = "/gradio_api/component_server"
         def send(**params):
             return client.post(endpoint, json=dict(session_hash="test", component_id=next(iter(ui.blocks)),

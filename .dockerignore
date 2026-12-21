@@ -23,6 +23,7 @@ frontend/**
 frontend/github/*/cover.webp
 frontend/github/oido/**
 !frontend/style.css
+!frontend/compass.png
 
 !backend/providers.py
 !backend/screening.py
