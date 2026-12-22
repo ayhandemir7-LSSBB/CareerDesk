@@ -4,11 +4,21 @@
 
 I built Career Desk to answer a question I kept asking during my job search in Berlin. **Is this role worth an hour of tailoring?** I want to work in English without relocating. When a listing says “German is a plus,” I still want to see it. When it requires fluent German, I want to know before I start writing.
 
-[Try the demo](#clone-and-adapt-career-desk) · [See how scoring works](#what-changes-a-recommendation) · [Adapt the search to your priorities](docs/README.md#change-the-search-and-scoring)
+[Watch the video](#one-morning-with-career-desk) · [Try the demo](#clone-and-adapt-career-desk) · [See how scoring works](#what-changes-a-recommendation) · [Adapt the search to your priorities](docs/README.md#change-the-search-and-scoring)
 
 ![Today shows Sam's next step, the Cedar Works application, with Match 90, Fit 91 and Win 60. Below it are a follow-up and two saved roles.](brand/screenshots/career-today.png)
 
 *The screenshots use fictional data. The [starter board](docs/demo-board.json) includes Sam Taylor, four roles and four project examples. You can try it locally without an email connection or API key.*
+
+## One morning with Career Desk
+
+<a href="docs/usage-video/career-desk-usage-video-720p.mp4?raw=true"><img src="docs/usage-video/preview.gif" width="300" alt="Animated preview. 18,489 job posts checked, 7 new matches, the Match and Fit scores of one role, the suggested next step on Today, and the line: It's made to apply well."></a>
+
+**[Download the narrated video](docs/usage-video/career-desk-usage-video-720p.mp4?raw=true)** · 2 min 30 sec · English subtitles · 9 MB · [full HD, 27 MB](docs/usage-video/career-desk-usage-video.mp4?raw=true)
+
+It follows my search on 20 December 2026, from 18,489 job posts to seven new matches, then through scores, tailored drafts, follow-ups and reports. Narration by [elevenlabs.io](https://elevenlabs.io).
+
+*The video shows my own board. The application log in it is blurred. The screenshots on this page use fictional data.* [Script, subtitles and audio](docs/usage-video/README.md)
 
 ## From a morning search to a shortlist
 

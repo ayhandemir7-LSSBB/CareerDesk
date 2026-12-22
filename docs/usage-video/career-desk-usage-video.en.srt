@@ -1,0 +1,185 @@
+1
+00:00:00,380 --> 00:00:03,290
+This is one morning
+with my job search app.
+
+2
+00:00:06,630 --> 00:00:09,180
+It's 8:10 in the morning.
+
+3
+00:00:09,200 --> 00:00:12,140
+My job search for today is already done.
+
+4
+00:00:13,580 --> 00:00:18,690
+At eight o'clock, my app
+checked 18,489 job posts
+
+5
+00:00:18,710 --> 00:00:22,090
+from 122 employers and job sites.
+
+6
+00:00:22,110 --> 00:00:25,590
+It didn't send me hundreds. It sent me 7.
+
+7
+00:00:27,980 --> 00:00:32,480
+This is Career Desk. I built it
+for my own job search in Berlin.
+
+8
+00:00:33,380 --> 00:00:35,440
+It doesn't just read my CV.
+
+9
+00:00:35,460 --> 00:00:38,080
+It knows my whole career: every role,
+
+10
+00:00:38,100 --> 00:00:41,250
+58 career projects and the tools I built.
+
+11
+00:00:41,270 --> 00:00:45,690
+So the search, the scores and
+the documents are built around me.
+
+12
+00:00:46,580 --> 00:00:49,330
+Every morning, a report lands in my inbox.
+
+13
+00:00:49,350 --> 00:00:53,110
+Strong matches come first,
+with scores and a link to each job.
+
+14
+00:00:53,130 --> 00:00:56,020
+Jobs I should double-check
+are listed below them.
+
+15
+00:00:56,780 --> 00:01:00,170
+In the app, I choose the
+work I want, and where.
+
+16
+00:01:00,190 --> 00:01:04,250
+It searches by itself every day at
+eight, or when I tap Search now.
+
+17
+00:01:04,270 --> 00:01:08,340
+Jobs that require German, or a move
+to another city, are filtered out.
+
+18
+00:01:08,360 --> 00:01:12,650
+For LinkedIn or Stepstone,
+one tap opens the same search there.
+
+19
+00:01:13,580 --> 00:01:16,500
+Every job gets three scores out of 100.
+
+20
+00:01:16,520 --> 00:01:19,840
+Match: do my skills and
+experience fit the post?
+
+21
+00:01:19,860 --> 00:01:23,160
+Fit: is it the right
+work, level and place?
+
+22
+00:01:23,180 --> 00:01:25,790
+Win: how competitive would I be?
+
+23
+00:01:25,810 --> 00:01:29,110
+And I can always see why a job matches.
+
+24
+00:01:29,780 --> 00:01:30,835
+I save the good ones,
+
+25
+00:01:30,855 --> 00:01:33,730
+and the Today page shows
+me what to do next.
+
+26
+00:01:35,180 --> 00:01:39,000
+For each job, it finds the
+projects that prove I can do it.
+
+27
+00:01:39,020 --> 00:01:40,970
+One tap, and it drafts a CV,
+
+28
+00:01:40,990 --> 00:01:43,920
+a cover letter and a message,
+just for this role.
+
+29
+00:01:43,940 --> 00:01:47,740
+I check the facts, edit what I want,
+and download the PDF.
+
+30
+00:01:47,760 --> 00:01:51,360
+It never applies for me.
+I decide what goes out.
+
+31
+00:01:52,580 --> 00:01:55,510
+After I apply, it keeps
+track of every application
+
+32
+00:01:55,530 --> 00:01:58,420
+and reminds me to follow
+up after seven days.
+
+33
+00:01:59,180 --> 00:02:03,780
+99 applications to 75 employers,
+all in one place.
+
+34
+00:02:03,800 --> 00:02:05,790
+So I can see what works.
+
+35
+00:02:06,380 --> 00:02:08,410
+And for the Agentur für Arbeit:
+
+36
+00:02:08,430 --> 00:02:12,450
+one tap, one full report,
+in German and English.
+
+37
+00:02:13,580 --> 00:02:16,430
+Career Desk isn't made
+to apply everywhere.
+
+38
+00:02:16,450 --> 00:02:18,970
+It's made to apply well.
+
+39
+00:02:18,990 --> 00:02:20,970
+Are you looking for a job too?
+
+40
+00:02:20,990 --> 00:02:22,930
+Should we build one for you too?
+
+41
+00:02:22,950 --> 00:02:29,950
+Write to me by email or on LinkedIn.
