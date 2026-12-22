@@ -27,13 +27,30 @@ The optional email connection works on a hosted Render workspace with its HTTPS 
 
 ## Sources and limits
 
-The default configuration monitors 118 employer entries and four job feeds. Greenhouse, Ashby, Lever, SmartRecruiters, Personio XML, Workable, Recruitee, Teamtailor, SuccessFactors feeds, Workday public listings and selected employers use different connectors. The broad job feeds are Arbeitnow, Berlin Startup Jobs, Remotive and Jobicy. Coverage depends on public access and employer configuration. The list is not a guarantee of full market coverage. An empty successful search and a source failure are shown separately.
+The default configuration monitors 118 employer entries and five job feeds. Greenhouse, Ashby, Lever, SmartRecruiters, Personio XML, Workable, Recruitee, Teamtailor, SuccessFactors feeds, Workday public listings and selected employers use different connectors. The broad job feeds are Arbeitnow, Berlin Startup Jobs, Remotive, Jobicy and Arbeitsagentur. Coverage depends on public access and employer configuration. The list is not a guarantee of full market coverage. An empty successful search and a source failure are shown separately.
 
 Use the employer's job detail page for the best autofill. Registered pages can expose structured JobPosting data, including remote restrictions. The Workday importer recognizes application links. A GEA requisition can also be resolved to a GEA career page. If neither source is accessible, the app may recover only the title, city, company and link. Complete imports are cached privately for 24 hours. An unreadable link cannot be treated as a full description. Check manually pasted fields, extracted text and OCR output before saving. Screenshots are processed on the application server without an external OCR service. The Docker image includes English and German Tesseract data. Local installations can install Tesseract and these language packs separately.
 
 **Optional alerts** are disabled by default. Keep the existing Google summary connection send-only. To activate alert intake, use a separate TLS IMAP mailbox dedicated to forwarded job alerts. Do not configure a personal mailbox. Set DESK_ALERTS_DEDICATED=yes, DESK_ALERTS_HOST, DESK_ALERTS_USER and DESK_ALERTS_PASSWORD in private service settings and restart the service. Forward only job alerts to that mailbox. Never put credentials in the repository.
 
 Only the latest 50 messages from the past seven days are considered, in read-only mode. Recognized direct job links from Stepstone, LinkedIn, Indeed, Glassdoor and other listed sources are leads. Redirect wrappers and unknown formats may be missed. No applications are submitted. An alert is scored only if a unique complete employer posting is available or its description is added manually. Missing or partial inputs remain visible. Manual search links remain available independently. Adzuna discovery is optional with ADZUNA_APP_ID and ADZUNA_APP_KEY. Treat its summaries as leads.
+
+### Arbeitsagentur and Stepstone
+
+Both search Berlin with a fixed list of search words in `backend/german_boards.py`. Only those words and public posting numbers are sent. The board, CV and saved filters stay in the app.
+
+**Arbeitsagentur** is free and on by default. It covers postings from the last 28 days. The app reads the full text of up to 40 new matches per scan from the public job pages and keeps it for 90 days. The agency publishes no official documentation for this interface, so it can change without notice. The source then shows as failed in **Search details**.
+
+**Stepstone** is off by default. It runs through [Firecrawl](https://docs.firecrawl.dev/features/alexandria) and costs credits on your account. To turn it on, add `FIRECRAWL_API_KEY` to the private service settings and restart the service. Never put the key in the repository. To turn it off, remove the key and restart.
+
+| Action | Limit | Credits |
+| --- | --- | --- |
+| Search | Three searches, once per working day | 15 |
+| Full ads | Three per working day, best matches first | up to 15 |
+
+This is about 660 credits in a month with 22 working days. Weekend scans reuse Friday's list. A failed search can run again on the next scan and may be charged again, so set a spending limit in Firecrawl. An ad is never bought when an employer or Arbeitsagentur copy exists, when the role is already on the board or when its summary requires German. Other Stepstone results stay visible as incomplete leads.
+
+Check [Stepstone's terms](https://www.stepstone.de/e-recruiting/rechtliches/nutzungsbedingungen-bewerber/) before turning this on. The version of 6 November 2025 limits the service to an individual's own job search and restricts scraping for other purposes. Do not republish the ads.
 
 ## Verification
 

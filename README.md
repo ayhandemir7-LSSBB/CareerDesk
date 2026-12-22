@@ -27,7 +27,8 @@ In **Find jobs**, choose a focus such as operational excellence, customer experi
 | Where a role comes from | How it gets into Career Desk |
 | --- | --- |
 | **118 employer boards** | The default list includes Bosch, DeepL and GEA. Connectors read public listings from Greenhouse, Ashby, Workday, Personio and other hiring systems. |
-| **Four job feeds** | Arbeitnow, Berlin Startup Jobs, Remotive and Jobicy broaden the search beyond the employer list. |
+| **Five job feeds** | Arbeitnow, Berlin Startup Jobs, Remotive, Jobicy and Arbeitsagentur broaden the search beyond the employer list. |
+| **Stepstone search, optional** | Searches Berlin roles through Firecrawl once per working day. It costs credits and is off until you add your own key. [Set it up](docs/daily-search.md#arbeitsagentur-and-stepstone). |
 | **Stepstone, LinkedIn, Glassdoor and Indeed** | Open a separate search or forward job alerts to an optional dedicated mailbox. An alert link needs a complete posting before it can earn a recommendation. |
 | **A vacancy you found yourself** | Use **Add posting** with an employer link, including a Workday application link. If the page blocks access, paste the description or read a screenshot. Review the extracted text before saving. |
 

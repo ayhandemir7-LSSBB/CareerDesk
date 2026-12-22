@@ -125,9 +125,10 @@ TIMEOUT = (8, 12)
 
 
 def optional_sources():
+    from . import german_boards
     from .alerts import configured
 
-    names = ["Jobicy"]
+    names = ["Jobicy", *german_boards.enabled()]
     if os.getenv("ADZUNA_APP_ID") and os.getenv("ADZUNA_APP_KEY"):
         names.append("Adzuna")
     if configured():
@@ -137,11 +138,14 @@ def optional_sources():
 
 def additional(source):
     from . import discovery as d
+    from . import german_boards
 
     if source == "Forwarded alerts":
         from .alerts import messages
 
         yield from messages()
+    elif source in (german_boards.AGENCY, german_boards.STEPSTONE):
+        yield from german_boards.search(source)
     elif source == "Jobicy":
         for j in d.get("https://jobicy.com/api/v2/remote-jobs", geo="germany", count=50)["jobs"]:
             yield d.row(

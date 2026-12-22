@@ -12,7 +12,7 @@ from urllib.robotparser import RobotFileParser
 import requests
 from bs4 import BeautifulSoup
 from backend.jobs import plain, BOARD
-from backend import screening, providers
+from backend import screening, providers, german_boards
 
 # Only the adapter needs to know a company's board identifier.
 BOARDS = {
@@ -338,7 +338,7 @@ def replace(path,raw):
     os.replace(t.name,path)
 
 def cache_rows(path,source,now):
-    ttl={'Remotive': 21600,'Berlin Startup Jobs': 7200,'Arbeitnow': 3600}.get(source,1200)
+    ttl={'Remotive': 21600,'Berlin Startup Jobs': 7200,'Arbeitnow': 3600,**german_boards.cache_seconds()}.get(source,1200)
     file=path/(stable(source+str(BOARDS[source]) if source in BOARDS else source)+'.gz')
     if file.exists() and now-file.stat().st_mtime<ttl:
         try:return json.loads(gzip.decompress(file.read_bytes())),True,False
@@ -418,6 +418,7 @@ def run(path,filters,saved,progress=lambda done,total:None,phase=lambda name:Non
             copy=find_copy(item,copies)
             if copy is not item:
                 item.update(copy,snippet=False)
+    german_boards.complete(cache,matches,saved,lambda j:match(j,filters))
     phase('duplicates')
     seen=set().union(*(identities(j) for j in saved))
     unique=[]
