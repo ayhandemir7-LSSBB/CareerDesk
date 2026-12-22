@@ -24,12 +24,11 @@ from backend.discovery import rate
 from backend.mailer import Mail
 
 ROOT = Path(__file__).resolve().parent
-COMPASS = ROOT / "frontend" / "compass.png"
+COMPASS = site_icons.FAVICON
 # Gradio omits the workspace title and custom head on its sign-in screen.
 LOGIN_MESSAGE = (
-    '<title>Career Desk</title>'
     '<div style="display:flex;align-items:center;gap:12px">'
-    '<img src="/favicon.ico?v=compass" width="44" height="44" alt="">'
+    '<img src="/favicon.png" width="44" height="44" alt="">'
     '<div><strong style="font-size:20px">Career Desk</strong><br>'
     'Sign in to your private workspace</div></div>'
 )

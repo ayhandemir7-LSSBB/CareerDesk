@@ -70,7 +70,7 @@ function rows(){
  const score=j=>{const a=scoreData(j);return (Number(a.fit)||0)*101+(Number(a.win)||0)};
  return list.sort((a,b)=>['new','shortlisted','saved','drafts'].includes(view)?score(b)-score(a):view==='follow'?reviewDate(a).localeCompare(reviewDate(b)):b.date.localeCompare(a.date)||a.company.localeCompare(b.company));
 }
-const brand = '<div class="brand"><img src="/favicon.ico?v=compass" width="35" height="35" alt="">Career Desk</div>';
+const brand = '<div class="brand"><img src="/favicon.png" width="35" height="35" alt="">Career Desk</div>';
 function intro(){
  root.innerHTML='<section class="setup">'+brand+'<h1>Open your private board</h1><p>Choose your Career Desk private import or a backup. This adds your career profile and applications to this instance.</p><input type="file" id="import" accept=".json,application/json"><br>'+btn('import','Open workspace','primary')+'</section><div id="notice" hidden></div>';
 }
