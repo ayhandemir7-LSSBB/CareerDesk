@@ -3,7 +3,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends fonts-liberatio
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-COPY app.py ./
+COPY app.py site_icons.py ./
 COPY backend/ ./backend/
 COPY frontend/ ./frontend/
 # Load the packaged UI before Render replaces the running service.
