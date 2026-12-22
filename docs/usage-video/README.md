@@ -2,11 +2,12 @@
 
 One morning with [Career Desk](../../README.md) in 2 minutes and 30 seconds. The video shows the real app with my own board from December 2026. The application log near the end is blurred.
 
-[![Animated preview of the video](preview.gif)](career-desk-usage-video.mp4)
+[![Animated preview of the video](preview.gif)](career-desk-usage-video-web.mp4)
 
 | File | What it is |
 | --- | --- |
-| [career-desk-usage-video.mp4](career-desk-usage-video.mp4) | The video, 1080 × 1920, with English subtitles in the picture |
+| [career-desk-usage-video-web.mp4](career-desk-usage-video-web.mp4) | The video for watching on GitHub, 720 × 1280, with English subtitles in the picture |
+| [career-desk-usage-video.mp4](career-desk-usage-video.mp4?raw=true) | The same video in full HD, 1080 × 1920, to download |
 | [career-desk-usage-video.en.srt](career-desk-usage-video.en.srt) | The same subtitles as a separate file |
 | [career-desk-narration.mp3](career-desk-narration.mp3) | The narration alone, timed to the video |
 | [preview.gif](preview.gif) | The short preview used in the main README |
