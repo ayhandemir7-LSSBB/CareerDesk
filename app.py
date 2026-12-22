@@ -15,6 +15,7 @@ from collections import deque
 from functools import lru_cache
 from threading import RLock
 import gradio as gr
+import site_icons
 from backend.documents import render, log_export, named_role
 from backend import providers
 from backend.jobs import read_board, import_posting
@@ -24,13 +25,9 @@ from backend.mailer import Mail
 
 ROOT = Path(__file__).resolve().parent
 COMPASS = ROOT / "frontend" / "compass.png"
-ICON_LINKS = (
-    '<link rel="icon" type="image/png" href="/favicon.ico?v=compass">'
-    '<link rel="apple-touch-icon" href="/favicon.ico?v=compass">'
-)
 # Gradio omits the workspace title and custom head on its sign-in screen.
 LOGIN_MESSAGE = (
-    f'<title>Career Desk</title>{ICON_LINKS}'
+    '<title>Career Desk</title>'
     '<div style="display:flex;align-items:center;gap:12px">'
     '<img src="/favicon.ico?v=compass" width="44" height="44" alt="">'
     '<div><strong style="font-size:20px">Career Desk</strong><br>'
@@ -378,9 +375,8 @@ if __name__ == "__main__":
                 print("Private portfolio images are missing or invalid.", flush=True)
     demo = make_app()
     search.launch()
-    demo.launch(app_kwargs={"routes":[mail.route()]},css=(ROOT / "frontend" / "style.css").read_text(), server_name="0.0.0.0" if CLOUD else "127.0.0.1",
+    demo.launch(app_kwargs=site_icons.app_options(mail.route()),css=(ROOT / "frontend" / "style.css").read_text(), server_name="0.0.0.0" if CLOUD else "127.0.0.1",
                 server_port=int(os.environ.get("PORT", "10000")) if CLOUD else None, share=False,
                 favicon_path=str(COMPASS), auth=auth, auth_message=LOGIN_MESSAGE,
-                head=ICON_LINKS,
                 inbrowser=not CLOUD and "--open" in sys.argv, blocked_paths=[str(DATA), str(ROOT / "private"), str(ROOT / ".build"), str(ROOT / ".git")],
                 show_error=False, footer_links=[], enable_monitoring=False, ssr_mode=False, run_history=False)
