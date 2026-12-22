@@ -58,7 +58,7 @@ The signed-in GitHub gallery loads small covers in a single request. Full screen
 
 The original account's collection includes Email Thread Mapper, Career Desk, El Oído Plus and five Ironhack projects. The portfolio resolves older repository names for display. It leaves the imported evidence and saved drafts intact. To add a public walkthrough, register its folder in `PACKAGED_ALBUMS`, include `cover.webp` and `1.webp` through `3.webp`, and match its repository name in `frontend/github.js`. The Mapper images come from [fictional email cases](https://github.com/ayhandemir7-LSSBB/email-thread-mapper/tree/main/docs/screenshots) and Career Desk uses [the demo board screenshots](../brand/screenshots).
 
-The private El Oído Plus card illustrates an eight-count. Only the full walkthrough requests the two private views, supplied by `DESK_PLUS_MAP_WEBP` and `DESK_PLUS_PLAYER_WEBP` as base64-encoded WebP images. Its process map works independently. Keep private assets outside the repository.
+The [El Oído Plus cover](../frontend/github/plus/cover.webp) combines the dancer logo and the player's instrument lanes. It is the only packaged Plus image. The full walkthrough loads the two signed-in views from `DESK_PLUS_MAP_WEBP` and `DESK_PLUS_PLAYER_WEBP` on demand. The cover and process map work independently of those settings.
 
 ## Reading the reports
 

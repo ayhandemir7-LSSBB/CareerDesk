@@ -38,7 +38,7 @@ w.server={command:async data=>{
  if(data.action==='load')return {state};
  if(data.action==='portfolio_covers'){
   coverCalls++;
-  return {images:Object.fromEntries(albums.filter(key=>key!=='plus').map(key=>[key,'YQ==']))};
+  return {images:Object.fromEntries(albums.map(key=>[key,key==='plus'?'Yw==':'YQ==']))};
  }
  A.equal(data.action,'portfolio_images');
  requests.push(data.album);
@@ -70,8 +70,9 @@ function collapsed(count){
  await click(github);collapsed(8);
  A.equal(query(github+' small').textContent,'8');
  A.equal(query('#cases').lang,'en');
- A.equal(all('.ghGrid .ghCover img').length,7);
- A.equal(all('.gh-plus img').length,0);
+ A.equal(all('.ghGrid .ghCover img').length,8);
+ A.ok(query('.gh-plus [data-cover="plus"] img').src.endsWith('Yw=='));
+ A.match(query('.gh-plus p').textContent,/Solo or mute instruments/);
  A.deepEqual(all('.ghCard h3').slice(0,3).map(e=>e.textContent),['Email Thread Mapper','Career Desk','El Oído Plus']);
  await find('priority matrix');
  A.equal(query('.ghCount').textContent,'1 of 8 projects');

@@ -71,7 +71,11 @@ class TestCareerDesk(unittest.TestCase):
         names = {"spreekorb", "fix", "canyon", "podcast", "silver", "desk", "mapper"}
         self.assertEqual(set(app.PACKAGED_ALBUMS), names)
         covers = app.command({"action": "portfolio_covers"})["images"]
-        self.assertEqual(set(covers), names)
+        self.assertEqual(set(covers), names | {"plus"})
+        self.assertEqual(base64.b64decode(covers["plus"], validate=True),
+                         (app.ROOT / "frontend/github/plus/cover.webp").read_bytes())
+        self.assertEqual(set((app.ROOT / "frontend/github/plus").glob("*.webp")),
+                         {app.ROOT / "frontend/github/plus/cover.webp"})
         self.assertLess(sum(map(len, covers.values())), 300_000)
         for name in names:
             frames = app.command({"action": "portfolio_images", "album": name})["images"]

@@ -109,7 +109,7 @@ function projectGallery({api,e,icon,link,norm}) {
   }],
   ['el-oido-plus', {
    album:'plus',field:'Salsa practice',source:'El Oído Plus · Demo library',start:'music',
-   summary:'Isolate instruments, follow timed lyrics and loop eight counts across 20 salsa tracks.',
+   summary:'Choose from 20 salsa tracks. Solo or mute instruments, loop eight counts and tap a lyric to replay a phrase.',
    from:'Song map',to:'Listening practice',
    screens:[
     ['Song map','Choose the trumpet solo from the 19 sections in this example. Start an eight-count early to hear the cue.'],
@@ -190,12 +190,6 @@ function projectGallery({api,e,icon,link,norm}) {
    (c.result?'<p>'+e(c.result)+'</p>':'')+'<div class="tags">'+(c.tags||[]).map(t=>'<span>'+e(t)+'</span>').join('')+'</div></details>';
  }
  function preview(t){
-  // An eight-count illustration keeps private audio and player images out of the grid.
-  if(t.album==='plus')return '<div class="ghCover" aria-hidden="true"><div class="ghBeats">'+
-    '<div>'+[1,2,3,4,5,6,7,8].map(n=>'<b>'+n+'</b>').join('')+'</div>'+
-    '<svg viewBox="0 0 240 36" preserveAspectRatio="none">'+
-    [6,12,8,18,14,24,32,14,10,6,12,20,16,10,24,10,6,12,14,8,20,30,18,12,8,20,24,10,16,12,6,18,14,24,32,14,6,8,10,4].map((h,i)=>
-      '<path d="M'+(3+i*6)+' '+(18-h/2)+'v'+h+'"/>').join('')+'</svg></div></div>';
   return '<div class="ghCover" data-cover="'+t.album+'" aria-hidden="true">'+mark(t.start)+'</div>';
  }
  function card({c,t},iron,grid){

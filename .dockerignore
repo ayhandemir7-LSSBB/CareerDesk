@@ -22,6 +22,8 @@ frontend/**
 !frontend/github/*/
 !frontend/github/*/*.webp
 frontend/github/oido/**
+frontend/github/plus/**
+!frontend/github/plus/cover.webp
 !frontend/style.css
 !frontend/compass.png
 !frontend/favicon.png

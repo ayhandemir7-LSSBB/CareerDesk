@@ -41,13 +41,14 @@ STAGES = {"new", "shortlisted", "applied", "interview", "offer", "withdrawn", "r
 # Only these demo folders can be fetched from the signed-in portfolio.
 _GALLERY = ROOT / "frontend" / "github"
 PACKAGED_ALBUMS = ("spreekorb", "fix", "canyon", "podcast", "silver", "desk", "mapper")
+PACKAGED_COVERS = (*PACKAGED_ALBUMS, "plus")
 
 
 @lru_cache(maxsize=1)
 def portfolio_covers():
     """One small response for the grid. Full albums and private views stay on demand."""
     return {name: base64.b64encode((_GALLERY / name / "cover.webp").read_bytes()).decode("ascii")
-            for name in PACKAGED_ALBUMS}
+            for name in PACKAGED_COVERS}
 
 
 @lru_cache(maxsize=8)
@@ -375,6 +376,10 @@ if __name__ == "__main__":
     migrate_workspace()
     if CLOUD:
         check_score_coverage(read())
+        try:
+            print(f"Portfolio ready with {len(portfolio_covers())} project covers.", flush=True)
+        except OSError:
+            print("Portfolio covers unavailable.", flush=True)
         if os.getenv("DESK_PLUS_MAP_WEBP") or os.getenv("DESK_PLUS_PLAYER_WEBP"):
             try:
                 views = portfolio_images("plus")

@@ -817,11 +817,7 @@ body:has(#career-desk .ghDialog[open]) { overflow:hidden }
 #career-desk .gh-mapper .ghCover img { object-position:50% 37% }
 #career-desk .gh-desk .ghCover img { object-position:50% 20% }
 #career-desk .gh-podcast .ghCover img { top:20%; height:60%; object-fit:contain; background:white; border-radius:8px }
-#career-desk .ghBeats { width:88%; height:80%; background:#113f36; border-radius:10px; padding:5% 5% 3%; display:flex; flex-direction:column; justify-content:space-between; box-shadow:0 4px 14px #132f4430 }
-#career-desk .ghBeats>div { display:flex; justify-content:space-around; align-items:center }
-#career-desk .ghBeats b { color:#f7fff9; font-size:14px; display:grid; place-items:center; width:11%; aspect-ratio:1; border-radius:6px; line-height:1 }
-#career-desk .ghBeats :is(b:nth-child(2),b:nth-child(6)) { background:#f7cc82; color:#163631 }
-#career-desk .ghBeats svg { width:100%; height:46%; stroke:#9ce3c2; stroke-width:3.3; stroke-linecap:round }
+#career-desk .gh-plus .ghCover img { width:100%; top:0; border-radius:0; object-fit:contain; object-position:center; box-shadow:none }
 #career-desk .ghGrid h3 { margin:4px 0 0; font-size:20px }
 #career-desk .ghGrid .ghExplore { width:100%; display:flex; align-items:center; justify-content:space-between }
 #career-desk .ghGrid .ghExplore span { position:static; flex:none; width:22px; height:24px; background:none }
@@ -840,7 +836,7 @@ body:has(#career-desk .ghDialog[open]) { overflow:hidden }
 #career-desk .ghMedia { min-width:0 }
 #career-desk .ghLightbox:has(.ghActual) .ghPan { touch-action:pan-x pan-y pinch-zoom }
 @media (hover:hover) and (prefers-reduced-motion:no-preference) {
- #career-desk .ghGrid .ghCard:hover .ghCover img { transform:translateY(-3%) }
+ #career-desk .ghGrid .ghCard:not(.gh-plus):hover .ghCover img { transform:translateY(-3%) }
 }
 @media (min-width:821px) and (min-height:840px) {
  #career-desk .ghMedia { position:sticky; top:100px }
