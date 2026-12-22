@@ -8,12 +8,17 @@ from starlette.routing import Route
 
 ASSETS = Path(__file__).resolve().parent / "frontend"
 FAVICON = ASSETS / "favicon.png"
-LINKS = b'<link rel="icon" href="/favicon.png">'
+TOUCH_ICON = ASSETS / "apple-touch-icon.png"
+LINKS = (
+    b'<title>Career Desk</title>'
+    b'<link rel="icon" href="/favicon.png">'
+    b'<link rel="apple-touch-icon" sizes="180x180" href="/career-desk-compass-180.png">'
+)
 
 
 async def icon(request):
-    name = "apple-touch-icon.png" if request.url.path.endswith("apple-touch-icon.png") else "favicon.png"
-    return FileResponse(ASSETS / name, media_type="image/png")
+    image = FAVICON if request.url.path == "/favicon.png" else TOUCH_ICON
+    return FileResponse(image, media_type="image/png", headers={"Cache-Control": "no-cache"})
 
 
 class BookmarkHead:
@@ -50,6 +55,11 @@ class BookmarkHead:
 
 def app_options(*extra_routes):
     return {
-        "routes": [*extra_routes, Route("/favicon.png", icon), Route("/apple-touch-icon.png", icon)],
+        "routes": [
+            *extra_routes,
+            Route("/favicon.png", icon),
+            Route("/apple-touch-icon.png", icon),
+            Route("/career-desk-compass-180.png", icon),
+        ],
         "middleware": [Middleware(BookmarkHead)],
     }

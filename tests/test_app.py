@@ -98,12 +98,26 @@ class TestCareerDesk(unittest.TestCase):
         app.configure_local("test-user", "only-for-local-tests")
         ui.auth = app.access()
         ui.auth_message = app.LOGIN_MESSAGE
+        # launch() normally populates the theme before serving signed-in HTML.
+        ui.theme = gr.themes.Default()
+        ui.config = ui.get_config_file()
         ui.favicon_path = str(app.COMPASS)
         ui.blocked_paths = [str(app.DATA)]
-        api = gr.routes.App.create_app(ui)
+        api = gr.routes.App.create_app(ui, app_kwargs=app.site_icons.app_options())
         client = TestClient(api)
         # Browser tabs and the login banner fetch the same public icon before sign-in.
-        self.assertIn("/favicon.ico?v=compass", client.get("/").text)
+        def check_icons():
+            head = client.get("/").text.split("</head>")[0][:512]
+            self.assertIn("<title>Career Desk</title>", head)
+            self.assertIn('<link rel="icon" href="/favicon.png">', head)
+            self.assertIn('href="/career-desk-compass-180.png"', head)
+            for path, size in (("/favicon.png", 64), ("/favicon.ico", 64),
+                               ("/career-desk-compass-180.png", 180), ("/apple-touch-icon.png", 180)):
+                response = client.get(path)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.headers["content-type"], "image/png")
+                self.assertEqual(response.content[16:24], size.to_bytes(4, "big") * 2)
+        check_icons()
         icon = client.get("/favicon.ico")
         self.assertEqual(icon.status_code, 200)
         self.assertEqual(icon.headers["content-type"], "image/png")
@@ -117,6 +131,7 @@ class TestCareerDesk(unittest.TestCase):
         self.assertIn(send(action="portfolio_images", album="plus").status_code, [401, 403])
         login = client.post("/login", data={"username": "test-user", "password": "only-for-local-tests"})
         self.assertEqual(login.status_code, 200)
+        check_icons()
         reply = send(action="load")
         self.assertEqual(reply.status_code, 200, reply.text[:120])
         self.assertIsNone(reply.json()["state"])
