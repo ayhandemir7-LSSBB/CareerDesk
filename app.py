@@ -40,7 +40,14 @@ STAGES = {"new", "shortlisted", "applied", "interview", "offer", "withdrawn", "r
 
 # Only these demo folders can be fetched from the signed-in portfolio.
 _GALLERY = ROOT / "frontend" / "github"
-PACKAGED_ALBUMS = ("spreekorb", "fix", "canyon", "podcast", "silver", "desk")
+PACKAGED_ALBUMS = ("spreekorb", "fix", "canyon", "podcast", "silver", "desk", "mapper")
+
+
+@lru_cache(maxsize=1)
+def portfolio_covers():
+    """One small response for the grid. Full albums and private views stay on demand."""
+    return {name: base64.b64encode((_GALLERY / name / "cover.webp").read_bytes()).decode("ascii")
+            for name in PACKAGED_ALBUMS}
 
 
 @lru_cache(maxsize=8)
@@ -223,6 +230,8 @@ def command(payload):
         if isinstance(payload, list) and len(payload) == 1:
             payload = payload[0]
         action = payload["action"]
+        if action == "portfolio_covers":
+            return {"images": portfolio_covers()}
         if action == "portfolio_images":
             return {"images": portfolio_images(payload.get("album"))}
         if action in ("trash", "restore", "purge"):

@@ -74,27 +74,71 @@ const brand = '<div class="brand"><img src="/favicon.png" width="35" height="35"
 function intro(){
  root.innerHTML='<section class="setup">'+brand+'<h1>Open your private board</h1><p>Choose your Career Desk private import or a backup. This adds your career profile and applications to this instance.</p><input type="file" id="import" accept=".json,application/json"><br>'+btn('import','Open workspace','primary')+'</section><div id="notice" hidden></div>';
 }
-const careerDeskCard={"id": "P02", "name": "Career Desk", "group": "Other builds", "role": "Independent build", "year": "2026", "process": "I built a private workspace for finding jobs, comparing requirements with my project history and preparing applications.", "result": "It checks for duplicate roles, generates CV and cover letter PDFs and tracks follow-ups. I review each application before sending it.", "tags": ["Python", "Gradio", "Job matching", "PDF generation", "Workflow design"], "repo": "CareerDesk"};
-// Normalise older imports for display without rewriting the saved evidence or drafts.
+// Display-only replacements for legacy portfolio imports. Never write these to CV evidence.
+const careerDeskCard={
+ id:'P02',name:'Career Desk',repo:'CareerDesk',role:'Independent build',year:'2026',group:'Other builds',
+ process:'I built a job search workspace that checks a vacancy against the applicant’s experience, language requirements and location.',
+ result:'The applicant can trace a suggested CV highlight back to its source, edit both drafts, export PDFs and track interviews and follow-ups.',
+ tags:['Python','Gradio','Job matching','PDF generation','Workflow design','Analytics']
+};
 const plusCard={
  id:'P01',name:'El Oído Plus',repo:'el-oido-plus',role:'Independent project',year:'2026',group:'Other builds',
- process:'I built a shared salsa practice library so dancers can rehearse a change in the music on a phone or computer.',
- result:'Dancers can practise the same eight counts, isolate an instrument and test their ear without the song map.',
- tags:['Python','FastAPI','JavaScript','Audio processing','Music education']
+ process:'I built a shared salsa practice library that connects a song map, instrument controls and timed lyrics to the same point in a recording.',
+ result:'Dancers can loop eight counts, isolate the bass, adjust their count and test recognition with a ten-second quiz.',
+ tags:['Python','FastAPI','JavaScript','Audio processing','Music education','Lyrics']
 };
+const mapperCard={
+ id:'ETM01',name:'Email Thread Mapper',repo:'email-thread-mapper',role:'Independent build',year:'2026',group:'Other builds',
+ process:'I built a tool that groups emails into branches and links decisions, owners and dependencies to the original messages.',
+ result:'A reviewer can trace what blocks a handover, check a suggested priority and correct the plan without changing the source emails.',
+ tags:['PDF','EML','Decision mapping','Process improvement','AI','Priority matrix']
+};
+// Accept old slugs, but link to repositories under their current names.
+const portfolioAliases=new Map([
+ ['el-oido',plusCard],['el_oido_salsa_musicality',plusCard],[plusCard.repo,plusCard],
+ ['job-search-score-apply-bot',careerDeskCard],['careerdesk',careerDeskCard],[mapperCard.repo,mapperCard]
+]);
+const ironhackRepos=new Map([
+ ['AI_email_workbench_customer_service','Spreekorb'],
+ ['Doc_to_Podcast','Science in Plain Words'],
+ ['project4_silvertrust','SilverTrust'],
+ ['AI-Content-Creator','AI Content Creator'],
+ ['Fix-My-Process','Fix My Process']
+]);
+const portfolioSlugs=new Map([...ironhackRepos.keys()].map(repo=>[repo.toLowerCase(),repo]));
+portfolioSlugs.set('ecommerce_customersatisfaction_adiadoption','AI_email_workbench_customer_service');
+portfolioSlugs.set('podcast-repo-final','Doc_to_Podcast');
+const portfolioText=s=>typeof s==='string'?s.replace(/\u0130|I\u0307/g,'I'):s;
+function displayProject(c){
+ return {...c,name:portfolioText(c.name),role:portfolioText(c.role),process:portfolioText(c.process),
+  result:portfolioText(c.result),group:portfolioText(c.group),tags:(c.tags||[]).map(portfolioText)};
+}
 function projects(){
- const items=[];
- for(const project of state.profile.builds||[]){
-  const repo=String(project.repo||'').toLowerCase();
-  if(project.id==='P01'||repo==='el-oido'||repo===plusCard.repo||
-     (!repo&&['eloido','eloidoplus'].includes(Desk.norm(project.name).replaceAll(' ','')))){
-   if(!items.includes(plusCard))items.push(plusCard);
-  }else items.push(project.id==='P02'?careerDeskCard:project);
+ const items=[],seen=new Set();
+ const original=account()?.toLowerCase()==='ayhandemir7-lssbb';
+ for(const item of state.profile.builds||[]){
+  const project=displayProject(item);
+  const repo=portfolioText(project.repo||'').trim();
+  const key=repo.toLowerCase();
+  let card=portfolioAliases.get(key);
+  if(!card&&project.id==='P02')card=careerDeskCard;
+  if(!card&&(project.id==='P01'||(!repo&&['eloido','eloidoplus'].includes(Desk.norm(project.name).replaceAll(' ','')))))card=plusCard;
+  const canonical=portfolioSlugs.get(key);
+  const current=card||{...project,repo:canonical||repo,name:original&&canonical?ironhackRepos.get(canonical):project.name};
+  const slug=current.repo.toLowerCase();
+  if(slug&&seen.has(slug))continue;
+  if(slug)seen.add(slug);
+  items.push(current);
  }
+ // Only the original curated collection gets the new build. Other profiles own their lists.
+ if(original&&seen.size&&!seen.has(mapperCard.repo))items.push(mapperCard);
  return items;
 }
 const work=()=>state.profile.cases||[];
-const account=()=>state.profile.github||state.profile.head[3]?.match(/github\.com\/([\w-]+)/i)?.[1];
+function account(){
+ const github=String(state.profile.github||'').trim();
+ return (github||state.profile.head[3])?.match(/github\.com\/([\w-]+)/i)?.[1]||github.replace(/^@/,'');
+}
 const gh=(repo='')=>account()?'https://github.com/'+encodeURIComponent(account())+(repo?'/'+encodeURIComponent(repo):''):'';
 const ext=(url,text,cls='quiet')=>Desk.safe(url)?'<a class="button '+cls+'" href="'+e(url)+'" target="_blank" rel="noopener noreferrer">'+text+icon('link')+'</a>':'';
 const ready=j=>j.source!=='Archived summary'&&!j.snippet&&j.description.trim().length>=180;
@@ -232,6 +276,7 @@ function drawList(){
  }).join('')||'<div class="empty"><h3>'+(term||filter?'No matches':view==='follow'?'You’re up to date':view==='drafts'?'No saved drafts yet':view==='shortlisted'?'No shortlisted roles yet':'No roles here yet')+'</h3><p>'+(term||filter?'Try a different search or stage.':view==='follow'?'Scheduled reviews will appear here.':view==='drafts'?'Open a saved role and choose Prepare application.':view==='shortlisted'?'Open a saved role and choose Shortlist.':'Scan your employer boards or add a posting.')+'</p>'+btn('go',here('saved')&&view!=='saved'?'View saved roles':'Find jobs','outline',here('saved')&&view!=='saved'?'saved':'find')+'</div>';
 }
 const diagrams={
+ ETM01:['#193a68','#b4dafd','Thread','Branches','Owners','Decision'],
  P02:['#0f5147','#aee8ce','Posting','Match','PDF draft','Review'],
  P01:['#165644','#ccebdd','Library','Song map','Loop 8','Quiz'],
  IH04:['#164569','#afdeff','Email','Triage','Draft','Approval'],
@@ -255,7 +300,8 @@ function visualBack(c){
  const tags=(c.tags||[]).slice(0,5);
  return '<div class="caseBack" hidden>'+diagram(c)+'<h4>'+(diagrams[c.id]?'What I built':'Project evidence')+'</h4><p>'+e(c.process)+'</p>'+(c.result?'<p>'+e(c.result)+'</p>':'')+'<div class="tags">'+tags.map(t=>'<span>'+e(t)+'</span>').join('')+'</div></div>';
 }
-function caseItem(c){
+function caseItem(item){
+ const c=displayProject(item);
  const tags=c.matched||c.tags;
  return '<article class="case"><div class="eyebrow">'+e(c.role||c.id)+' &nbsp;·&nbsp; '+e(c.year)+'</div><h3>'+e(c.name)+'</h3><div class="caseFront"><p>'+e(c.process)+'</p>'+
  (c.result?'<p class="result">'+e(c.result)+'</p>':'')+
@@ -265,30 +311,41 @@ function caseItem(c){
  '<button type="button" class="flip" data-act="flip" aria-expanded="false">'+icon('stories')+'<span>View visual</span></button></article>';
 }
 const gallerySearch={iron:'Search Ironhack projects or skills',github:'Search repositories or skills'};
-let renderGallery;
+let renderGallery, galleryView='grid';
 function portfolio(){
- if(!projects().length)collection='career';
- const groups=projects().length?{iron:'Ironhack',side:'Other builds',career:'Career projects',github:'GitHub'}:{career:'Career projects'};
- const info={iron:'Screenshots, process maps and your contribution.',side:'Personal projects and independent builds.',career:'Use these examples for interview stories and application evidence.',github:'Screenshots, process maps and repository links.'};
+ const items=projects();
+ if(!items.length)collection='career';
+ const groups=items.length?{iron:'Ironhack',side:'Other builds',career:'Career projects',github:'GitHub'}:{career:'Career projects'};
+ const info={iron:'Screenshots, process maps and your contribution.',side:'Personal projects and independent builds.',career:'Use these examples for interview stories and application evidence.',github:'Explore the screenshots, decisions and process behind each project.'};
  const searchLabel=gallerySearch[collection];
- q('#canvas').innerHTML=top(searchLabel?'Select a project to explore how it works.':'Choose a project to support your next application.',account()?ext(gh(),'GitHub profile','outline'):false)+
- '<div class="tabs" id="portfolioTabs"'+glide('projects','Portfolio sections')+'>'+Object.entries(groups).map(([id,t])=>choice('portfolio',t+' <small>'+projectSet(id).length+'</small>',id,collection===id)).join('')+'</div>'+
- '<div class="between searchBand"><p>'+info[collection]+'</p><input type="search" id="caseSearch" placeholder="'+(searchLabel||'Search all projects or skills')+'" aria-label="'+(searchLabel||'Search all projects')+'"></div><div class="cases" id="cases"></div>';
+ q('#canvas').innerHTML=top(collection==='github'?info.github:searchLabel?'Select a project to explore how it works.':'Choose a project to support your next application.',account()?ext(gh(),'GitHub profile','outline'):false)+
+ '<div class="tabs" id="portfolioTabs"'+glide('projects','Portfolio sections')+'>'+Object.entries(groups).map(([id,t])=>choice('portfolio',t+' <small>'+projectSet(id,items).length+'</small>',id,collection===id)).join('')+'</div>'+
+ '<div class="between searchBand">'+(collection==='github'?'': '<p>'+info[collection]+'</p>')+'<input type="search" id="caseSearch" placeholder="'+(searchLabel||'Search all projects or skills')+'" aria-label="'+(searchLabel||'Search all projects')+'">'+
+ (collection==='github'?'<span class="ghCount" role="status"></span><div class="ghSwitch" role="group" aria-label="Project layout">'+
+  choice('galleryView',icon('stories')+'Gallery','grid',galleryView==='grid')+choice('galleryView',icon('all')+'List','list',galleryView==='list')+'</div>':'')+
+ '</div><div class="cases" lang="en" id="cases"></div>';
  searchCases('');
 }
-function projectSet(key){
+function projectSet(key,items=projects()){
  if(key==='career')return work();
- if(key==='github')return projects().filter(x=>x.repo);
- if(key==='iron')return projects().filter(x=>x.group==='Ironhack'||x===plusCard);
- return projects().filter(x=>x.group==='Other builds');
+ if(key==='github'){
+  const recent=[mapperCard,careerDeskCard,plusCard];
+  const rest=items.filter(x=>x.repo);
+  return [...recent.filter(x=>rest.includes(x)),...rest.filter(x=>!recent.includes(x))];
+ }
+ if(key==='iron')return items.filter(x=>x.group==='Ironhack'||x===plusCard);
+ return items.filter(x=>x.group==='Other builds');
 }
 function searchCases(text){
- const key=Desk.norm(text);
+ const key=Desk.norm(portfolioText(text));
  if(gallerySearch[collection]){
-  renderGallery??=projectGallery({api,e,icon,link:c=>c.repo?ext(gh(c.repo),'GitHub'):'',norm:Desk.norm});
-  return renderGallery(q('#cases'),projectSet(collection),key,collection);
+  renderGallery??=projectGallery({api,e,icon,link:c=>c.repo?ext(gh(c.repo),c===plusCard?'Private repo':'GitHub'):'',norm:Desk.norm});
+  const list=projectSet(collection);
+  const count=renderGallery(q('#cases'),list,key,collection,galleryView);
+  if(collection==='github')q('.ghCount').textContent=(key?count+' of ':'')+list.length+' project'+(list.length===1?'':'s');
+  return;
  }
- const list=key?[...projects(),...work()].filter(c=>Desk.norm([c.id,c.name,c.process,c.year,c.group,c.role,c.repo,c.result,...c.tags].join(' ')).includes(key)):projectSet(collection);
+ const list=key?[...projects(),...work()].filter(c=>Desk.norm(portfolioText([c.id,c.name,c.process,c.year,c.group,c.role,c.repo,c.result,...(c.tags||[])].join(' '))).includes(key)):projectSet(collection);
  q('#cases').innerHTML=(key?'<p class="summary">'+list.length+' results across all projects</p>':'')+list.map(caseItem).join('')||'<p class="summary">Nothing here yet. Try Career projects.</p>';
 }
 function actionMenu(trigger){
@@ -1238,7 +1295,16 @@ async function action(a,id,update){
  if(a==='select'){selected=id;mode='role';return render()}
  if(a==='resume')return action('draft',id,update);
  if(id&&(a==='edit'||a==='draft'))selected=id;
- if(a==='portfolio'){collection=id;return portfolio()}
+ if(a==='portfolio'){collection=id;portfolio();q('#portfolioTabs .chosen').focus({preventScroll:true});return}
+ if(a==='galleryView'){
+  galleryView=id;
+  q('.ghSwitch').querySelectorAll('button').forEach(button=>{
+   const chosen=button.dataset.id===id;
+   button.classList.toggle('chosen',chosen);
+   button.setAttribute('aria-pressed',String(chosen));
+  });
+  return searchCases(q('#caseSearch').value);
+ }
  if(a==='later'||a==='shortlist'){
    const job=a==='later'?{...active(),next:days(7)}:{...active(),stage:'shortlisted'};
    await saveJob(job);

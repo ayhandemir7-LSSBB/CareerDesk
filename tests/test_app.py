@@ -68,13 +68,16 @@ class TestCareerDesk(unittest.TestCase):
             jobs.read_board("../invalid")
 
     def test_portfolio_albums(self):
-        names = {"spreekorb", "fix", "canyon", "podcast", "silver", "desk"}
+        names = {"spreekorb", "fix", "canyon", "podcast", "silver", "desk", "mapper"}
         self.assertEqual(set(app.PACKAGED_ALBUMS), names)
+        covers = app.command({"action": "portfolio_covers"})["images"]
+        self.assertEqual(set(covers), names)
+        self.assertLess(sum(map(len, covers.values())), 300_000)
         for name in names:
             frames = app.command({"action": "portfolio_images", "album": name})["images"]
             self.assertEqual(set(frames), {"1", "2", "3"})
             self.assertEqual(len(set(frames.values())), 3)
-            for image in frames.values():
+            for image in [covers[name], *frames.values()]:
                 data = base64.b64decode(image, validate=True)
                 self.assertEqual(data[:4], b"RIFF")
                 self.assertEqual(data[8:12], b"WEBP")
@@ -129,6 +132,7 @@ class TestCareerDesk(unittest.TestCase):
         self.assertIn(send(action="load").status_code, [401, 403])
         self.assertIn(send(action="portfolio_images", album="desk").status_code, [401, 403])
         self.assertIn(send(action="portfolio_images", album="plus").status_code, [401, 403])
+        self.assertIn(send(action="portfolio_covers").status_code, [401, 403])
         login = client.post("/login", data={"username": "test-user", "password": "only-for-local-tests"})
         self.assertEqual(login.status_code, 200)
         check_icons()
