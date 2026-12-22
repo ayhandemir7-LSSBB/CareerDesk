@@ -2,6 +2,7 @@
 !Dockerfile
 !requirements.txt
 !app.py
+!site_icons.py
 !backend/
 backend/**
 !backend/__init__.py
@@ -24,6 +25,8 @@ frontend/github/*/cover.webp
 frontend/github/oido/**
 !frontend/style.css
 !frontend/compass.png
+!frontend/favicon.png
+!frontend/apple-touch-icon.png
 
 !backend/providers.py
 !backend/screening.py
