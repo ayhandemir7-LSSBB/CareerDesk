@@ -90,6 +90,12 @@ class GermanBoards(unittest.TestCase):
         with patch.dict(os.environ, KEY, clear=True):
             self.assertIn(g.STEPSTONE, providers.optional_sources())
 
+    def test_docker_build_includes_every_backend_module(self):
+        root = Path(g.__file__).parents[1]
+        allowed = (root / ".dockerignore").read_text().split()
+        for module in (root / "backend").glob("*.py"):
+            self.assertIn("!backend/" + module.name, allowed)
+
     def test_agency_search(self):
         pages = [{"maxErgebnisse": 0}] * len(g.AGENCY_WORDS)
         pages[0] = {

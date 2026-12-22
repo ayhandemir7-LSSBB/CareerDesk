@@ -32,3 +32,4 @@ frontend/github/plus/**
 !backend/providers.py
 !backend/screening.py
 !backend/alerts.py
+!backend/german_boards.py
