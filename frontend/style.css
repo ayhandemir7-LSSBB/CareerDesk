@@ -695,7 +695,7 @@ body:has(#career-desk .ghDialog[open]) { overflow:hidden }
 #career-desk .ghHead { position:sticky; top:0; z-index:2; display:flex; align-items:center; gap:22px; padding:17px 26px; background:white; border-bottom:1px solid var(--line) }
 #career-desk .ghHead>:first-child { margin-right:auto }
 #career-desk .ghHead h2 { font-size:24px; margin:3px 0 0 }
-#career-desk .ghClose { border-radius:50%; padding:0; width:42px; height:42px }
+#career-desk .ghClose { border-radius:50% }
 #career-desk .ghBody { padding:25px 27px 28px; display:grid; grid-template-columns:minmax(0,1.14fr) minmax(0,1fr); align-items:start; gap:32px }
 #career-desk .ghStage { position:relative; border:1px solid var(--line); width:100%; height:clamp(265px,42vh,455px); display:flex; align-items:center; justify-content:center; gap:12px; border-radius:12px; background:var(--wash); color:var(--accent); font-size:14px; padding:10px }
 #career-desk button.ghStage { cursor:zoom-in }
@@ -797,4 +797,59 @@ body:has(#career-desk .ghDialog[open]) { overflow:hidden }
  #career-desk #portfolioTabs+.searchBand { margin-bottom:14px; gap:8px }
  #career-desk #portfolioTabs+.searchBand p { font-size:13px }
  #career-desk #portfolioTabs~.cases { gap:11px }
+}
+
+/* The gallery shows a single lightweight cover per public project. */
+#career-desk .gh-mapper { --accent:#20487b; --wash:#dbe8fa }
+#career-desk .searchBand:has(.ghSwitch) { justify-content:flex-start; gap:12px }
+#career-desk .ghCount { margin-right:auto; font-size:13px; font-variant-numeric:tabular-nums; color:#53666a }
+#career-desk .ghSwitch { display:flex; background:#e8ede9; padding:3px; border-radius:12px; gap:2px }
+#career-desk .ghSwitch button { min-height:36px; border:0; background:none; padding:7px 12px; color:#4b6061; font-size:13px; gap:6px; border-radius:9px }
+#career-desk .ghSwitch button:hover { color:var(--sea) }
+#career-desk .ghSwitch .chosen { background:white; color:var(--sea); box-shadow:0 1px 3px #153d2a20 }
+#career-desk .ghSwitch svg { height:16px; width:16px }
+#career-desk .ghGrid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px }
+#career-desk .ghGrid .ghCard { padding:0 18px 15px; display:flex; flex-direction:column; box-shadow:0 2px 4px #16332406 }
+#career-desk .ghGrid .ghUnknown { padding-top:18px }
+#career-desk .ghCover { margin:0 -18px 17px; border-radius:14px 14px 0 0; aspect-ratio:2.25; display:grid; place-items:center; overflow:hidden; background:radial-gradient(#ffffffaa 1px,transparent 1.1px) 0 0/13px 13px,var(--wash); color:var(--accent); position:relative }
+#career-desk .ghCover>svg { width:42px; height:42px }
+#career-desk .ghCover img { width:88%; height:100%; max-height:none; position:absolute; top:13%; object-fit:cover; object-position:top; border-radius:8px 8px 0 0; box-shadow:0 5px 16px #132f4440; transition:transform .2s ease }
+#career-desk .gh-mapper .ghCover img { object-position:50% 37% }
+#career-desk .gh-desk .ghCover img { object-position:50% 20% }
+#career-desk .gh-podcast .ghCover img { top:20%; height:60%; object-fit:contain; background:white; border-radius:8px }
+#career-desk .gh-plus .ghCover img { width:100%; top:0; border-radius:0; object-fit:contain; object-position:center; box-shadow:none }
+#career-desk .ghGrid h3 { margin:4px 0 0; font-size:20px }
+#career-desk .ghGrid .ghExplore { width:100%; display:flex; align-items:center; justify-content:space-between }
+#career-desk .ghGrid .ghExplore span { position:static; flex:none; width:22px; height:24px; background:none }
+#career-desk .ghGrid .ghCard p { margin:8px 0 17px; line-height:1.48 }
+#career-desk .ghFoot { display:flex; align-items:center; gap:7px; color:#526867; font-size:12px; margin-top:auto; padding-top:12px; border-top:1px solid #e6ece9 }
+#career-desk .ghFoot svg { width:16px; height:16px; color:var(--accent) }
+#career-desk .ghList { grid-template-columns:minmax(0,1fr); gap:9px }
+#career-desk .ghList .ghCard { padding:15px 64px 16px 19px }
+#career-desk .ghList .ghFoot { display:none }
+#career-desk .ghList .ghExplore span { top:50%; transform:translateY(-50%) }
+#career-desk :is(.ghGrid,.ghList) .summary { grid-column:1/-1 }
+#career-desk .ghPaging { display:flex; gap:12px; align-items:center; justify-content:center; padding:10px 12px max(10px,env(safe-area-inset-bottom)); border-top:1px solid var(--line); font-size:14px; font-weight:600 }
+#career-desk .ghPaging span { text-align:center; min-width:min(44vw,220px); font-variant-numeric:tabular-nums }
+#career-desk .ghPaging button,#career-desk .ghClose { flex:none; width:44px; height:44px; padding:0 }
+#career-desk .ghLightbox .ghSize,#career-desk .ghHead a { flex:none }
+#career-desk .ghMedia { min-width:0 }
+#career-desk .ghLightbox:has(.ghActual) .ghPan { touch-action:pan-x pan-y pinch-zoom }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+ #career-desk .ghGrid .ghCard:not(.gh-plus):hover .ghCover img { transform:translateY(-3%) }
+}
+@media (min-width:821px) and (min-height:840px) {
+ #career-desk .ghMedia { position:sticky; top:100px }
+}
+@media (max-width:1180px) {
+ #career-desk .ghGrid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+@media (max-width:680px) {
+ #career-desk .ghGrid { grid-template-columns:minmax(0,1fr) }
+ #career-desk .searchBand:has(.ghSwitch) input { max-width:none; flex-basis:100% }
+ #career-desk .ghSwitch button { min-height:40px }
+ #career-desk .ghHead>:first-child { min-width:0 }
+ #career-desk .ghHead strong { font-size:14px; line-height:1.25 }
+ #career-desk .ghCard.ghUnknown { padding:15px }
+ #career-desk .ghShots button { min-height:44px }
 }

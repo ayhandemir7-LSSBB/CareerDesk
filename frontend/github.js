@@ -3,9 +3,27 @@
    their action, what changes, and optional branches at a decision or handoff. */
 function projectGallery({api,e,icon,link,norm}) {
  const tours = new Map([
-  ['ecommerce_customersatisfaction_adiadoption', {
+  ['email-thread-mapper', {
+   album:'mapper', field:'Decision support', source:'Fictional project emails · Three different cases', start:'fork',
+   summary:'Trace a delayed handover back to the decisions, owners and emails holding it up.',
+   from:'Email thread', to:'Decision plan',
+   screens:[
+    ['Thread map','Harbour Road splits into three branches. Cable route and cost share still need a decision.'],
+    ['Blockers','At Cedar Depot, five branches lead to two blockers. Drainage and night training have to clear before handover.'],
+    ['Priority matrix','At Harbour Hall, a €480 inspection fee could delay opening. The matrix flags urgency and shows the evidence behind the suggestion.']
+   ],
+   flow:[
+    ['Project lead','Brings in the conversation','Upload a PDF or EML file, or paste the thread. Check the message order and choose a quick map or AI analysis.'],
+    ['Mapper','Separates topics and decisions','In the Cedar Depot example, 24 emails split into five branches. Open a branch to check the original messages.'],
+    ['Reviewer','Checks what blocks handover','Follow the dependencies before assigning the next action.',[
+     ['Blocks handover','Resolve the failed drainage test and night training approval.'],
+     ['Can wait','Track spare parts separately without delaying handover.']]],
+    ['Project lead','Reviews priorities and owners','Compare urgency with business impact. Correct inferred owners and rankings before acting on the plan.']
+   ]
+  }],
+  ['ai_email_workbench_customer_service', {
    album:'spreekorb', field:'Customer service', source:'Synthetic support emails', start:'mail', focus:1,
-   summary:'Support agents compare a draft with the relevant policy before deciding how to handle a customer email.',
+   summary:'Give agents a draft reply and the policy behind it so they can spot cases to escalate.',
    from:'Incoming email', to:'Reviewed response',
    screens:[
     ['Queue','An order enquiry appears beside the suggested reply and the steps for checking delivery status.'],
@@ -23,7 +41,7 @@ function projectGallery({api,e,icon,link,norm}) {
   }],
   ['fix-my-process', {
    album:'fix', field:'Process improvement', source:'Concept demo · Case FMP-3464', start:'notes',
-   summary:'One employee request produces a practical fix and a separate assessment for the AI team.',
+   summary:'Turn one process problem into a practical guide for staff and a use case for the AI team.',
    from:'Manual task', to:'Two tailored reports',
    screens:[
     ['Request','An employee describes spending an hour grouping more than 50 anonymous notes after each retrospective.'],
@@ -42,7 +60,7 @@ function projectGallery({api,e,icon,link,norm}) {
   }],
   ['ai-content-creator', {
    album:'canyon', field:'Content production', source:'Demo with a saved sample post', start:'pen', focus:1,
-   summary:'A marketer turns a product brief into channel-specific copy and reviews brand checks before export.',
+   summary:'Draft product copy for a specific channel and catch off-brand wording before export.',
    from:'Creative brief', to:'Approved copy',
    screens:[
     ['Brief','The marketer selects LinkedIn, gravel bikes and English for an autumn cycling post.'],
@@ -56,9 +74,9 @@ function projectGallery({api,e,icon,link,norm}) {
     ['Marketer','Takes the post to the channel','The approved Markdown file is ready to download. Publishing stays with the marketer.']
    ]
   }],
-  ['podcast-repo-final', {
+  ['doc_to_podcast', {
    album:'podcast', field:'Research access', source:'Sample summary and local audio', start:'audio', focus:2,
-   summary:'A reader can hear the main findings of a scientific paper in their preferred language and tone.',
+   summary:'Turn a research paper into three takeaways and an audio summary in one of eight languages.',
    from:'Research paper', to:'Audio summary',
    screens:[
     ['Article','The reader uploads a paper about AI coding agents and selects English with a serious tone.'],
@@ -75,7 +93,7 @@ function projectGallery({api,e,icon,link,norm}) {
   }],
   ['project4_silvertrust', {
    album:'silver', field:'Banking strategy', source:'Consulting exercise · Proposed pilot', start:'bank', focus:1,
-   summary:'A simulated bank interview becomes a plan to measure which campaigns lead to closed deals.',
+   summary:'Design an eight-week banking pilot to trace sales back to the campaigns that generated them.',
    from:'Client interview', to:'Pilot decision',
    screens:[
     ['Diagnosis','The interview reveals three gaps across marketing, sales and leadership, including leads without owners.'],
@@ -91,32 +109,32 @@ function projectGallery({api,e,icon,link,norm}) {
   }],
   ['el-oido-plus', {
    album:'plus',field:'Salsa practice',source:'El Oído Plus · Demo library',start:'music',
-   summary:'Dancers use a shared library to loop tricky passages and test their ear with a blind quiz.',
-   from:'Shared recording',to:'Listening practice',
+   summary:'Choose from 20 salsa tracks. Solo or mute instruments, loop eight counts and tap a lyric to replay a phrase.',
+   from:'Song map',to:'Listening practice',
    screens:[
     ['Song map','Choose the trumpet solo from the 19 sections in this example. Start an eight-count early to hear the cue.'],
     ['Instrument lanes','The eight-count display highlights 2 and 6. Solo the bass, then mute it and try to hold the pulse.']
    ],
    flow:[
-    ['Dancer','Chooses a track or adds a recording','The full track is available in the private library while new uploads wait for analysis.'],
-    ['Audio processing','Builds the practice map','A background worker separates instruments and estimates section changes. A listener checks the cues.'],
-    ['Practice','Rehearses the lead-in','Start just before the solo. Slow playback to 0.75×, isolate an instrument and loop eight counts.','cue'],
-    ['Dancer','Tests recognition without the map','Use Draw for a blind listen or Quiz to identify a track from a ten-second clip. Reveal the map and replay any missed cue.']
+    ['Audio preparation','Builds the arrangement','The owner prepares instrument tracks and timed lyrics on a Mac, checks the section cues and publishes the arrangement to the shared library.'],
+    ['Dancer','Finds a musical cue','Choose a song, tap a lyric or section and use Tap “1” to correct the starting count for this profile.'],
+    ['Practice','Rehearses the lead-in','Slow playback to 0.75×, solo the bass and loop eight counts. Mute the bass and try to hold the pulse through the trumpet entrance.','cue'],
+    ['Dancer','Tests recognition','Identify a song from a ten-second clip in Quiz. Jump to the same point on the map and replay a missed cue.']
    ]
   }],
   ['careerdesk', {
    album:'desk', field:'Job search', source:'Demo workspace · Sample applications', start:'case', focus:1,
-   summary:'A job seeker compares requirements with their experience, prepares documents and tracks what happens after applying.',
+   summary:'Rank vacancies by Match, Fit and Win, then build each application from verified experience.',
    from:'Job posting', to:'Recorded outcome',
    screens:[
-    ['Today','The demo workspace brings one unfinished application to the top of the queue.'],
-    ['Role review','A sample role shows Match, Fit and Win alongside the requirements to check before preparing documents.'],
-    ['Analysis','The demo dashboard shows application volume over time and the status of submitted applications.']
+    ['Today','Sam’s next action is to finish the Cedar Works application. Match, Fit and Win appear beside the role.'],
+    ['Draft review','The letter links a refund project to the role. Readiness flags Power BI for review before PDF export.'],
+    ['Analysis','The demo groups submissions by week and current status. Separate exports provide an application log and a caseworker report.']
    ],
    flow:[
-    ['Job seeker','Finds a vacancy','A daily search or pasted posting feeds the same review process. Duplicate checks keep repeated roles out.'],
-    ['Career Desk','Checks requirements and evidence','The sample role shows three scores alongside language and location requirements.','scores'],
-    ['Applicant','Decides what to pursue','Dismiss, save for later or shortlist a role and draft a CV and letter with relevant project evidence.'],
+    ['Job seeker','Finds a vacancy','Review daily results or add a posting by link, text or screenshot. Check for an existing role before saving.'],
+    ['Career Desk','Checks the requirements','Language, location and seniority affect the ranking. The Cedar Works example clears all three score thresholds.','scores'],
+    ['Applicant','Reviews the evidence','Check the sources behind each CV highlight. Edit the letter and verify missing skills before exporting.'],
     ['Applicant','Reviews and applies personally','The applicant edits the documents, downloads the PDFs and submits them on the employer’s site.'],
     ['Job seeker','Tracks replies and next steps','Submission dates, follow-ups and stages feed the application log and show where applications progress.']
    ]
@@ -144,14 +162,15 @@ function projectGallery({api,e,icon,link,norm}) {
   audio:'<div class="ghAudio">'+icon('draft')+'Script'+icon('arrow')+mark('audio')+'Speech'+icon('arrow')+'MP3</div>',
   pilot:'<div class="ghPilot"><div>Wk 1–2<b>Map</b></div><div>Wk 3–4<b>Baseline</b></div><div>Wk 5–8<b>Pilot</b></div><div>Wk 8<b>Decide</b></div></div>',
   cue:'<div class="ghCue"><span>1:09<b>Percussion</b></span>'+icon('arrow')+'<span>1:18<b>Trumpet call</b></span>'+icon('arrow')+'<span>1:19<b>Solo</b></span></div>',
-  scores:'<div class="ghScores"><b>Match 89</b><b>Fit 86</b><b>Win 68</b></div>'
+  scores:'<div class="ghScores"><b>Match 90</b><b>Fit 91</b><b>Win 60</b></div>'
  };
  const stageIcons={cue:mark('music'),timing:icon('analysis'),audio:mark('audio'),policy:icon('find'),rewrite:mark('pen'),
   pilot:icon('follow'),scores:icon('analysis')};
  const cache=new Map();
  function album(name){
   if(!cache.has(name)){
-   const pending=api('portfolio_images',{album:name}).then(({images})=>{
+   const request=name==='covers'?api('portfolio_covers'):api('portfolio_images',{album:name});
+   const pending=request.then(({images})=>{
     if(!images||!Object.keys(images).length)throw Error('Missing images');
     return images;
    }).catch(err=>{cache.delete(name);throw err});
@@ -170,23 +189,27 @@ function projectGallery({api,e,icon,link,norm}) {
   return '<details class="ghWork"><summary>My contribution</summary><p>'+e(c.process)+'</p>'+
    (c.result?'<p>'+e(c.result)+'</p>':'')+'<div class="tags">'+(c.tags||[]).map(t=>'<span>'+e(t)+'</span>').join('')+'</div></details>';
  }
- function card({c,t},iron){
+ function preview(t){
+  return '<div class="ghCover" data-cover="'+t.album+'" aria-hidden="true">'+mark(t.start)+'</div>';
+ }
+ function card({c,t},iron,grid){
   const role=iron?[c.role,c.year].filter(Boolean).join(' · '):'';
   const meta=role?'<span class="ghRole">'+e(role)+'</span>':'';
   if(!t)return '<article class="ghCard ghUnknown"><h3>'+e(c.name)+'</h3>'+meta+
    '<p>'+e(c.process)+'</p>'+(c.result?'<p>'+e(c.result)+'</p>':'')+link(c)+'</article>';
-  return '<article class="ghCard gh-'+t.album+'">'+
+  return '<article class="ghCard gh-'+t.album+'">'+(grid?preview(t):'')+
    '<div class="ghKicker">'+e(t.field)+meta+'</div>'+
    '<h3><button type="button" class="ghExplore" aria-haspopup="dialog" aria-label="Open '+e(c.name)+' screenshots and process map">'+
-   e(c.name)+'<span aria-hidden="true">'+icon('add')+'</span></button></h3>'+
-   '<p>'+e(t.summary)+'</p></article>';
+   e(c.name)+'<span aria-hidden="true">'+icon(iron?'add':'next')+'</span></button></h3>'+
+   '<p>'+e(t.summary)+'</p>'+
+   (iron?'':'<div class="ghFoot">'+mark('route')+'Process map<span>·</span>'+t.screens.length+' screens</div>')+'</article>';
  }
  function processMap(t){
   const steps=t.flow.map(([who,action,detail,branches],i)=>{
    const end=i===t.flow.length-1;
    const node=i===0?mark(t.start):end?mark('check'):Array.isArray(branches)?mark('fork'):
     stageIcons[branches]||
-    icon(({plus:'mark',spreekorb:'find',fix:'active',canyon:'draft',podcast:i===1?'find':'draft',silver:'active',desk:i===2?'draft':'link'})[t.album]);
+    icon(({mapper:'stories',plus:'find',spreekorb:'find',fix:'active',canyon:'draft',podcast:i===1?'find':'draft',silver:'active',desk:i===2?'draft':'link'})[t.album]);
    const fork=Array.isArray(branches)?'<div class="ghFork">'+branches.map(([name,body])=>'<div><b>'+e(name)+'</b>'+e(body)+'</div>').join('')+'</div>':visuals[branches]||'';
    return '<li><span class="ghNode" aria-hidden="true">'+node+'</span><div><div class="ghKicker">'+e(who)+'</div>'+
     '<h4>'+e(action)+'</h4><p>'+e(detail)+'</p>'+fork+'</div></li>';
@@ -210,26 +233,61 @@ function projectGallery({api,e,icon,link,norm}) {
   return el;
  }
  const closeButton=label=>'<button type="button" class="ghClose" aria-label="'+label+'" autofocus>'+mark('close')+'</button>';
- function enlarge(parent,src,caption,label){
-  const el=dialog(parent,'ghLightbox',label,
-   '<div class="ghHead"><strong>'+e(label)+'</strong><button class="ghSize" type="button" aria-pressed="false">Zoom in</button>'+closeButton('Close image')+'</div>'+
-   '<div class="ghPan" tabindex="0" role="region" aria-label="Screenshot"></div>');
+ function browseFrames(area,step){
+  area.addEventListener('keydown',ev=>{
+   if(ev.altKey||ev.ctrlKey||ev.metaKey||!['ArrowLeft','ArrowRight'].includes(ev.key))return;
+   if(area.querySelector('.ghActual'))return;
+   ev.preventDefault();
+   step(ev.key==='ArrowRight'?1:-1);
+  });
+  let start;
+  area.addEventListener('touchstart',ev=>{start=ev.touches.length===1?ev.touches[0]:null},{passive:true});
+  area.addEventListener('touchend',ev=>{
+   if(!start||area.querySelector('.ghActual'))return;
+   const end=ev.changedTouches[0], dx=end.clientX-start.clientX;
+   if(Math.abs(dx)>44&&Math.abs(dx)>1.5*Math.abs(end.clientY-start.clientY))step(dx<0?1:-1);
+   start=null;
+  },{passive:true});
+ }
+ function enlarge(parent,c,t,shots,index,choose){
+  const el=dialog(parent,'ghLightbox',c.name+' screenshots',
+   '<div class="ghHead"><strong>'+e(c.name)+'</strong><button class="ghSize" type="button" aria-pressed="false">Zoom in</button>'+closeButton('Close image')+'</div>'+
+   '<div class="ghPan" tabindex="0" role="region" aria-label="Screenshot"></div>'+
+   '<div class="ghPaging"><button type="button" aria-label="Previous screenshot">'+icon('back')+'</button>'+
+   '<span aria-live="polite"></span><button type="button" aria-label="Next screenshot">'+icon('next')+'</button></div>');
   const pan=el.querySelector('.ghPan'), control=el.querySelector('.ghSize');
-  pan.append(picture(src,caption));
-  control.onclick=()=>{
-   const large=pan.classList.toggle('ghActual');
+  function size(large){
+   pan.classList.toggle('ghActual',large);
    control.setAttribute('aria-pressed',String(large));
    control.textContent=large?'Fit image':'Zoom in';
    pan.scrollTop=pan.scrollLeft=0;
+  }
+  function move(delta){
+   const n=t.screens.length;
+   index=(index+delta+n)%n;
+   const [label,caption]=t.screens[index];
+   size(false);
+   pan.replaceChildren(picture(shots[index+1],caption));
+   el.querySelector('.ghPaging span').textContent=(index+1)+' / '+n+' · '+label;
+   if(delta)choose(index);
+  }
+  control.onclick=()=>{
+   size(!pan.classList.contains('ghActual'));
    pan.focus({preventScroll:true});
   };
+  el.querySelector('.ghPaging button').onclick=()=>move(-1);
+  el.querySelector('.ghPaging button:last-child').onclick=()=>move(1);
+  browseFrames(el,move);
+  move(0);
  }
  function showTour(parent,{c,t}){
   const route='<div class="ghRoute">'+e(t.from)+icon('arrow')+e(t.to)+'</div>';
   const el=dialog(parent,'ghTour gh-'+t.album,c.name+' walkthrough',
    '<div class="ghHead"><div><div class="ghKicker">'+e(t.field)+'</div><h2>'+e(c.name)+'</h2></div>'+link(c)+closeButton('Close walkthrough')+'</div>'+
    '<div class="ghBody"><div class="ghMedia"><button type="button" class="quiet ghJump">Process map ↓</button><div class="ghAlbum" aria-busy="true"></div>'+
-   '<div class="ghSource">'+e(t.source)+'</div>'+route+contribution(c)+'</div>'+processMap(t)+'</div>');
+   '<div class="ghSource">'+e(t.source)+'</div>'+route+
+   (t.album==='mapper'?'<a class="button quiet" target="_blank" rel="noopener noreferrer" href="https://email-thread-mapper.onrender.com/?example=cedar">Try the Cedar Depot example'+icon('link')+'</a>':'')+
+   contribution(c)+'</div>'+processMap(t)+'</div>');
   const box=el.querySelector('.ghAlbum');
   const flow=el.querySelector('.ghFlow');
   const jump=el.querySelector('.ghJump');
@@ -254,14 +312,16 @@ function projectGallery({api,e,icon,link,norm}) {
     box.innerHTML='<button type="button" class="ghStage" aria-haspopup="dialog"></button>'+
      '<div class="ghShots" role="group" aria-label="Choose a screenshot"></div><p class="ghCaption" aria-live="polite"></p>';
     const stage=box.querySelector('.ghStage'), strip=box.querySelector('.ghShots');
+    let active;
     const choose=i=>{
+     active=i;
      const [label,caption]=t.screens[i];
      const image=picture(shots[i+1],caption);
      const zoom=document.createElement('span');
      zoom.innerHTML=mark('zoom')+'Enlarge';
      stage.replaceChildren(image,zoom);
      stage.setAttribute('aria-label','Enlarge '+label+' screenshot');
-     stage.onclick=()=>enlarge(el,shots[i+1],caption,c.name+' · '+label);
+     stage.onclick=()=>enlarge(el,c,t,shots,i,choose);
      Array.from(strip.children).forEach((b,n)=>b.setAttribute('aria-pressed',String(i===n)));
      box.querySelector('.ghCaption').textContent=caption;
     };
@@ -271,6 +331,10 @@ function projectGallery({api,e,icon,link,norm}) {
      btn.append(picture(shots[i+1],''),label);
      btn.onclick=()=>choose(i);
      strip.append(btn);
+    });
+    browseFrames(box,delta=>{
+     choose((active+delta+t.screens.length)%t.screens.length);
+     if(strip.contains(document.activeElement))strip.children[active].focus({preventScroll:true});
     });
     choose(t.focus||0);
    }catch{
@@ -285,18 +349,34 @@ function projectGallery({api,e,icon,link,norm}) {
   }
   load();
  }
- return function renderGallery(parent,projects,key,collection){
+ return function renderGallery(parent,projects,key,collection,view){
   const iron=collection==='iron';
+  const grid=!iron&&view==='grid';
+  parent.classList.toggle('ghGrid',grid);
+  parent.classList.toggle('ghList',!iron&&!grid);
   const compact=key.replaceAll(' ','');
   const rows=projects.map(c=>({c,t:tours.get(String(c.repo).toLowerCase())})).filter(({c,t})=>
    !key||norm(c.repo).replaceAll(' ','').includes(compact)||norm(c.name).replaceAll(' ','').includes(compact)||
    norm([c.id,c.name,c.process,c.year,c.group,c.role,c.repo,c.result,...(c.tags||[]),
     t?.field,t?.summary,t?.from,t?.to,t?.screens.flat(),t?.flow.flat(Infinity)].join(' ')).includes(key));
   const empty=iron?'No matching Ironhack projects.':'No matching repositories.';
-  parent.innerHTML=rows.length?rows.map(row=>card(row,iron)).join(''):'<p class="summary" role="status">'+empty+' Try a project name or skill.</p>';
+  parent.innerHTML=rows.length?rows.map(row=>card(row,iron,grid)).join(''):'<p class="summary" role="status">'+empty+' Try a project name or skill.</p>';
+  const covers=parent.querySelectorAll('[data-cover]');
+  if(covers.length)album('covers').then(images=>{
+   for(const cover of covers){
+    const src=images[cover.dataset.cover];
+    if(src&&cover.isConnected){
+     const img=picture(src,'');
+     const fallback=cover.firstElementChild;
+     img.onerror=()=>cover.replaceChildren(fallback);
+     cover.replaceChildren(img);
+    }
+   }
+  }).catch(()=>{}); // The category icons are a usable offline fallback.
   parent.querySelectorAll('.ghCard').forEach((entry,i)=>{
    const open=entry.querySelector('.ghExplore');
    if(open)open.onclick=()=>showTour(parent,rows[i]);
   });
+  return rows.length;
  };
 }

@@ -79,7 +79,7 @@ Switch to **Senior Supplier Quality Manager** at Finch Assembly. The same profil
 
 ![CV editor showing the headline, summary and four editable highlights selected for Cedar Works.](brand/screenshots/career-cv.png)
 
-Open **Portfolio** to review project stories. Configured Ironhack and GitHub cards reveal screenshots and process maps when you open them. The starter board uses four career projects.
+Open **Portfolio** to review project stories. In **GitHub**, switch between screenshot previews and a compact list. Search by skill or project, then open a walkthrough to compare the screens with its process map. The starter board uses four fictional career projects.
 
 Check every claim and open **Original posting** to compare the requirements. The PDF exporter checks that the CV fits two pages and the letter fits one. Reopening a draft preserves your edits. [How evidence selection, overlap warnings and draft updates work](docs/application-drafts.md).
 
