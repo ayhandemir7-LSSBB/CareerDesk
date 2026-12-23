@@ -114,7 +114,8 @@ HIRING = r"\b(?:(?:recruiting|hiring|employment) (?:decisions?|process)|equal op
 TASK = r"^(?:in this role )?(?:you will|you ll|you are going to|du wirst|sie werden)\b(?! (?:have|need|bring|possess|be an? experienced))"
 # "You don't need an engineering background" is not a requirement.
 NEGATED = (r"\b(?:won t|don t|do not|doesn t|isn t|aren t|not|no(?! code)|kein\w*|nicht) (?:\w+ ){0,3}?(?:need\w*|have to|required?|requirement|write|writing|expect\w*|necessary|"
-           r"coding|code|engineering|notig|notwendig|erforderlich)\b|\bwhether or not\b|\bwithout (?:writing|coding|a degree)\b")
+           r"coding|code|engineering|notig|notwendig|erforderlich)\b|\bwhether or not\b|\bwithout (?:(?:needing|having) to )?(?:write|writing|code|coding|program\w*|a degree)\b|\bohne (?:selbst )?(?:zu )?programmier\w*|"
+           r"\b(?:coding|programming|programmier\w*|code)\b.{0,30}\b(?:not|nicht|no) (?:needed|required|necessary|expected|notig|notwendig|erforderlich)\b")
 ABOUT = r"^(?:the|this|die|diese) (?:role|position|job|stelle|rolle) (?:reports?|is|will|sits|berichtet|ist)\b|\breports? (?:directly )?to\b"
 NOT_ASKS = r"\b(?:customer|buyer|seller|user|shopping|employee|employment|client|guest|candidate|product|digital|exceptional|great|best|seamless|delivery|service|purchase|people|learning|better|consistent|improve|the|an|and) experiences?\b(?! (?:in|with|leading|as|management|operations|at|of))"
 EXECUTIVE = r"\b(?:at|on|as) (?:a |an )?(?:(?:principal|director|vice president|vp|c|executive|board) (?:or |and |level ?)*)+(?:level|role|position)?\b"

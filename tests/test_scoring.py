@@ -153,6 +153,9 @@ class Requirements(unittest.TestCase):
     def test_wording_that_is_not_a_requirement(self):
         for ask in ("Although you won't write production code, this role is technical.",
                     "You don't need an engineering background.",
+                    "You work closely with engineers without needing to write code yourself.",
+                    "Coding skills are not required.",
+                    "Du arbeitest mit Entwicklern, ohne selbst zu programmieren.",
                     "You'll help define how fund operations should look in 5 years.",
                     "Coaching experienced fund operations professionals.",
                     "Extras that give you an edge\nSales operations experience.\nFluent French.",
