@@ -15,4 +15,4 @@ Collected on 23 December 2026 from the commit messages, pull requests and guides
 | D9 | 23 Dec 2026 | Berlin, the working language and a full posting are entry conditions. They no longer earn points. (#10) |
 | D10 | 23 Dec 2026 | Win appears as low, medium or high until ten interviews are recorded. (#10) |
 | D11 | 23 Dec 2026 | GitHub runs all tests on every push and pull request. (#10) |
-| D12 | 23 Dec 2026 | The folder structure and file names follow the Spreekorb repository. (DOC-01) |
+| D12 | 23 Dec 2026 | The folder structure and file names follow the Spreekorb repository. (#14) |
