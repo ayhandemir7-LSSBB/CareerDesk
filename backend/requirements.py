@@ -5,6 +5,7 @@ personal belongs in this file, and nothing leaves the app.
 """
 
 import re
+from functools import lru_cache
 
 from .screening import clean, lines
 
@@ -59,9 +60,9 @@ NARROW = {"sap", "hr", "sales", "finance", "legal", "security", "software", "dat
 FOCUS = {"process", "ai", "customer", "quality", "transformation", "manufacturing", "supplier"}
 # A sector limits the function named beside it: "quality in food retail" needs both.
 SECTORS = {"food", "healthcare", "roadside", "insurance", "energy", "construction"}
-# Any of these can stand in for general operations experience.
 # A skill named without dates is proof for these. Other fields need work experience.
 MENTION = {"process", "transformation", "programme", "strategy", "operations", "quality", "ai"}
+# Any of these can stand in for general operations experience.
 BROAD = {"operations": {"process", "customer", "manufacturing", "programme", "strategy"},
          "strategy": {"programme", "transformation"},
          "transformation": {"process", "programme"},
@@ -132,7 +133,6 @@ LEADING = r"\b(?:leading|managing|lead|managed|leitung|fuhrung\w*|people (?:lead
 TEAM = (r"\b(?:manage[ds]?|managing|le(?:d|ad|ading)|fuhr\w*|responsible for)\b.{0,60}?\b(\d{2,5})\b(?: \d{3}\b)? ?"
         r"(?:\w+ ){0,2}(?:people|employees|direct reports|staff|agents|fte\w*|mitarbeit\w*|team members|professionals)")
 TEAM_OF = r"\bteams? (?:of|von) (?:at least |up to |over |more than |mindestens )?(\d{1,4})\b"
-SITES = r"\b(\d{1,3}) (?:production |manufacturing )?(?:sites|plants|factories|werke|standorte)\b"
 TRADE = (r"\b(?:ausbildung (?:zum|zur|als) (?!kauf|buro|industriekauf|bankkauf)\w+|"
          r"(?:completed |vocational )?apprenticeship as (?:an? )?\w+|trained (?:electrician|nurse|mechanic|chef|plumber|carpenter))\b")
 LICENCE = r"\b(?:licen[cs]e to practi[cs]e|medical licen[cs]e|(?<!pre )approbation|bar admission|admitted to the bar|chartered accountant|cpa|cfa|acca|nursing qualification|(?:truck|lorry|bus) driving licen[cs]e|certified public accountant|nursing licen[cs]e|pilot licen[cs]e|forklift licen[cs]e|driv\w+ a forklift|staplerschein)\b"
@@ -312,9 +312,10 @@ def tidy(text):
     return re.sub(NUMBERS, lambda m: str(COUNT[m[1].lower()]), text, flags=re.I)
 
 
+@lru_cache(maxsize=600)
 def required(text):
-    """Yield requirement clauses, leaving out optional ones."""
-    optional = False
+    """Return the requirement clauses, leaving out optional ones."""
+    optional, found = False, []
     for low, raw in lines(tidy(text)):
         if low in SOFT_HEAD or len(low.split()) <= 10 and re.search(SOFT_LINE, low):
             optional = True
@@ -337,7 +338,8 @@ def required(text):
         # "Experience in A as well as experience in B" asks for both.
         for part in re.split(r"\b(?:sowie|as well as|along with|combined with)\b", low):
             if part.strip():
-                yield part.strip(), raw
+                found.append((part.strip(), raw))
+    return tuple(found)
 
 
 # The title names the job itself. These fields need their own experience,
@@ -510,6 +512,7 @@ ASIDE = (r"\b(?:we offer|benefits?|salary|vacation|holidays?|pension|discount\w*
          r"apply (?:now|today|online)|application|founded|headquarter\w*|wir bieten|urlaub\w*|gehalt\w*|bewerb\w*|rabatt\w*)\b")
 
 
+@lru_cache(maxsize=600)
 def duties(text):
     """Describe the work itself, without the employer, the perks or the requirements."""
     result = []
@@ -519,10 +522,10 @@ def duties(text):
                 or (re.search(EMPLOYER, low) and not re.search(YOU, low))):
             continue
         result.append(low)
-    return result
+    return tuple(result)
 
 
 def german_text(text):
-    words = clean(text).split()[:600]
+    words = clean(str(text)[:4000]).split()
     german = sum(w in ("und", "der", "die", "das", "mit", "fur", "eine", "wir", "du", "sie", "ist", "von", "zu") for w in words)
     return len(words) >= 40 and german / len(words) > 0.08
