@@ -1,0 +1,33 @@
+# AGENTS.md: Career Desk
+
+## Project
+Ayhan's private job search workspace. One user, one board, live on Render. It finds roles, scores them, drafts applications and tracks interviews. Start with README.md.
+
+## Stack
+Python 3.11, Gradio 6, plain JavaScript (no build step), Docker on Render (Frankfurt). No language model in the app.
+
+## Repo map
+app.py (server, login) | backend (search, screening, scoring, PDFs, email) | frontend (screens, drafting, gallery) | tests | data (fictional demo board) | screenshots | demo (video) | docs (guides) | strategy | compliance | decisions | brand
+
+## Card flow
+1. Ayhan names the card. Read its row in board.md first.
+2. Work on a branch, never on main.
+3. Make the smallest change that meets the card. Run the checks.
+4. Report what changed and any risk. Ayhan reviews and merges.
+5. Update board.md. Add a line to decisions/decision_log.md if something was decided.
+
+## Checks
+- `python -m unittest discover -s tests -t .`
+- The interface checks in docs/setup_guide.md, section "Run the checks".
+- A new file the app needs at runtime must be added to .dockerignore and tested. PRs 2 and 8 fixed files that were missing in the Docker build.
+- After a scoring change, recalculate the table in README section 3 and update docs/daily_search.md and the screenshots.
+
+## Definition of Done
+All checks pass on GitHub, README and guides match the app, board.md is updated, Ayhan has merged.
+
+## Never
+- Never commit a real board, CV, backup, PDF, password or key. Use the fictional demo data.
+- Never write a claim into a draft that the profile does not support.
+- Never make the app contact an employer or submit an application.
+- Never invent numbers or claim compliance. The planned files say "not started" until Ayhan fills them.
+- Never deploy. Ayhan deploys on Render by hand.

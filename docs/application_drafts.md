@@ -1,5 +1,7 @@
 # Application drafts
 
+[Home](../README.md) · [Setup guide](setup_guide.md) · [Daily search](daily_search.md)
+
 Choose **Prepare application** on a saved role with the full description. The editor ranks supported achievements from project examples, employment history and profile statements. It selects up to four distinct highlights for the two-page CV. Short descriptions and missing evidence trigger review. Project names, category labels and tags alone cannot qualify as achievements. The cover letter uses the strongest examples and proposes first steps related to the role. The editor also creates an outreach message. All processing happens inside the private application. This feature uses local rules and sends nothing to a job board or a language model.
 
 ## Private evidence
@@ -22,4 +24,4 @@ Unrecognised numeric claims in new drafts must be checked before PDF export. The
 
 ## Tests
 
-Run `node tests/test_tailoring.js`, `node tests/test_tailoring_ui.js` and `TEST_OLD_DRAFT=1 node tests/test_tailoring_ui.js` from the repository root with Node 22+ and jsdom. These tests use fictional data. Run `python3 -m unittest discover` for server tests. The original snapshot regression additionally needs its matching private workspace and generated fixtures.
+Run `node tests/test_tailoring.js`, `node tests/test_tailoring_ui.js` and `TEST_OLD_DRAFT=1 node tests/test_tailoring_ui.js` from the repository root with Node 22+ and jsdom. These tests use fictional data. Run `python3 -m unittest discover -s tests -t .` for server tests. The original snapshot regression additionally needs its matching private workspace and generated fixtures.

@@ -1,6 +1,8 @@
 # Career Desk usage video, narrated with elevenlabs.io
 
-One morning with [Career Desk](../../README.md) in 2 minutes and 30 seconds. The video shows the real app with my own board from December 2026. The application log near the end is blurred.
+One morning with [Career Desk](../README.md) in 2 minutes and 30 seconds. The video shows the real app with my own board from December 2026. The application log near the end is blurred.
+
+**Recorded before the scoring update of 23 December 2026.** The video explains the earlier version of Match, Fit and Win. The [README](../README.md#3-what-changes-a-score) shows how scores work today.
 
 [![Animated preview of the video](preview.gif)](career-desk-usage-video-720p.mp4?raw=true)
 

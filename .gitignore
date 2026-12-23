@@ -11,3 +11,4 @@ __pycache__/
 
 .build/
 !tests/duplicates.json
+!data/demo_board.json
