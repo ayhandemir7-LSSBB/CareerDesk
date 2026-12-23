@@ -12,7 +12,7 @@ from urllib.robotparser import RobotFileParser
 import requests
 from bs4 import BeautifulSoup
 from backend.jobs import plain, BOARD
-from backend import screening, providers, german_boards
+from backend import screening, providers, german_boards, requirements
 
 # Only the adapter needs to know a company's board identifier.
 BOARDS = {
@@ -88,9 +88,57 @@ def safe(url):
         return bool(u.scheme=='https' and u.hostname and not u.username and not u.password and not re.search(r'[\s\\]',url))
     except (TypeError,ValueError,AttributeError): return False
 
+LEGAL = r'\b(?:g?gmbh|mbh|se|ag|kg|kgaa|ug|ohg|co|e v|eg|inc|llc|plc|ltd|limited|bv|nv|sarl|sas|group|gruppe|deutschland|germany|(?:korperschaft|anstalt|stiftung) des offentlichen rechts)\b'
+
+def company_name(name):
+    """Sample, Sample SE and Sample (Berlin) are one employer."""
+    name=norm(str(name or '').split(' (')[0])
+    short=' '.join(re.sub(LEGAL,' ',name).split())
+    return re.sub(r'linkedin$','',short).strip() or name
+
+def role_name(title):
+    title=re.sub(r'\b(?:[mfwdx] [mfwdx] (?:[mfwdx]|div)|[mfw] [mfwdx]|all genders?|gn|gnb)\b',' ',norm(title))
+    return ' '.join(re.sub(r'\b(?:in|innen)$','',title).split())
+
+def city(location):
+    location=norm(location)
+    if re.search(r'\bberlin\b',location):return 'berlin'
+    return '' if location in ('','not captured','unknown','tbd','remote') else location
+
+def listing_numbers(url):
+    return set(re.findall(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|\d{5,}',str(url or '').lower()))
+
+# Job boards advertise one opening again under a new number. Employers do not.
+JOB_BOARDS = r'(?:^|\.)(?:arbeitsagentur|stepstone|linkedin|indeed|glassdoor|arbeitnow|berlinstartupjobs|remotive|jobicy|adzuna|xing)\.(?:de|com)$'
+
+def role_key(j):
+    return company_name(j.get('company')),role_name(j.get('title'))
+
+def index_roles(rows):
+    """Group roles by employer and title, so a large search stays quick."""
+    index={}
+    for row in rows:
+        if all(key:=role_key(row)):index.setdefault(key,[]).append(row)
+    return index
+
+def known_role(j,index):
+    """Find the same job among indexed roles, whatever its source.
+
+    Two listings on one employer site with different numbers are separate jobs.
+    Keep these rules in step with dedup() in frontend/engine.js.
+    """
+    for old in index.get(role_key(j),()):
+        here,there=city(j.get('location')),city(old.get('location'))
+        if here and there and here!=there:continue
+        a,b=(str(x.get('url') or '') for x in (j,old))
+        if safe(a) and safe(b) and urlsplit(a).hostname==urlsplit(b).hostname and not re.search(JOB_BOARDS,urlsplit(a).hostname):
+            x,y=listing_numbers(a),listing_numbers(b)
+            if x and y and not x&y:continue
+        return old
+    return None
+
 def identities(j):
-    company=re.sub(r'\b(gmbh|se|ag|inc|ltd|group|bv|limited)\b','',norm(j['company'].split(' (')[0])).strip()
-    company=re.sub(r'linkedin$','',company).strip()
+    company=company_name(j['company'])
     title=re.sub(r'\b([mfwdx] [mfwdx] [mfwdx]|all genders|all gender|gn|gnb)\b','',norm(j['title'])).strip()
     location = norm(j.get('location'))
     if re.search(r'\bberlin\b',location): location='berlin'
@@ -165,7 +213,7 @@ def match(j, filters):
     if profile and (re.search(AI_TRACK,title) or off_track):return
     senior=bool(re.search(r'\b(?:sr|senior|manager|head|lead|principal|expert|consultant|owner|leiter\w*)\b',title))
     # Equally reward a direct AI-delivery or process-excellence remit, independent of employer.
-    direct=re.search(r'\b(?:(?:ai|ki|genai|automation) (?:adoption|integration|enablement|consult\w*|operations|governance|lead|strategy|transform\w*|program\w*|product|implement\w*|solutions)|(?:process|operation\w*|business|service) (?:excellence|improvement|optim\w*|transform\w*)|process (?:manager|design|management)|ai automation|operations ai|continuous improvement|prozess\w*|lean six sigma)\b',title)
+    direct=requirements.ai_manager(title) or re.search(r'\b(?:(?:ai|ki|genai|automation) (?:adoption|integration|enablement|consult\w*|operations|governance|lead|strategy|transform\w*|program\w*|product|implement\w*|solutions)|(?:process|operation\w*|business|service) (?:excellence|improvement|optim\w*|transform\w*)|process (?:manager|design|management)|ai automation|operations ai|continuous improvement|prozess\w*|lean six sigma)\b',title)
     related=re.search(r'\b(?:strategy (?:and )?operations|operations (?:and )?strategy|strategic operations|business operations|customer (?:experience|care|operations)|product operations|strategic initiatives|transformation|change management|project and process)\b',title)
     evidence=sum(bool(re.search(p,j.get('description',''),re.I)) for p in (
         r'lean six sigma|continuous improvement|process (?:improvement|excellence|optimi)|operational excellence',
@@ -421,11 +469,15 @@ def run(path,filters,saved,progress=lambda done,total:None,phase=lambda name:Non
     german_boards.complete(cache,matches,saved,lambda j:match(j,filters))
     phase('duplicates')
     seen=set().union(*(identities(j) for j in saved))
+    known=index_roles(saved)
+    shown={}
     unique=[]
     mirrors={}
     for j in sorted(matches,key=lambda j:(not bool(j.get('description')),j['source'] in REGIONAL,-j['rank'],j['url'])):
         keys=identities(j)
-        duplicate=bool(seen.intersection(keys))
+        duplicate=bool(seen.intersection(keys)) or bool(known_role(j,known))
+        # A job feed repeats what the employer's own site already shows.
+        if j['source'] in REGIONAL:duplicate=duplicate or bool(known_role(j,shown))
         # Prefer the employer over a syndicated copy whose text differs only
         # in boilerplate. Distinct first-party requisitions stay independent.
         body=norm(j.get('description'))
@@ -443,6 +495,7 @@ def run(path,filters,saved,progress=lambda done,total:None,phase=lambda name:Non
                 mirrors.setdefault(identity,[]).append((terms,j))
         if not duplicate:
             unique.append(j)
+            shown.setdefault(role_key(j),[]).append(j)
         seen.update(keys)
     unique.sort(key=lambda j:(j['rank'],j['published']),reverse=True)
     for m in sources.values():
@@ -465,8 +518,32 @@ TOPICS={
 def previous(value):
     if str(value).strip().isdigit() and 0<=int(value)<=100:return int(value)
 
-def rate(j, *, allow_partial=False):
-    """Preserve each recorded score independently. No scores represent probabilities."""
+# Professions that need their own training. Shared keywords never make them a match.
+# "Driver Operations" or "Doctor Experience" is work around the profession, so it stays in.
+PROFESSIONS = (r'\b(?:nurse|nursing|pflege(?:fachkraft|fachfrau|fachmann|kraft|helfer\w*|dienstleit\w*)|krankenpfleger\w*|physician|doctor|arzt|arztin|'
+               r'pharmacist|apotheker\w*|therapist|physiotherap\w*|psycholog\w*|chef(?! de projet)|cook|koch|kochin|catering|bartender|'
+               r'accountant|buchhalter\w*|steuerberater\w*|tax (?:advisor|consultant)|lawyer|attorney|paralegal|jurist\w*|'
+               r'teacher|lehrer(?:in|innen)?|driver|fahrer(?:in|innen)?|electrician|elektriker(?:in|innen)?|mechanic|mechaniker(?:in|innen)?|'
+               r'welder|plumber|lagerist\w*|warehouse (?:worker|associate)|cleaner)\b'
+               r'(?! (?:operations?|ops|experience|success|engagement|onboarding|support|growth|care|app|platform|services?|relations|supply|acquisition|journey|marketplace|partnerships?)\b)')
+CORE = '|'.join(TOPICS[k] for k in ('Process improvement','AI delivery','Customer operations','Quality and controls')) + r'|\btransformation\b|\bchange management\b'
+ANY = '|'.join(TOPICS.values())
+# One clear miss stays below a recommendation, however good the rest looks.
+ONE_MISSING, TWO_MISSING = dict(fit=55, win=20), dict(fit=35, win=10)
+WIN_BANDS = ((45, 'High'), (30, 'Medium'), (0, 'Low'))
+
+
+def win_band(value):
+    return None if value is None else next(name for floor, name in WIN_BANDS if value >= floor)
+
+
+def rate(j, *, allow_partial=False, facts=None, rejections=0):
+    """Score one posting. Facts come from the private profile, never from this file.
+
+    Match: does the posting describe your kind of work?
+    Fit:   can you show what it asks for? A missing must-have caps the score.
+    Win:   how strong would the application look? It is not a probability.
+    """
     title=norm(j.get('title',''))
     body=str(j.get('description') or '')
     full=not j.get('snippet') and len(body.strip())>=180 and j.get('source')!='Archived summary'
@@ -476,14 +553,17 @@ def rate(j, *, allow_partial=False):
     content=title+' '+norm(body[:25000])
     found={name:set(re.findall(pattern,content)) for name,pattern in TOPICS.items()}
     active=[name for name,words in found.items() if words]
+    signal=sum(min(3,len(words)) for words in found.values())
     core=sum(len(found[x]) for x in ('Process improvement','AI delivery'))
     focus=[k for k,pat in FOCUS.items() if re.search(r'\b(?:'+pat+r')\b',title)]
-    target=bool(re.search(r'\b(?:senior|sr|head|lead|principal|expert|berater\w*|consultant|leiter\w*)\b',title))
+    certified=bool(facts and 'KI-Manager (IHK)' in facts['certificates'] and requirements.ai_manager(title))
+    target=certified or bool(re.search(r'\b(?:senior|sr|head|lead|principal|expert|berater\w*|consultant|leiter\w*)\b',title))
     junior=bool(below_target(title))
-    wrong=bool(re.search(AI_TRACK+r'|\b(?:sales manager|software engineering|account manager|product designer|recruiter)\b',title))
+    profession=bool(re.search(PROFESSIONS,title))
+    legacy=bool(j.get('id') and j.get('stage') and not j.get('screeningVersion'))
+    wrong=profession or bool(re.search(AI_TRACK+r'|\b(?:sales manager|software engineering|account manager|product designer|recruiter)\b',title))
     stretch=bool(re.search(r'\b(?:director|vice president|chief|vp)\b',title))
     adjacent=bool(re.search(r'\b(?:finance|tax|legal|creative|marketing|sales|accounting|trading|fund|banking|security|recruiting|payroll|real estate)\b',title))
-    legacy=bool(j.get('id') and j.get('stage') and not j.get('screeningVersion'))
     if not legacy:
         # Operational words in an engineering or recruitment title do not
         # establish responsibility for process improvement or AI adoption.
@@ -496,77 +576,82 @@ def rate(j, *, allow_partial=False):
     geo=where(j.get('location') or '')
     local=PLACES[0] in geo
     remote=PLACES[2] in geo
+    eligibility=screening.assess(j)
+    blocked='blocked' in (eligibility['languageState'],eligibility['locationState'])
     screens=[]
     checks=[]
-    sentences=[s for s in re.split(r'[.;!\n]',body.lower()) if not re.search(
-        r'preferred|advantage|optional|a plus|nice to have|not (?:required|necessary)|ideally|wunschenswert|wünschenswert|von vorteil',s)]
-    def hard(pattern):
-        return any(re.search(pattern,s) for s in sentences)
-    eligibility=screening.assess(j)
-    if not legacy and eligibility["locationState"]=="ok" and not local:remote=True
-    if legacy:
-        if hard(r'\b(?:fluent|native|business.level|professional fluency|proficien\w*|excellent|c1|c2|b2).{0,32}german\b|\bgerman\b.{0,34}(?:required|mandatory|fluency|c1|c2|b2|fluent|native)|(?:verhandlungssicher\w*|fließend\w*|sehr gut\w*) deutsch|deutsch\w*.{0,22}\b(?:b2|c1|c2)\b'):
-            screens.append('German requirement above B1')
-    elif eligibility['languageState']=='blocked':screens.append('German required')
-    if not legacy and eligibility['locationState']=='blocked':screens.append(eligibility['workplace'])
-    if not legacy and eligibility['locationState'] in ('review','nearby'):checks.append(eligibility['workplace'])
+    if eligibility['languageState']=='blocked':screens.append('German required')
+    if eligibility['locationState']=='blocked':screens.append(eligibility['workplace'])
+    if eligibility['locationState'] in ('review','nearby'):checks.append(eligibility['workplace'])
     if not full and not legacy:checks.append('Full posting needed')
     if legacy and not local:checks.append('Verify work location' if not remote else 'Confirm remote eligibility')
-    if not legacy and hard(r'years? at (?:mckinsey|bain|bcg)|(?:mbb|top.tier consulting) (?:background|experience) required'):
-        screens.append('Specific consulting background required')
-    if hard(r'(?:own(?:ing|ership of)?|responsible for|manag(?:e|ing)).{0,25}\bp\s*&\s*l|\bp\s*&\s*l ownership'):
-        screens.append('Direct profit and loss ownership')
-    if hard(r'(?:managed|led|managing|leading) (?:a )?teams? of (?:at least )?\d{2,}|\d{2,}\+? direct reports'):
-        screens.append('Prior direct team size required')
-    if hard(r'(?:advanced|expert|proficien\w*|daily|strong) .{0,15}\bsql\b|\bsql\b.{0,15}(?:mandatory|required|daily)'):
-        screens.append('Advanced SQL requirement')
-    if hard(r'\b(?:celonis|process mining|power bi)\b'):checks.append('Verify tool experience')
-    if hard(r"\bmaster[’']?s? (?:degree|abschluss)|\bph\.?d\b"):checks.append('Check degree requirement')
-    if hard(r'board.level|executive presence|c.level|influencing without authority'):checks.append('Executive influence needs evidence')
 
+    needs=requirements.check(body[:25000],facts,str(j.get('title') or ''))
+    missing=[n for n in needs if n['status']==requirements.MISSING]
+    unclear=[n for n in needs if n['status']==requirements.UNCLEAR]
+    screens+=['Missing: '+n['label'] for n in missing]
+    checks+=['Check: '+n['label'] for n in unclear[:3]]
+    # A posting written in German suggests a German interview, even without a stated level.
+    german=eligibility['languageState']=='unknown' and requirements.german_text(body)
+    if german:checks.append('Posting is in German. Ask about the working language')
     if stretch:checks.append('Stretch seniority')
     if adjacent:checks.append('Specialist domain')
     if junior:checks.append('Below target level')
     if wrong:checks.append('Different career track')
-    # Match measures the number and variety of concrete skill signals.
-    signal=sum(min(3,len(words)) for words in found.values())
-    match=min(100,signal*4+len(active)*4+min(2,core)*2) if full else None
-    thematic=bool(set(focus)&{'AI transformation','Process excellence','Operational excellence',
+
+    thematic=certified or bool(set(focus)&{'AI transformation','Process excellence','Operational excellence',
                                'Lean Six Sigma','Continuous improvement','Transformation & change','Customer experience'})
     feedback=max(-8,min(8,int(j.get('preferencePoints') or 0)))
-    parts={}
+    work=requirements.duties(body[:25000])
+    def share(pattern,enough):
+        hits=sum(bool(re.search(pattern,x)) for x in work)
+        # Two keyword-heavy sentences are not a job description.
+        return min(1,hits/len(work)/enough)*min(1,hits/4) if work else 0
+
+    # Berlin, language and a full posting are entry conditions. They earn no points.
+    match,parts=None,{}
     if legacy and previous(j.get('match')) is not None:match=previous(j['match'])
-    if estimate and not legacy:
-        match,parts=screening.personal_score(signal,core,target,'manager' in title,thematic,adjacent,wrong,eligibility,feedback)
-    # Fit weighs discipline, scope and location. Win uses screens and the
-    # strength of transferable evidence, independently of the computed Fit.
-    discipline=(42 if thematic else 33 if focus else 22 if core else 12)
-    coverage=min(15,signal*2)
-    level=16 if target else 10 if 'manager' in title else 5
-    fit=discipline+coverage+level+(13 if local else 10 if remote else 3)+(8 if full else 0)
-    fit-=int(junior)*25+int(wrong)*38+int(adjacent)*13+int(stretch)*7+min(8,3*len(checks))
-    if screens:
-        blocked=('German requirement above B1' in screens) if legacy else 'blocked' in (eligibility['languageState'],eligibility['locationState'])
-        fit=min(fit,39 if blocked else 60)
-    if len(checks)>1:fit=min(84,fit)
+    elif estimate:
+        parts=dict(title=30 if thematic else 18 if focus else 8 if core else 0,
+                   topics=round(40*min(1,signal/12)),
+                   work=round(30*share(ANY,.35)))
+        match=max(0,min(100,sum(parts.values())+feedback))
+        if profession:match=min(match,40)
+        if eligibility['locationState']!='ok':match=min(match,69)
+        if eligibility['languageState']=='blocked':match=min(match,30)
+        if eligibility['locationState']=='blocked':match=min(match,20)
+
+    weight={requirements.MET:1,requirements.UNCLEAR:.6,requirements.MISSING:0}
+    proof=(sum(weight[n['status']] for n in needs)+.7)/(len(needs)+1)
+    level=8 if junior else 10 if stretch else 20 if target else 15 if 'manager' in title else 8
+    fit=50*proof+30*share(CORE,.4)+level-10*int(adjacent)
+    if junior:fit=min(45,fit)
+    if wrong:fit=min(35,fit)
+    if len(missing)==1:fit=min(ONE_MISSING['fit'],fit)
+    if len(missing)>1:fit=min(TWO_MISSING['fit'],fit)
+    if blocked:fit=min(39,fit)
     if not full:fit=min(62,fit)
-    fit=max(0,min(100,fit))
-    close=thematic and core>=2 and not adjacent and not wrong
-    win=55+(10 if close else 0 if thematic or (focus and core) else -10)
-    if close and found['Process improvement'] and found['AI delivery']:win+=5
-    if not target:win-=7
-    if adjacent or stretch:win-=10
-    if junior or wrong:win-=20
-    if not local and not remote:win-=12
-    if 'Executive influence needs evidence' in checks:win-=8
-    if 'Verify tool experience' in checks:win-=5
-    if screens:win=min(25,win-26-11*(len(screens)-1))
-    win=max(0,min(70,win)) if estimate else None
+    fit=max(0,min(100,round(fit)))
+
+    # Win starts from Fit and then looks at things Fit cannot see.
+    win=.6*fit
+    if any(n['status']==requirements.MET and n['kind']=='experience' and re.search(r'^\d',n['label']) for n in needs):win+=6
+    if certified:win+=5
+    win-=4*min(3,len(unclear))
+    win-=10*int(stretch)
+    win-=12*min(2,rejections)
+    if german:win-=10
+    if wrong or junior:win=min(15,win)
+    if len(missing)==1:win=min(ONE_MISSING['win'],win)
+    if len(missing)>1:win=min(TWO_MISSING['win'],win)
+    if blocked:win=min(15,win)
+    if rejections:checks.append('Rejected by this employer in the last six months')
+    win=max(0,min(70,round(win))) if estimate else None
     priorFit,priorWin=previous(j.get('fit')),previous(j.get('win'))
     stored=[name for name,value in [('Fit',priorFit),('Win',priorWin)] if value is not None]
-    return dict(match=match,fit=priorFit if priorFit is not None else fit,
-                win=priorWin if priorWin is not None else win,recorded=stored,
-                evidence=active,checks=screens+checks,full=full,work=eligibility,parts=parts,feedback=feedback)
+    win=priorWin if priorWin is not None else win
+    return dict(match=match,fit=priorFit if priorFit is not None else fit,win=win,winBand=win_band(win),recorded=stored,
+                evidence=active,checks=screens+checks,requirements=needs,full=full,work=eligibility,parts=parts,feedback=feedback)
 
 def below_target(title):
     if re.search(JUNIOR,title):
@@ -577,9 +662,10 @@ def below_target(title):
     return bool(re.search(
         r'\b(?:customer (?:support|care|service|experience)|support|call cent(?:er|re)|contact cent(?:er|re)|kundenservice|kundensupport)'
         r'(?: \w+){0,3} (?:agent|representative|mitarbeiter\w*)\b'
-        r'|\b(?:kundenservice|support|callcenter)mitarbeiter\w*\b',title))
+        r'|\b(?:kundenservice|support|callcenter)mitarbeiter\w*\b'
+        r'|\b(?:sachbearbeit\w*|\w*mitarbeiter\w*|technician|clerk|graduate program\w*)\b',title))
 
-MIN_MATCH, MIN_FIT, MIN_WIN = 75, 75, 45
+MIN_MATCH, MIN_FIT, MIN_WIN = 60, 65, 15
 FEEDBACK = ('German required', 'Wrong location', 'Too technical', 'Too junior', 'Wrong industry', 'Excellent recommendation')
 
 
@@ -607,18 +693,37 @@ def recommend(job):
 
 
 def priority(job):
+    # What you can prove comes first. Similar words alone do not.
     s=job['scores']
-    return (s['match'] or 0,s['fit'],s['win'] or 0,job.get('rank',0))
+    return (s['fit'] or 0,s['win'] or 0,s['match'] or 0,job.get('rank',0))
 
 
 def preference_key(j):
     return stable(j.get('url','').split('?utm_')[0])
 
 
-def rated_report(report):
+def this_year():
+    return datetime.now().year+datetime.now().month/12
+
+def owner_facts(profile):
+    return requirements.record(profile,this_year())
+
+REMEMBER = 183  # Days in which an earlier rejection still weighs on Win.
+
+def rejections(jobs,today):
+    """Count recent rejections by employer. The entry itself is left out later."""
+    counts={}
+    for j in jobs:
+        day=re.match(r'\d{4}-\d{2}-\d{2}',str(j.get('date') or ''))
+        if j.get('stage')=='rejected' and day and 0<=(today-datetime.fromisoformat(day[0]).date()).days<=REMEMBER:
+            name=company_name(j['company'])
+            counts[name]=counts.get(name,0)+1
+    return counts
+
+def rated_report(report,facts=None,history=None):
     results=[]
     for j in report['jobs']:
-        item=dict(j,scores=rate(j))
+        item=dict(j,scores=rate(j,facts=facts,rejections=(history or {}).get(company_name(j['company']),0)))
         item['tier']=tier(item)
         results.append(item)
     results.sort(key=priority,reverse=True)

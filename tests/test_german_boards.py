@@ -150,7 +150,7 @@ class GermanBoards(unittest.TestCase):
         self.assertEqual(call.call_args.kwargs["headers"]["Authorization"], "Bearer test-key")
         self.assertFalse(call.call_args.kwargs["allow_redirects"])
         tools = call.call_args.kwargs["json"]["alexandria"]
-        self.assertEqual([x["options"]["keyword"] for x in tools], list(g.STEPSTONE_WORDS))
+        self.assertEqual([x["options"]["keyword"] for x in tools], list(g.stepstone_words()))
 
     def test_paid_search_is_cached_and_not_repeated(self):
         cache = self.root / "sources"

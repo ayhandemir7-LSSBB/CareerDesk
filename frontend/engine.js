@@ -90,13 +90,29 @@ const Desk=(()=>{
   }).filter(c=>c.weight>=3).sort((a,b)=>b.weight-a.weight).slice(0,4)
  }
  function canonical(url){let u=safe(url);if(!u)return url;let a=new URL(u);return a.origin+a.pathname.replace(/(?:\/apply)?\/?$/,'')+'|'+(a.searchParams.get('gh_jid')||a.searchParams.get('jobId')||a.searchParams.get('jobid')||a.searchParams.get('id')||a.searchParams.get('jk')||a.searchParams.get('job')||a.searchParams.get('pid')||a.searchParams.get('currentJobId')||a.searchParams.get('jl')||'')}
+ // Keep these rules in step with known_role() in backend/discovery.py.
+ const once=f=>{const seen=new Map();return x=>{const k=String(x||'');if(!seen.has(k))seen.set(k,f(k));return seen.get(k)}};
+ const plain=s=>s.toLowerCase().replace(/ß/g,'ss').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+ const LEGAL=/\b(?:g?gmbh|mbh|se|ag|kg|kgaa|ug|ohg|co|e v|eg|inc|llc|plc|ltd|limited|bv|nv|sarl|sas|group|gruppe|deutschland|germany|(?:korperschaft|anstalt|stiftung) des offentlichen rechts)\b/g;
+ const JOB_BOARDS=/(?:^|\.)(?:arbeitsagentur|stepstone|linkedin|indeed|glassdoor|arbeitnow|berlinstartupjobs|remotive|jobicy|adzuna|xing)\.(?:de|com)$/;
+ const squeeze=s=>s.trim().replace(/ +/g,' ');
+ const employer=once(x=>{const n=plain(x.split(' (')[0]);return squeeze(n.replace(LEGAL,' ')).replace(/linkedin$/,'').trim()||n});
+ const roleName=once(x=>squeeze(plain(x).replace(/\b(?:[mfwdx] [mfwdx] (?:[mfwdx]|div)|[mfw] [mfwdx]|all genders?|gn|gnb)\b/g,' ')).replace(/\b(?:in|innen)$/,'').trim());
+ const city=once(x=>{const n=plain(x);return /\bberlin\b/.test(n)?'berlin':['','not captured','unknown','tbd','remote'].includes(n)?'':n});
+ const numbers=u=>String(u||'').toLowerCase().match(/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|\d{5,}/g)||[];
  function dedup(all,j){
    return all.find(r=>{
      if(j.id&&r.id===j.id)return false;
      if(r.url&&j.url&&canonical(r.url)===canonical(j.url))return true;
-     if(key(r)!==key(j))return false;
-     if(r.location&&j.location&&norm(r.location)!==norm(j.location))return false;
-     if(r.url&&j.url&&safe(r.url)&&safe(j.url))return new URL(r.url).host!==new URL(j.url).host&&!!j.description&&norm(j.description)===norm(r.description);
+     if(!employer(j.company)||!roleName(j.title)||employer(r.company)!==employer(j.company)||roleName(r.title)!==roleName(j.title))return false;
+     const here=city(j.location),there=city(r.location);
+     if(here&&there&&here!==there)return false;
+     const host=u=>safe(u)?new URL(u).hostname:'';
+     if(host(r.url)&&host(r.url)===host(j.url)&&!JOB_BOARDS.test(host(j.url))){
+       // One employer site can list two openings with the same title.
+       const a=numbers(r.url),b=numbers(j.url);
+       if(a.length&&b.length&&!a.some(n=>b.includes(n)))return false;
+     }
      return true;
    })
  }

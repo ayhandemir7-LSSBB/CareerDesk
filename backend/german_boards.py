@@ -19,13 +19,17 @@ from . import providers, screening
 
 STEPSTONE = "StepStone search"  # Forwarded alerts already use the label "Stepstone".
 AGENCY = "Arbeitsagentur"
-STEPSTONE_WORDS = ("Process Excellence", "AI Transformation", "Senior Program Manager")
+STEPSTONE_WORDS = ("Process Excellence", "Senior Program Manager")
+# These two take turns, so a wider search costs no extra credits.
+STEPSTONE_TURNS = ("AI Transformation", "KI-Manager")
 AGENCY_WORDS = (
     "Process Excellence",
     "Prozessmanagement",
     "AI Transformation",
     "Customer Experience",
     "Program Manager",
+    "KI-Manager",
+    "AI Manager",
 )
 # Firecrawl charges 5 credits per StepStone search and per full ad.
 PAID_ADS_PER_DAY = 3
@@ -44,6 +48,10 @@ def today():
 
 def working_day():
     return today().weekday() < 5
+
+
+def stepstone_words():
+    return (*STEPSTONE_WORDS, STEPSTONE_TURNS[today().toordinal() % len(STEPSTONE_TURNS)])
 
 
 def cache_seconds():
@@ -139,7 +147,7 @@ def stepstone_jobs():
 
     seen = set()
     failed = False
-    calls = [("jobs/search_jobs", {"keyword": words, "location": "Berlin"}) for words in STEPSTONE_WORDS]
+    calls = [("jobs/search_jobs", {"keyword": words, "location": "Berlin"}) for words in stepstone_words()]
     for result in firecrawl(calls):
         if result.get("error"):
             failed = True
@@ -221,11 +229,12 @@ def complete(folder, matches, saved, match):
     left = PAID_ADS_PER_DAY - sum(ad["at"] == day and "paid" in ad for ad in ads.values())
     if os.getenv("FIRECRAWL_API_KEY") and working_day() and left > 0:
         known = set().union(*(d.identities(j) for j in saved))
+        roles = d.index_roles(saved)
         wanted = []
         for job in leads(STEPSTONE):
             keys = d.identities(job)
             checks = screening.assess(job)
-            if job["url"] in ads or known & keys or "blocked" in (checks["languageState"], checks["locationState"]):
+            if job["url"] in ads or known & keys or d.known_role(job, roles) or "blocked" in (checks["languageState"], checks["locationState"]):
                 continue
             known |= keys
             wanted.append(job)

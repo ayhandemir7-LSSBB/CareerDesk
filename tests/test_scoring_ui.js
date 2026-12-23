@@ -1,0 +1,46 @@
+/* node tests/test_scoring_ui.js. Invented data only. */
+const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict');
+const Desk=require('../frontend/engine.js'),cases=require('./duplicates.json');
+for(const {saved,same,different} of cases){
+ const known=fields=>Desk.dedup([{id:'1',...saved}],{...saved,url:'https://board.example/x',...fields});
+ for(const fields of same)assert(known(fields),'Should match '+JSON.stringify(fields));
+ for(const fields of different)assert(!known(fields),'Should stay separate '+JSON.stringify(fields));
+}
+
+const dom=new JSDOM('<div id="component"><div id="career-desk"></div></div>',{runScripts:'outside-only',url:'https://example.test/?view=saved'});
+const w=dom.window,d=w.document;
+w.structuredClone=structuredClone;w.confirm=()=>true;w.scrollTo=()=>{};w.element=d.querySelector('#component');
+const themes=['Operations','Customer experience','AI delivery','Manufacturing','Risk & controls','Business planning'].map(name=>({name}));
+const profile={rules:{language:'B1'},head:['Test','','',''],themes};
+const need=(status,label,quote)=>({kind:'x',status,label,quote});
+const scores={match:85,fit:55,win:20,recorded:[],checks:[],evidence:[],requirements:[need('met','Lean','Lean needed'),
+ need('unclear','8+ years leading people','8 years of leadership'),need('missing','Doctorate','PhD <img src=x>')]};
+const job={id:'a',company:'Sample',title:'Process Lead',location:'Berlin',stage:'new',source:'Manual',date:'',note:'',url:'',description:'Process work. '.repeat(30)};
+let state={profile,jobs:[job],trash:[],revision:3},sent;
+const areas=[{id:'sales',name:'Sales',years:null,shown:false},{id:'process',name:'Process improvement',years:9,shown:true}];
+const facts={level:'bachelor',team:60,leading:null,budget:false,languages:['spanish'],tools:['python'],certificates:['KI-Manager (IHK)'],areas,choices:{languages:['french','spanish'],tools:['sql','python']}};
+w.server={command:async x=>{
+ if(x.action==='load')return {state:structuredClone(state),ratings:{a:scores}};
+ if(x.action==='facts')return {facts:structuredClone(facts)};
+ if(x.action==='save_facts'){sent=x;return {state:{...structuredClone(state),revision:4},ratings:{a:{...scores,fit:80,win:48}}}}
+ throw Error('Unexpected request '+x.action)
+}};
+const wait=()=>new Promise(r=>setTimeout(r,5));
+const el=s=>{const x=d.querySelector(s);assert(x,s+' missing');return x};
+const click=async (act,id)=>{el('[data-act="'+act+'"]'+(id?'[data-id="'+id+'"]':'')).click();await wait()};
+(async()=>{
+ w.eval(['engine','interactions','desk'].map(f=>fs.readFileSync('frontend/'+f+'.js','utf8')).join('\n'));
+ await wait();await click('go','saved');
+ assert.equal(el('.row .win b').textContent,'Low');
+ await click('select','a');
+ const rows=[...d.querySelectorAll('.needs li')].map(x=>x.className);
+ assert.deepEqual(rows,['need-missing','need-unclear','need-met']);
+ assert.match(el('.need-missing').textContent,/Doctorate.*PhD/);assert(!d.querySelector('.needs img'));
+ await click('go','backup');
+ assert.equal(el('#factTeam').value,'60');assert.equal(el('#fact-process').value,'9');
+ el('#factLeading').value='6';el('#fact-sales').value='0';el('[data-tools="sql"]').checked=true;
+ await click('saveFacts');
+ assert.deepEqual(JSON.parse(JSON.stringify(sent)),{action:'save_facts',expected:3,facts:{leading:6,team:60,level:'bachelor',budget:false,languages:['spanish'],tools:['sql','python'],areas:{sales:0,process:9}}});
+ await click('go','saved');assert.equal(el('.row .win b').textContent,'High');
+ console.log('Scoring UI passed: duplicates, Win levels, must-haves with quotes, safe text and saved facts.');
+})().catch(err=>{console.error(err);process.exitCode=1}).finally(()=>w.close());

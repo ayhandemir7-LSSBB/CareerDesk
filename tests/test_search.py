@@ -93,7 +93,8 @@ class DiscoveryTests(unittest.TestCase):
         full=vacancy(title='Head of Operational Excellence', description=('Continuous improvement, Lean Six Sigma, AI adoption and program management. ' * 4))
         estimated=d.rate(full)
         self.assertTrue(estimated['fit']>=65)
-        self.assertTrue(55<=estimated['win']<=70)
+        self.assertTrue(30<=estimated['win']<=70)
+        self.assertLess(estimated['win'],estimated['fit'])
         self.assertEqual(d.rate(dict(full,company='Other')),estimated)
         limited=d.rate(dict(full,description=full['description']+' Fluent German required.'))
         self.assertLessEqual(limited['win'],25)
@@ -106,7 +107,7 @@ class DiscoveryTests(unittest.TestCase):
         self.assertIsNone(d.rate(vacancy())['match'])
         msg=digest(dict(jobs=[dict(full,new=True,company='<img src=x>')],checked=10,sources=[],baseline=True,at='2026-12-17 08:00'), 'https://example.org')
         self.assertIn('Fit '+str(estimated['fit'])+'/100',msg['body'])
-        self.assertIn('Win '+str(estimated['win'])+'/100',msg['body'])
+        self.assertIn('Win '+estimated['winBand'].lower(),msg['body'])
         self.assertIn('Match '+str(estimated['match'])+'/100',msg['body'])
         self.assertIn('Win</b>',msg['html'])
         self.assertIn('&lt;img src=x&gt;',msg['html'])
@@ -161,10 +162,11 @@ class DiscoveryTests(unittest.TestCase):
               item(5,'Customer Support / Care Agent',81,85,65),
               item(6,'Low fit',82,38,25)]
         report=dict(jobs=jobs,checked=6,sources=[],baseline=True,at='2026-12-19 08:00')
-        with patch.object(d,'rate',side_effect=lambda j:j['scores']):
+        with patch.object(d,'rate',side_effect=lambda j,**_:j['scores']):
             msg=digest(report,'https://example.org')
         for part in ('html','body'):
-            self.assertLess(msg[part].index('Strong overlap'),msg[part].index('High fit'))
+            # The clearest proof comes first, not the most similar wording.
+            self.assertLess(msg[part].index('High fit'),msg[part].index('Strong overlap'))
             for i in (0,3,4,5):
                 self.assertNotIn(jobs[i]['title'],msg[part])
     def test_mail(self):

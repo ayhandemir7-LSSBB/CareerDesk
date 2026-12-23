@@ -6,11 +6,15 @@ The Berlin preset accepts a Berlin worksite or remote work explicitly available 
 
 Unspecified working language has the same numerical treatment as English. German workplace duties or required German exclude a role even if the advertisement is in English. German as a bonus is allowed. Check the evidence shown on each role. Rules can misread unusual wording, and an English advertisement alone cannot confirm a team's working language.
 
-Match uses up to 30 points for experience signals, 20 for core disciplines, 15 for seniority, 15 for language compatibility, 15 for location and 5 for industry. German requirements cap Match at 30, relocation at 20 and unconfirmed location at 69. Daily recommendations require a full posting. The app treats a description of at least 180 characters as full unless it is flagged as a snippet or archived summary. Check the source text for missing requirements even when the length check passes.
+Match counts the title (30 points), the range of topics (40) and the share of tasks on those topics (30). German requirements cap Match at 30, relocation at 20 and unconfirmed location at 69. Berlin and the working language are entry conditions and earn no points.
+
+Fit counts the must-haves found in your profile (50 points), the main tasks (30) and the level (20). The app reads degrees, years in a field, languages, licences, team size, budget ownership and tools from the posting and compares them with the facts in your CV. One missing must-have caps Fit at 55 and Win at 20. Two or more cap Fit at 35 and Win at 10. The job title counts too. A Head of Fund Operations needs experience in finance, even if the text only speaks of processes. Optional sections, negations and contact with other teams are left out. An unclear requirement is shown with its sentence and never caps the score. Correct the facts under **Your data → Facts for scoring**. They stay in the private board.
+
+Win starts from Fit. It drops for unclear requirements, a stretch in seniority, a posting written in German and each rejection by the same employer in the last six months. A note asks you to confirm the working language when the text is German and names no level. A certificate that answers the job title, such as KI-Manager (IHK), raises it. The app shows Win as low, medium or high until ten interviews are recorded. Daily recommendations require a full posting. The app treats a description of at least 180 characters as full unless it is flagged as a snippet or archived summary. Check the source text for missing requirements even when the length check passes.
 
 The tracker recalculates Match, Fit and Win on load and save, including historical applications. A named role with partial evidence receives provisional scores marked **≈**, with Fit capped at 62. If both a usable title and a full posting are missing, the tracker shows **Job title needed**. Original scores stay in the private record. Replace a partial description through **Edit posting** to refresh the estimates.
 
-A strong recommendation requires Match ≥ 75, Fit ≥ 75 and Win ≥ 45. Eligibility and seniority screens still apply. The digest shows up to ten new strong matches. Up to three review candidates with Match and Fit of at least 60 can take unfilled slots. It groups duplicates by employer, title and workplace. Numerical scores cannot establish eligibility or predict an interview.
+A strong recommendation requires Match ≥ 60, Fit ≥ 65 and Win ≥ 15. Results are sorted by Fit, then Win and Match. Eligibility and seniority screens still apply. The digest shows up to ten new strong matches. Up to three review candidates with Match and Fit of at least 60 can take unfilled slots. It groups duplicates by employer, title and workplace. A role counts as known when employer and title agree, whatever the company form, gender tag or job site. Two listings on one employer site with different numbers stay separate. Numerical scores cannot establish eligibility or predict an interview.
 
 Feedback on a role can hide it. Positive and negative votes adjust scores for shared focus areas by two points per vote, up to eight either way. Language and location feedback affects the individual role only. Undo from the same role, including in Excluded. Votes do not override location or German requirements.
 
@@ -45,7 +49,7 @@ Both search Berlin with a fixed list of search words in `backend/german_boards.p
 
 | Action | Limit | Credits |
 | --- | --- | --- |
-| Search | Three searches, once per working day | 15 |
+| Search | Three searches, once per working day. “AI Transformation” and “KI-Manager” take turns | 15 |
 | Full ads | Three per working day, best matches first | up to 15 |
 
 This is about 660 credits in a month with 22 working days. Weekend scans reuse Friday's list. A failed search can run again on the next scan and may be charged again, so set a spending limit in Firecrawl. An ad is never bought when an employer or Arbeitsagentur copy exists, when the role is already on the board or when its summary requires German. Other Stepstone results stay visible as incomplete leads.
@@ -57,7 +61,7 @@ Check [Stepstone's terms](https://www.stepstone.de/e-recruiting/rechtliches/nutz
 Run the following checks from the repository root with the Python requirements installed and jsdom available to Node.js.
 
 - Run python -m unittest discover for isolated backend and endpoint tests.
-- Run node tests/test_search_ui.js for synthetic browser interactions without private data.
+- Run node tests/test_search_ui.js and node tests/test_scoring_ui.js for synthetic browser interactions without private data.
 - Run node tests/test.js and node tests/test_ui.js only with the original private fixture. Never commit that fixture.
 
 To compare daily rankings, freeze the same public source responses and detail responses for both revisions. Use separate empty search histories and no active delivery. Manually label whether each readable vacancy has a Berlin-compatible location and no mandatory German. Mark silent language as compatible. Count each vacancy once. Grade only the first ten main recommendations. The score is 50 times the share of returned picks that pass plus 50 times the number of passing unique picks divided by the smaller of ten or the available eligible pool. Report the two quantities and number of unknown languages alongside the score. If there are no eligible vacancies, report the score as unavailable. Use expanded sources in a separate coverage check to avoid rewarding a change in the sample.

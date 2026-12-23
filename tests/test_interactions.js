@@ -51,7 +51,7 @@ const key=k=>d.activeElement.dispatchEvent(new w.KeyboardEvent('keydown',{key:k,
  w.eval(['tailoring','engine','interactions','desk'].map(f=>fs.readFileSync('frontend/'+f+'.js','utf8')).join('\n'));
  el('.sk-jobs');start();await step();
  await click('go','active');
- assert.equal(button('select','legacy').querySelector('.win b').textContent,'≈0');
+ assert.equal(button('select','legacy').querySelector('.win b').textContent,'≈Low');
  await click('more','legacy');
  assert.equal(d.querySelector('[data-act="draft"]'),null);
  await click('reevaluate','legacy');
