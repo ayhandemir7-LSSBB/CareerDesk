@@ -235,7 +235,8 @@ function scoreData(j){
 }
 // Ten recorded interviews are the least evidence for showing Win as a number.
 const provenWin=()=>[...state.jobs].filter(j=>Number(j.furthest)>=2||['interview','offer'].includes(j.stage)).length>=10;
-const winBand=v=>v>=45?'High':v>=30?'Medium':'Low';
+// Short, so all three score tiles keep the same size. Screen readers hear the full word.
+const winBand=v=>v>=45?'High':v>=30?'Med':'Low';
 function scoreStrip(j,compact=false){
  const s=scoreData(j);
  if(s.basis==='missing_title')return !compact&&j.id?btn('edit','Add job title','outline'):'<span class="scoreStrip needsTitle">Job title needed</span>';
@@ -245,8 +246,8 @@ function scoreStrip(j,compact=false){
  return '<span class="scoreStrip'+(compact?' compact':'')+'">'+['match','fit','win'].map(k=>{
    const name=k[0].toUpperCase()+k.slice(1),value=s[k],empty=value===null||value===undefined||value==='';
    const note=empty?'More posting detail needed':(s.recorded?.includes(name)?'Recorded on your original board':noteText);
-   const band=k==='win'&&!empty&&!provenWin(),shown=band?winBand(Number(value)):e(value);
-   return '<span class="rating '+k+(empty?' blank':'')+(band?' band':'')+'" title="'+name+' · '+note+'" aria-label="'+name+' '+(empty?'unavailable':shown+(band?'':' out of 100'))+' · '+note+'"><span>'+name+'</span><b>'+(empty?'–':(s.provisional?'≈':'')+shown)+'</b></span>'
+   const band=k==='win'&&!empty&&!provenWin(),shown=band?winBand(Number(value)):e(value),spoken=shown==='Med'?'Medium':shown;
+   return '<span class="rating '+k+(empty?' blank':'')+(band?' band':'')+'" title="'+name+' · '+note+'" aria-label="'+name+' '+(empty?'unavailable':spoken+(band?'':' out of 100'))+' · '+note+'"><span>'+name+'</span><b>'+(empty?'–':(s.provisional?'≈':'')+shown)+'</b></span>'
  }).join('')+'</span>'+hint;
 }
 function workplace(j){

@@ -265,8 +265,9 @@ body:has(#career-desk),.gradio-container:has(#career-desk) { background:#f6f7f5!
 #career-desk .compact .rating b {font-size:17px}
 #career-desk .focus .scoreStrip.compact {margin:12px 0}
 #career-desk .focus .compact .rating {flex-direction:row;gap:7px}
-#career-desk .rating.band b {font-size:16px;letter-spacing:0}
-#career-desk .compact .rating.band b {font-size:14px;line-height:1.35}
+#career-desk .rating.band b {letter-spacing:-.2px}
+/* Room for the ≈ sign without a wider tile. On phones the tiles already share the row. */
+@media(min-width:591px){#career-desk .compact .rating.band {padding-left:3px;padding-right:3px}}
 #career-desk .needs {margin:12px 0}
 #career-desk .needs h4 {margin:0 0 6px;font-size:14px;font-weight:650}
 #career-desk .needs ul {list-style:none;margin:0;padding:0}

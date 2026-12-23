@@ -251,7 +251,7 @@ def email_html(body,fresh,count,report,url):
         parts.append('<div style="background:white;border:1px solid #dfe6e2;padding:16px;border-radius:12px;margin:12px 0"><b>'+esc(j['company'])+'</b><h2 style="margin:5px 0 12px;font-size:18px">'+esc(j['title'])+'</h2>')
         parts.append('<table role="presentation" width="100%" style="border-spacing:3px"><tr>')
         for k,bg,fg in [('match','#edf1f8','#284d76'),('fit','#ddf3e7','#075c4f'),('win','#f2eefb','#513a7c')]:
-            score=d.win_band(scores[k]) if k=='win' else scores[k]
+            score={'Medium':'Med'}.get(band:=d.win_band(scores[k]),band) if k=='win' else scores[k]
             parts.append(f'<td width="33%" align="center" style="border-radius:8px;padding:8px 2px;background:{bg};color:{fg}"><b>{k.title()}</b><br><span style="font-size:23px;font-weight:bold">{score if score is not None else "–"}</span></td>')
         parts.append('</tr></table><p style="font-size:14px">'+esc(j['location'][:120])+' · '+esc(j['source'])+'</p>')
         work=scores.get('work',{})
