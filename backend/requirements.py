@@ -13,7 +13,7 @@ MET, UNCLEAR, MISSING = "met", "unclear", "missing"
 # Areas of work, most specific first. A phrase is used once, so "HR operations"
 # counts as HR and never as general operations.
 AREAS = {
-    "hr": ("HR", r"hr|human resources?|people (?:operations|ops|services?|partner\w*|processes)|talent acquisition|recruit\w*|payroll|personalwesen|personalabteilung"),
+    "hr": ("HR", r"hr|human resources?|people (?:operations|ops|services?|partner\w*)|talent acquisition|recruit\w*|payroll|personalwesen|personalabteilung"),
     "sales": ("Sales", r"(?:sales|revenue|commercial|gtm|go to market) (?:operations|strategy|ops|leadership|teams?|organi[sz]ations?|roles?)|sales|account (?:management|executive\w*)|business development|vertrieb\w*|quota|clos\w+ (?:\w+ )?deals"),
     "planning": ("Supply chain planning", r"supply chain planning|(?:demand|supply|production) planning|s op\b|advanced planning systems?"),
     "logistics": ("Logistics", r"logisti\w*|last mile|warehous\w*|fulfil+ment|transportation|lieferkette|supply (?:chain|operations)"),
@@ -26,10 +26,10 @@ AREAS = {
     "agile": ("Agile coaching", r"agile (?:transformations?|coach\w*)|scrum master\w*|safe framework"),
     "finance": ("Finance", r"accounting|accountant\w*|controlling|(?:investment|corporate|retail) banking|tax(?:ation| consult\w*| advis\w*)?|steuer(?:beratung|recht\w*)|private equity|financial (?:planning|reporting|services)|treasury|audit firm|buchhaltung|finanzwesen"),
     "consulting": ("Consulting", r"(?:management|strategy|technology|solutions?) consult\w*|consult\w*|professional services|unternehmensberatung|technologieberatung|beratung\w*"),
-    "deployment": ("Customer-facing software roles", r"solutions? (?:engineering|architect\w*)|implementation of (?:software|saas)|customer success|technical account\w*"),
+    "deployment": ("Customer-facing software roles", r"solutions? (?:engineering|architect\w*)|implementation of (?:software|saas)|customer success(?! (?:tools?|software|platforms?))|technical account\w*"),
     "legal": ("Law", r"legal (?:practice|counsel|department)|law firm|lawyer|jurist\w*"),
     "marketing": ("Marketing", r"marketing\w*|brand management|seo"),
-    "mergers": ("Mergers and acquisitions", r"m ?and ?a|m a\b|due diligence|post merger|mergers"),
+    "mergers": ("Mergers and acquisitions", r"m ?and ?a|m a\b|post merger|mergers"),
     "healthcare": ("Healthcare", r"clinical|healthcare|medical practice|patient care|nursing|pflege\w*|hospital"),
     "food": ("Food industry", r"food (?:retail|production|safety)|grocery|haccp|lebensmittel\w*"),
     "roadside": ("Roadside assistance", r"roadside assistance|breakdown assistance|pannendienst\w*|pannenhilfe"),
@@ -97,12 +97,13 @@ ASKS = (r"\b(?:\w+ experience|^experience|"
 # Sentences about the employer or the daily work are not requirements.
 EMPLOYER = r"\b(?:we|our|us|wir|unser\w*|(?:the|this) company|company (?:has|is|was)|a company|team has|its|gehalt\w*)\b"
 YOU = r"\b(?:you|your|yours|du|dein\w*|sie|ihr\w*|candidate|applicant)\b"
+HIRING = r"\b(?:(?:recruiting|hiring|employment) (?:decisions?|process)|equal opportunit\w*|regardless of|based on your experience)\b"
 TASK = r"^(?:in this role )?(?:you will|you ll|you are going to|du wirst|sie werden)\b"
 NOT_ASKS = r"\b(?:customer|buyer|seller|user|shopping|employee|employment|client|guest|candidate|product|digital|exceptional|great|best|seamless|delivery|service|purchase|people|learning|better|consistent|improve|the|an|and) experiences?\b(?! (?:in|with|leading|as|management|operations|at|of))"
 EXECUTIVE = r"\b(?:at|on|as) (?:a |an )?(?:(?:principal|director|vice president|vp|c|executive|board) (?:or |and |level ?)*)+(?:level|role|position)?\b"
 P_AND_L = r"\b(?:own\w*|responsible for|manag\w*|full)\b.{0,25}\bp ?(?:and )?l\b"
 SQL = r"\b(?:advanced|expert|proficien\w*|daily|strong|fluent in) (?:\w+ ){0,3}sql\b|\bsql\b.{0,15}\b(?:mandatory|required|daily)\b"
-OPEN = r"\b(?:or (?:an?other |a )?(?:similar|comparable|related|equivalent|relevant|closely related)|(?:similar|comparable|related|equivalent) (?:field|discipline|role|area|experience|industry)|another|oder (?:einer?m? )?(?:vergleichbar\w*|ahnlich\w*)|vergleichbar\w*|or relevant)\b"
+OPEN = r"\b(?:or (?:an?other |a )?(?:similar|comparable|related|equivalent|relevant|closely related)|(?:similar|comparable|related|equivalent) (?:field|discipline|role|area|experience|industry)|another|oder (?:einer?m? )?(?:vergleichbar\w*|ahnlich\w*)|vergleichbar\w*|verwandt\w*|or relevant)\b"
 LEADING = r"\b(?:leading|managing|lead|managed|leitung|fuhrung\w*|people (?:leadership|management)|line management) (?:von |von mitarbeit\w* |of |a |an |large |and developing |employees|people|direct reports|(?:\w+ ){0,3}(?:teams?|employees|people|staff|professionals|mitarbeit\w*))"
 TEAM = (r"\b(?:manage[ds]?|managing|le(?:d|ad|ading)|fuhr\w*|responsible for)\b.{0,60}?\b(\d{2,5})\b(?: \d{3}\b)? ?"
         r"(?:\w+ ){0,2}(?:people|employees|direct reports|staff|agents|fte\w*|mitarbeit\w*|team members|professionals)")
@@ -110,7 +111,7 @@ TEAM_OF = r"\bteams? (?:of|von) (?:at least |up to |over |more than |mindestens 
 SITES = r"\b(\d{1,3}) (?:production |manufacturing )?(?:sites|plants|factories|werke|standorte)\b"
 TRADE = (r"\b(?:ausbildung (?:zum|zur|als) (?!kauf|buro|industriekauf|bankkauf)\w+|"
          r"(?:completed |vocational )?apprenticeship as (?:an? )?\w+|trained (?:electrician|nurse|mechanic|chef|plumber|carpenter))\b")
-LICENCE = r"\b(?:licen[cs]e to practi[cs]e|medical licen[cs]e|approbation|bar admission|admitted to the bar|chartered accountant|cpa|cfa|acca|nursing qualification|(?:truck|lorry|bus) driving licen[cs]e|certified public accountant|nursing licen[cs]e|pilot licen[cs]e|forklift licen[cs]e|driv\w+ a forklift|staplerschein)\b"
+LICENCE = r"\b(?:licen[cs]e to practi[cs]e|medical licen[cs]e|(?<!pre )approbation|bar admission|admitted to the bar|chartered accountant|cpa|cfa|acca|nursing qualification|(?:truck|lorry|bus) driving licen[cs]e|certified public accountant|nursing licen[cs]e|pilot licen[cs]e|forklift licen[cs]e|driv\w+ a forklift|staplerschein)\b"
 CODE = r"\b(?:write|writing|ship|shipping|develop|maintain) (?:\w+ ){0,3}(?:production )?code\b|\bproduction code\b"
 LEVELS = {"none": 0, "bachelor": 1, "master": 2, "doctorate": 3}
 
@@ -256,7 +257,7 @@ def required(text):
             continue
         if tail:
             low = low[: tail.start()]
-        if re.search(EMPLOYER, low) and not re.search(YOU, low):
+        if (re.search(EMPLOYER, low) and not re.search(YOU, low)) or re.search(HIRING, low):
             continue
         if optional and not re.search(r"\b(?:must|required|mandatory|essential|zwingend|erforderlich)\b", low):
             continue
@@ -264,6 +265,13 @@ def required(text):
         for part in re.split(r"\b(?:sowie|as well as|along with|combined with)\b", low):
             if part.strip():
                 yield part.strip(), raw
+
+
+def open_background(raw):
+    """"A background in travel, marketplaces or logistics" can hold a field this file does not know."""
+    listed = re.search(r"\bbackground in ([^.;]+?(?:,| or | oder )[^.;]+)", raw, re.I)
+    options = [clean(x) for x in re.split(r",|\b(?:or|oder)\b", listed[1])] if listed else []
+    return any(x and not areas(x) for x in options)
 
 
 def compare(found, need, facts):
@@ -364,7 +372,8 @@ def check(text, facts):
         sectors = [a for a in found if a in SECTORS]
         work = [a for a in found if a not in SECTORS]
         length = need or (2 if re.search(MANY, low) else 0)
-        soft = bool(re.search(OPEN, low))
+        # "Or a related field" helps with a few years, not with eight or more.
+        soft = (need < 8 and bool(re.search(OPEN, low))) or (not need and open_background(raw))
         for group in filter(None, (work, sectors)):
             status = compare(group, length, facts)
             if status == MISSING and soft:

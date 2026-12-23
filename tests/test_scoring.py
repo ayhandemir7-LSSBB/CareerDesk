@@ -112,7 +112,10 @@ class Requirements(unittest.TestCase):
     def test_nice_to_have_and_employer_facts_do_not_count(self):
         for ask in ("Nice to have\nFluent French.\nPhD.", "French is a plus.",
                     "We are a company with 160 years of experience in roadside assistance.",
-                    "Our 1,700 employees work at 14 sites."):
+                    "Our 1,700 employees work at 14 sites.",
+                    "We make recruiting decisions based on your experience and skills.",
+                    "Strong experience analyzing organizations across people, processes and technology.",
+                    "Background in travel, marketplaces, or a logistics-heavy industry."):
             with self.subTest(ask):
                 self.assertEqual(tier(rate(ask)), "strong")
 
