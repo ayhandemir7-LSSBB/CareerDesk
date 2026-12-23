@@ -17,7 +17,8 @@ def eligible(prefs,last,now):
     return prefs['enabled'] and now.strftime('%H:%M')>=prefs['time'] and last!=now.date().isoformat()
 
 def digest(report,url):
-    report=d.rated_report(report)
+    # decorate() has already scored the report with the private facts.
+    if any('tier' not in j for j in report['jobs']):report=d.rated_report(report)
     # Keep translated versions and distinct requisitions in the app. In the
     # limited digest prefer one copy per employer, title and workplace.
     seen=set()
@@ -102,7 +103,9 @@ class Search:
                         and tags.intersection(v['tags']))
             item=dict(j,feedback=vote,preferencePoints=max(-8,min(8,changes*2)))
             results.append(item)
-        return d.rated_report(dict(report,jobs=results))
+        board=self.board() or {}
+        return d.rated_report(dict(report,jobs=results),d.owner_facts(board.get('profile')),
+                              d.rejections(board.get('jobs',[]),clock().date()))
 
     def feedback(self,kind,url,reason):
         with self.lock:
@@ -152,7 +155,7 @@ class Search:
         try:
             board=self.board()
             if not board:raise ValueError('Import your board first.')
-            report=d.run(self.path,config,board['jobs'],progress,phase)
+            report=d.run(self.path,config,board['jobs']+board.get('trash',[]),progress,phase)
             phase('results')
             stamp=clock().strftime('%Y-%m-%d %H:%M')
             with self.lock:

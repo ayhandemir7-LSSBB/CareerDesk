@@ -1,0 +1,213 @@
+"""Quality checks for Match, Fit and Win. The person, employers and postings are invented."""
+
+import unittest
+from datetime import date
+
+from backend import discovery as d
+from backend import german_boards, requirements
+
+YEAR = 2026.9
+PROFILE = {
+    "sections": [
+        ["section", "Professional Experience"],
+        ["role", "Continuous Improvement Lead, Example Retail (2016 to 2024)"],
+        ["body", "Led process improvement and Lean Six Sigma projects for customer service in five countries."],
+        ["body", "Managed programmes with a yearly value of EUR 4 million."],
+        ["role", "Quality Engineer, Example Works (2008 to 2016)"],
+        ["body", "Quality management on two assembly lines. Led a 60-person department."],
+        ["section", "Certifications"],
+        ["body", "Lean Six Sigma Black Belt. KI-Manager (IHK)."],
+        ["section", "Education"],
+        ["body", "Bachelor of Science in Mechanical Engineering"],
+        ["section", "Languages"],
+        ["body", "English, Spanish. Tools: Python."],
+    ]
+}
+FACTS = requirements.record(PROFILE, YEAR)
+TASKS = """About the role
+You will lead process improvement projects across our customer operations.
+You will run Lean Six Sigma workshops and map processes with each team.
+You will introduce AI automation for the service desk and measure the results.
+You will coordinate the transformation roadmap with senior stakeholders.
+You will report progress and risks to the leadership team every month.
+What you bring
+"""
+USUAL = "5+ years of experience in process improvement.\nExcellent communication skills in English.\n"
+
+
+def posting(ask="", title="Operational Excellence Lead", **fields):
+    row = dict(title=title, company="Sample AG", location="Berlin", source="Greenhouse",
+               url="https://example.org/1", description=TASKS + USUAL + ask)
+    return {**row, **fields}
+
+
+def rate(ask="", facts=FACTS, rejections=0, **fields):
+    return d.rate(posting(ask, **fields), facts=facts, rejections=rejections)
+
+
+def tier(scores, **fields):
+    return d.tier(dict(posting(**fields), scores=scores))
+
+
+class Requirements(unittest.TestCase):
+    def test_facts_come_from_the_cv(self):
+        self.assertEqual((FACTS["level"], FACTS["studies"], FACTS["team"]), ("bachelor", ["engineering"], 60))
+        self.assertEqual(FACTS["languages"], ["spanish"])
+        self.assertIn("KI-Manager (IHK)", FACTS["certificates"])
+        self.assertEqual(round(FACTS["areas"]["process"]), 9)
+        self.assertIsNone(requirements.record(None, YEAR))
+
+    def test_saved_corrections_win(self):
+        facts = requirements.record(dict(PROFILE, facts={"level": "master", "areas": {"sales": 9}}), YEAR)
+        self.assertEqual((facts["level"], facts["areas"]["sales"]), ("master", 9))
+        self.assertTrue(rate("A master's degree is required.")["checks"])
+        self.assertGreater(rate("Master's degree required.", facts=facts)["fit"], 65)
+
+    def test_one_missing_must_have_blocks_a_recommendation(self):
+        start = rate()
+        self.assertEqual(tier(start), "strong")
+        for ask in (
+            "A degree in chemistry is required.",
+            "Master's degree in business administration.",
+            "PhD in a quantitative field.",
+            "A valid medical licence is required.",
+            "10+ years of experience in roadside assistance.",
+            "8+ years of experience in sales leadership.",
+            "At least 5 years of experience in HR operations.",
+            "12 to 15 years of experience in supply planning.",
+            "Fluent French is required.",
+            "Native Dutch speaker.",
+            "7+ years of writing production code.",
+            "You have managed 14 sites and 1,700 employees.",
+            "Full P&L responsibility for a business unit.",
+        ):
+            with self.subTest(ask):
+                scores = rate(ask)
+                self.assertLessEqual(scores["fit"], 55)
+                self.assertLessEqual(scores["win"], 20)
+                self.assertEqual(scores["match"], start["match"])
+                self.assertNotEqual(tier(scores), "strong")
+                missing = [n for n in scores["requirements"] if n["status"] == requirements.MISSING]
+                self.assertEqual(len(missing), 1)
+                self.assertTrue(missing[0]["quote"])
+
+    def test_required_german_still_excludes(self):
+        scores = rate("German C1 is required.")
+        self.assertLessEqual(scores["fit"], 39)
+        self.assertEqual(tier(scores), "excluded")
+
+    def test_two_missing_must_haves(self):
+        scores = rate("Fluent French is required.\nPhD in a quantitative field.")
+        self.assertLessEqual(scores["fit"], 35)
+        self.assertLessEqual(scores["win"], 10)
+
+    def test_proven_requirements_pass(self):
+        for ask in ("You have managed a team of 50.", "Fluent Spanish is required.",
+                    "Bachelor's degree in engineering or a related field.", "Lean Six Sigma Black Belt."):
+            with self.subTest(ask):
+                scores = rate(ask)
+                self.assertFalse([n for n in scores["requirements"] if n["status"] == requirements.MISSING])
+                self.assertEqual(tier(scores), "strong")
+
+    def test_nice_to_have_and_employer_facts_do_not_count(self):
+        for ask in ("Nice to have\nFluent French.\nPhD.", "French is a plus.",
+                    "We are a company with 160 years of experience in roadside assistance.",
+                    "Our 1,700 employees work at 14 sites."):
+            with self.subTest(ask):
+                self.assertEqual(tier(rate(ask)), "strong")
+
+    def test_unclear_requirement_is_shown_and_not_capped(self):
+        scores = rate("8+ years of experience leading people.")
+        self.assertEqual([n["status"] for n in scores["requirements"] if "people" in n["label"]], [requirements.UNCLEAR])
+        self.assertTrue(any(c.startswith("Check: ") for c in scores["checks"]))
+        self.assertGreater(scores["fit"], 55)
+
+    def test_without_a_profile_nothing_is_called_missing(self):
+        scores = rate("PhD in a quantitative field.", facts=None)
+        self.assertFalse([n for n in scores["requirements"] if n["status"] == requirements.MISSING])
+
+
+class Scores(unittest.TestCase):
+    def test_other_professions(self):
+        for title in ("Senior Nurse, Transformation Ward", "Head Chef Process Kitchen", "Senior Accountant AI",
+                      "Head of Catering", "Senior Software Engineer, AI Automation"):
+            with self.subTest(title):
+                scores = rate(title=title)
+                self.assertLessEqual(scores["fit"], 35)
+                self.assertNotEqual(tier(scores, title=title), "strong")
+
+    def test_keyword_list_is_not_a_job(self):
+        text = "process improvement lean six sigma kaizen ai automation transformation governance quality " * 12
+        scores = d.rate(dict(posting(), description=text + "You will drive a forklift."), facts=FACTS)
+        self.assertNotEqual(tier(scores), "strong")
+
+    def test_berlin_and_length_earn_no_points(self):
+        self.assertEqual(rate(location="Berlin")["fit"], rate(location="Berlin or Munich")["fit"])
+        self.assertEqual(rate()["fit"], rate("\nWe offer a pension plan and thirty days of holiday.")["fit"])
+
+    def test_win_sees_what_fit_cannot(self):
+        start, again = rate(), rate(rejections=1)
+        self.assertEqual(start["fit"], again["fit"])
+        self.assertEqual(start["win"] - again["win"], 12)
+        self.assertIn("Rejected by this employer in the last six months", again["checks"])
+        self.assertEqual([d.win_band(x) for x in (None, 10, 30, 45)], [None, "Low", "Medium", "High"])
+
+    def test_rejections_fade(self):
+        old = [dict(company="Sample SE", stage="rejected", date="2026-01-05"),
+               dict(company="Sample GmbH", stage="rejected", date="2026-11-20"),
+               dict(company="Sample AG", stage="applied", date="2026-11-21")]
+        self.assertEqual(d.rejections(old, date(2026, 12, 23)), {"sample": 1})
+
+    def test_ranking_starts_with_proof(self):
+        rows = [dict(posting("PhD in a quantitative field."), url="https://example.org/a"),
+                dict(posting(), url="https://example.org/b")]
+        result = d.rated_report(dict(jobs=rows), FACTS, {})["jobs"]
+        self.assertEqual([j["url"][-1] for j in result], ["b", "a"])
+
+
+class Duplicates(unittest.TestCase):
+    saved = dict(company="Sample", title="AI Adoption Manager", location="Berlin",
+                 url="https://jobs.sample.example/view/1234567", stage="rejected")
+
+    def known(self, **fields):
+        return d.known_role({**self.saved, "url": "https://board.example/x", **fields}, [self.saved])
+
+    def test_same_job_from_another_source(self):
+        for fields in (dict(company="Sample SE"), dict(company="Sample GmbH & Co. KG"),
+                       dict(title="AI Adoption Manager (m/f/d)"), dict(title="AI Adoption Manager (all genders)"),
+                       dict(location="Not captured"), dict(location=""), dict(location="Berlin, Germany"),
+                       dict(url="https://board.example/99887766", ref="99887766")):
+            with self.subTest(str(fields)):
+                self.assertTrue(self.known(**fields))
+
+    def test_different_jobs_stay_separate(self):
+        for fields in (dict(company="Sampler"), dict(title="AI Adoption Director"), dict(location="Munich"),
+                       dict(url="https://jobs.sample.example/view/7654321")):
+            with self.subTest(str(fields)):
+                self.assertFalse(self.known(**fields))
+
+
+class KiManager(unittest.TestCase):
+    titles = ("KI-Manager (m/w/d)", "KI-Managerin", "AI Manager", "KI-Beauftragter", "KI-Koordinator", "AI Officer",
+              "Leiter KI", "Head of AI", "Manager Künstliche Intelligenz")
+
+    def test_titles_are_a_direct_target(self):
+        for title in self.titles:
+            with self.subTest(title):
+                hit = d.match(posting(title=title), d.DEFAULT)
+                self.assertTrue(hit)
+                self.assertGreaterEqual(hit["rank"], 20)
+                self.assertEqual(tier(rate(title=title), title=title), "strong")
+
+    def test_certificate_counts_as_proof(self):
+        without = requirements.record(dict(PROFILE, facts={"certificates": []}), YEAR)
+        self.assertGreater(rate(title="KI-Manager")["win"], rate(title="KI-Manager", facts=without)["win"])
+
+    def test_search_words(self):
+        self.assertIn("KI-Manager", german_boards.AGENCY_WORDS)
+        self.assertIn("KI-Manager", german_boards.STEPSTONE_TURNS)
+        self.assertEqual(len(german_boards.stepstone_words()), 3)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -7,6 +7,7 @@ import hashlib
 import hmac
 import secrets
 import json
+from datetime import date
 from pathlib import Path
 import sys
 import tempfile
@@ -20,7 +21,7 @@ from backend.documents import render, log_export, named_role
 from backend import providers
 from backend.jobs import read_board, import_posting
 from backend.schedule import Search
-from backend.discovery import rate
+from backend.discovery import rate, owner_facts, rejections, company_name
 from backend.mailer import Mail
 
 ROOT = Path(__file__).resolve().parent
@@ -184,12 +185,12 @@ def change_record(action, job_id, expected):
         return {"state": data, "ratings": ratings}
 
 
-def board_rating(job):
-    """Derive a view only from vacancy evidence. Keep historical values intact."""
+def board_rating(job, facts=None, rejected=0):
+    """Compare the vacancy with the private career profile. Keep historical values intact."""
     current = {key: job.get(key, "") for key in
                ("title", "location", "description", "snippet", "source", "preferencePoints")}
     named = named_role(current["title"]) and any(c.isalpha() for c in current["title"])
-    score = rate(current, allow_partial=named)
+    score = rate(current, allow_partial=named, facts=facts, rejections=rejected)
     if score["full"]:
         basis = "posting"
     elif not named:
@@ -199,13 +200,26 @@ def board_rating(job):
         basis = "title"
     else:
         basis = "summary" if current["source"] == "Archived summary" else "partial"
-    score.update(model="berlin-english-v1", basis=basis,
+    score.update(model="berlin-english-v2", basis=basis,
                  provisional=basis in ("title", "summary", "partial"))
     return score
 
 
 def board_ratings(data):
-    return {job["id"]: board_rating(job) for job in data["jobs"]}
+    facts = owner_facts(data.get("profile"))
+    history = rejections(data["jobs"], date.today())
+    result = {}
+    for job in data["jobs"]:
+        # An entry never counts against itself.
+        own = rejections([job], date.today())
+        count = history.get(company_name(job.get("company")), 0) - sum(own.values())
+        result[job["id"]] = board_rating(job, facts, count)
+    return result
+
+
+def my_facts():
+    data = read()
+    return owner_facts(data["profile"]) if data else None
 
 
 def check_score_coverage(data):
@@ -247,7 +261,7 @@ def command(payload):
             return {"jobs": read_board(payload["board"])}
         if action == "fetch":
             job = import_posting(payload["url"],search)
-            return {"job":job, "scores":rate(job)}
+            return {"job":job, "scores":rate(job, facts=my_facts())}
         if action == "read_posting":
             text = providers.ocr(payload["image"]) if payload.get("image") else payload.get("text")
             return {"job":providers.from_text(text)}
@@ -256,7 +270,7 @@ def command(payload):
                    for key in ("title","location","description","source")}
             job["snippet"] = bool(payload["job"].get("snippet"))
             job["preferencePoints"] = payload["job"].get("preferencePoints", 0)
-            return {"scores":board_rating(job)}
+            return {"scores":board_rating(job, my_facts())}
         if action == "search_feedback":
             return search.feedback(payload["kind"],payload["url"],payload["reason"])
         if action == "search_status":

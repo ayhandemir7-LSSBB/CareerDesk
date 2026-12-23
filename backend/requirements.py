@@ -1,0 +1,397 @@
+"""Compare the must-haves in a posting with the owner's own record.
+
+The record is read from the private career profile while the app runs. Nothing
+personal belongs in this file, and nothing leaves the app.
+"""
+
+import re
+
+from .screening import clean, lines
+
+MET, UNCLEAR, MISSING = "met", "unclear", "missing"
+
+# Areas of work, most specific first. A phrase is used once, so "HR operations"
+# counts as HR and never as general operations.
+AREAS = {
+    "hr": ("HR", r"hr|human resources?|people (?:operations|ops|services?|partner\w*|processes)|talent acquisition|recruit\w*|payroll|personalwesen|personalabteilung"),
+    "sales": ("Sales", r"(?:sales|revenue|commercial|gtm|go to market) (?:operations|strategy|ops|leadership|teams?|organi[sz]ations?|roles?)|sales|account (?:management|executive\w*)|business development|vertrieb\w*|quota|clos\w+ (?:\w+ )?deals"),
+    "planning": ("Supply chain planning", r"supply chain planning|(?:demand|supply|production) planning|s op\b|advanced planning systems?"),
+    "logistics": ("Logistics", r"logisti\w*|last mile|warehous\w*|fulfil+ment|transportation|lieferkette|supply (?:chain|operations)"),
+    "software": ("Software engineering", r"software (?:engineer\w*|develop\w*|architectures?|entwickl\w*)|softwareentwickl\w*|programming|coding|(?:java|javascript|typescript|golang|kotlin|react|angular|python|web|app|frontend|backend) develop\w*|production code|kubernetes|back ?end|front ?end|full ?stack"),
+    "data": ("Data science", r"data (?:science|engineer\w*)|machine learning|statistical model\w*|advanced analytics|operations research|datenmanagement|data (?:organi[sz]ations?|and ai organi[sz]ations?)"),
+    "infrastructure": ("IT infrastructure", r"(?:large |technical |technology |cloud |it |infrastructure technology )?infrastructure (?:project|program)\w*(?: management)?|hpc|high performance computing|data cent(?:er|re)s?|network engineering|cloud (?:architect\w*|infrastruct\w*|engineering|umgebung\w*)|it umfeld|system ?integration\w*"),
+    "security": ("IT security and risk", r"information security|cyber ?security|it controls|technology (?:risk|governance)|soc ?2|iso ?27001"),
+    "product": ("Product management", r"product (?:management|manager|owner(?:ship)?)|produktmanagement"),
+    "learning": ("Learning and development", r"learning (?:and )?development|learning (?:strategy|excellence|programs?|programmes?|solutions|professionals)|learning or training|training professionals|l ?and ?d\b|instructional design|personalentwicklung"),
+    "agile": ("Agile coaching", r"agile (?:transformations?|coach\w*)|scrum master\w*|safe framework"),
+    "finance": ("Finance", r"accounting|accountant\w*|controlling|(?:investment|corporate|retail) banking|tax(?:ation| consult\w*| advis\w*)?|steuer(?:beratung|recht\w*)|private equity|financial (?:planning|reporting|services)|treasury|audit firm|buchhaltung|finanzwesen"),
+    "consulting": ("Consulting", r"(?:management|strategy|technology|solutions?) consult\w*|consult\w*|professional services|unternehmensberatung|technologieberatung|beratung\w*"),
+    "deployment": ("Customer-facing software roles", r"solutions? (?:engineering|architect\w*)|implementation of (?:software|saas)|customer success|technical account\w*"),
+    "legal": ("Law", r"legal (?:practice|counsel|department)|law firm|lawyer|jurist\w*"),
+    "marketing": ("Marketing", r"marketing\w*|brand management|seo"),
+    "mergers": ("Mergers and acquisitions", r"m ?and ?a|m a\b|due diligence|post merger|mergers"),
+    "healthcare": ("Healthcare", r"clinical|healthcare|medical practice|patient care|nursing|pflege\w*|hospital"),
+    "food": ("Food industry", r"food (?:retail|production|safety)|grocery|haccp|lebensmittel\w*"),
+    "roadside": ("Roadside assistance", r"roadside assistance|breakdown assistance|pannendienst\w*|pannenhilfe"),
+    "insurance": ("Insurance", r"insurance|versicherung\w*"),
+    "energy": ("Energy grids", r"power grids?|electricity grids?|energy (?:sector|industry|networks?)|stromnetz\w*|netzbetrieb\w*|energiewirtschaft"),
+    "construction": ("Construction", r"construction|civil engineering|bauwesen|hochbau|tiefbau"),
+    "customer": ("Customer service", r"customer (?:service|support|care|experience|operations|contact|facing)|cs operations|contact cent(?:er|re)s?|call cent(?:er|re)s?|cx|kundenservice\w*|kundenbetreuung|bpo|support operations"),
+    "supplier": ("Supplier management", r"supplier\w*|vendor\w*|procurement|purchasing|einkauf\w*"),
+    "manufacturing": ("Manufacturing", r"manufactur\w*|factor(?:y|ies)|production lines?|industriali[sz]ation|plant management|asset care|reliability|fertigung\w*|produktionsumfeld"),
+    "quality": ("Quality management", r"quality (?:management|assurance|control|improvement|standards?)|qualitats\w*|qm|qa"),
+    "process": ("Process improvement", r"(?:process|operational|operations|business) (?:improvement|excellence|optimi\w*|management|design|mapping|automation)|process (?:mapping|and project)|continuous improvement|lean|six sigma|kaizen|tpm|kvp|cip|root cause\w*|ursachenanalyse\w*|prozess\w*|workflow (?:mapping|design|automation|orchestration)|standardi[sz]ation"),
+    "ai": ("AI delivery", r"(?:generative|agentic|applied) ai|ai (?:adoption|transformations?|solutions?|tools?|tool use|enablement|products?|use cases?|agents?|implement\w*)|genai|llms?|rag|agents?|ki|kunstliche\w* intelligenz|automation|ai"),
+    "transformation": ("Transformation and change", r"transformation\w*|change (?:management|initiatives)|organi[sz]ational (?:development|effectiveness|change|capability)|innovation management|digitalisierung\w*"),
+    "programme": ("Programme management", r"(?:technical |cross functional )?program(?:me)?s? (?:management|manager|delivery)|project (?:management|manager|leadership)|(?:complex |cross functional |technical |large scale )+(?:projects?|program(?:me)?s?|initiatives?|programs?)|pmo|portfolio ?management|projektmanagement|projektleitung|programm\w*|projekterfahrung|initiatives|programs|programmes"),
+    "strategy": ("Strategy and operations", r"strategy(?: (?:and )?operations| execution)?|strategic (?:planning|initiatives)|business (?:operations|steering|planning)|operating model|general management|operational strategy"),
+    "operations": ("Operations", r"operations?|operational|service (?:delivery|management)|shared services|betrieb\w*"),
+}
+# "Sales strategy" and "HR operations" belong to sales and HR, not to general operations.
+SPECIAL = {"hr", "sales", "marketing", "finance", "legal", "security", "learning", "mergers"}
+TAIL = r"(?: (?:operations|ops|process\w*|project management|programme? management|management|strategy|teams?))?"
+AREA_RE = {key: re.compile(r"\b(?:" + pattern + r")" + (TAIL if key in SPECIAL else "") + r"\b")
+           for key, (_, pattern) in AREAS.items()}
+# A sector limits the function named beside it: "quality in food retail" needs both.
+SECTORS = {"food", "healthcare", "roadside", "insurance", "energy", "construction"}
+# Any of these can stand in for general operations experience.
+BROAD = {"operations": {"process", "customer", "manufacturing", "programme", "strategy"},
+         "strategy": {"programme", "transformation"},
+         "transformation": {"process", "programme"},
+         "programme": {"process", "transformation"}}
+
+STUDY = {
+    "chemistry": r"chemi\w*(?: engineering)?|verfahrenstechnik",
+    "computer science": r"computer science|informati\w*|information systems|software engineering|wirtschaftsinformatik|data science",
+    "medicine": r"medicine|medical|medizin\w*|pharmaz\w*|pharmac\w*|nursing",
+    "law": r"law|legal studies|jura|rechtswissenschaft\w*",
+    "psychology": r"psychology|psychologie",
+    "science": r"physics|physik|mathemati\w*|statistics|statistik|natural sciences?|quantitative (?:field|discipline|subject)",
+    "business": r"business\w*|bwl|economics|management|betriebswirtschaft\w*|marketing|finance|innovation|operations|supply chain|project management",
+    "engineering": r"engineering|ingenieur\w*|stem|mint|maschinenbau|technolog\w*|technical|technisch\w*",
+}
+DEGREE = r"\b(?:degree|promotion in|doktortitel|abgeschlossene promotion|bachelor\w*|master s|masters (?:degree|in)|m ?sc|b ?sc|mba|ph ?d|doctorate|studium|hochschulstudium|studiengang\w*|hochschulabschluss|masterabschluss|diplom\w*)\b"
+MASTER = r"\b(?:master s|masters (?:degree|in)|m ?sc|mba|masterabschluss)\b"
+DOCTOR = (r"\b(?:ph ?d|doctorate|doktortitel|abgeschlossene promotion|"
+          r"promotion in (?:der |dem )?(?:informatik|mathematik|physik|chemie|medizin|\w*(?:wissenschaft|ingenieur)\w*))\b")
+LANGUAGES = ("french", "spanish", "italian", "dutch", "polish", "portuguese", "swedish", "danish", "norwegian",
+             "finnish", "czech", "hungarian", "romanian", "russian", "ukrainian", "greek", "hebrew", "arabic",
+             "turkish", "persian", "japanese", "korean", "mandarin", "chinese", "hindi")
+GERMAN_NAMES = {"franzosisch": "french", "spanisch": "spanish", "italienisch": "italian", "niederlandisch": "dutch",
+                "polnisch": "polish", "turkisch": "turkish", "russisch": "russian"}
+LANGUAGE_RE = re.compile(r"\b(" + "|".join((*LANGUAGES, *GERMAN_NAMES)) + r")\w*\b")
+
+SOFT = r"\b(?:plus|useful|preferred|preferably|ideally|nice to have|advantage\w*|desirable|bonus|beneficial|helpful|welcome|valuable|favou?rable|optional|not required|no requirement|not (?:a )?must|von vorteil|wunschenswert|idealerweise|gerne|kein muss)\b"
+SOFT_HEAD = {"nice to have", "nice to haves", "good to have", "bonus points", "preferred qualifications", "preferred",
+             "desirable", "desirable skills", "optional", "optional qualifications", "wunschenswert", "plus aber kein muss",
+             "das ist ein plus", "it s a plus if", "bonus"}
+HARD_HEAD = {"requirements", "must haves", "must have", "required skills", "required qualifications", "your profile",
+             "dein profil", "ihr profil", "qualifications", "basic qualifications", "minimum qualifications",
+             "responsibilities", "what we offer", "what you ll need", "what you ll bring", "wir bieten", "benefits"}
+YEARS = r"\b(\d{1,2})(?: (?:to |bis |or |and )?\d{1,2})? (?:or more |plus )?(?:years?(?: s)?|yrs|jahre\w*)\b(?! (?:fixed|contract|sabbatical|warranty))"
+MANY = r"\b(?:several|many|significant|extensive|mehrjahrig\w*|langjahrig\w*|deep|strong|proven|demonstrated|demonstrable)\b"
+ASKS = (r"\b(?:\w+ experience|^experience|"
+        r"experience (?:in|with|as|of|leading|managing|working|across|building|driving|running|developing|within|supporting|influencing|delivering)|"
+        r"experienced|track record|background|expertise|proven|worked (?:in|with|as)|knowledge of|hands on|"
+        r"erfahrung\w* (?:in|im|mit|als|bei|aus|beim)|(?:berufs|projekt|fuhrungs)erfahrung|(?:mehrjahrig|langjahrig|nachgewiesen|fundiert|nachweisbar|praktisch)\w* \w*(?:erfahrung|praxis|kenntnis\w*))\b")
+# Sentences about the employer or the daily work are not requirements.
+EMPLOYER = r"\b(?:we|our|us|wir|unser\w*|(?:the|this) company|company (?:has|is|was)|a company|team has|its|gehalt\w*)\b"
+YOU = r"\b(?:you|your|yours|du|dein\w*|sie|ihr\w*|candidate|applicant)\b"
+TASK = r"^(?:in this role )?(?:you will|you ll|you are going to|du wirst|sie werden)\b"
+NOT_ASKS = r"\b(?:customer|buyer|seller|user|shopping|employee|employment|client|guest|candidate|product|digital|exceptional|great|best|seamless|delivery|service|purchase|people|learning|better|consistent|improve|the|an|and) experiences?\b(?! (?:in|with|leading|as|management|operations|at|of))"
+EXECUTIVE = r"\b(?:at|on|as) (?:a |an )?(?:(?:principal|director|vice president|vp|c|executive|board) (?:or |and |level ?)*)+(?:level|role|position)?\b"
+P_AND_L = r"\b(?:own\w*|responsible for|manag\w*|full)\b.{0,25}\bp ?(?:and )?l\b"
+SQL = r"\b(?:advanced|expert|proficien\w*|daily|strong|fluent in) (?:\w+ ){0,3}sql\b|\bsql\b.{0,15}\b(?:mandatory|required|daily)\b"
+OPEN = r"\b(?:or (?:an?other |a )?(?:similar|comparable|related|equivalent|relevant|closely related)|(?:similar|comparable|related|equivalent) (?:field|discipline|role|area|experience|industry)|another|oder (?:einer?m? )?(?:vergleichbar\w*|ahnlich\w*)|vergleichbar\w*|or relevant)\b"
+LEADING = r"\b(?:leading|managing|lead|managed|leitung|fuhrung\w*|people (?:leadership|management)|line management) (?:von |von mitarbeit\w* |of |a |an |large |and developing |employees|people|direct reports|(?:\w+ ){0,3}(?:teams?|employees|people|staff|professionals|mitarbeit\w*))"
+TEAM = (r"\b(?:manage[ds]?|managing|le(?:d|ad|ading)|fuhr\w*|responsible for)\b.{0,60}?\b(\d{2,5})\b(?: \d{3}\b)? ?"
+        r"(?:\w+ ){0,2}(?:people|employees|direct reports|staff|agents|fte\w*|mitarbeit\w*|team members|professionals)")
+TEAM_OF = r"\bteams? (?:of|von) (?:at least |up to |over |more than |mindestens )?(\d{1,4})\b"
+SITES = r"\b(\d{1,3}) (?:production |manufacturing )?(?:sites|plants|factories|werke|standorte)\b"
+TRADE = (r"\b(?:ausbildung (?:zum|zur|als) (?!kauf|buro|industriekauf|bankkauf)\w+|"
+         r"(?:completed |vocational )?apprenticeship as (?:an? )?\w+|trained (?:electrician|nurse|mechanic|chef|plumber|carpenter))\b")
+LICENCE = r"\b(?:licen[cs]e to practi[cs]e|medical licen[cs]e|approbation|bar admission|admitted to the bar|chartered accountant|cpa|cfa|acca|nursing qualification|(?:truck|lorry|bus) driving licen[cs]e|certified public accountant|nursing licen[cs]e|pilot licen[cs]e|forklift licen[cs]e|driv\w+ a forklift|staplerschein)\b"
+CODE = r"\b(?:write|writing|ship|shipping|develop|maintain) (?:\w+ ){0,3}(?:production )?code\b|\bproduction code\b"
+LEVELS = {"none": 0, "bachelor": 1, "master": 2, "doctorate": 3}
+
+
+def areas(text):
+    """Find work areas once each, taking the most specific phrase first."""
+    found = []
+    for key, pattern in AREA_RE.items():
+        if pattern.search(text):
+            found.append(key)
+            text = pattern.sub(" · ", text)
+    return found
+
+
+def studies(text):
+    found = []
+    for name, pattern in STUDY.items():
+        if re.search(r"\b(?:" + pattern + r")\b", text):
+            found.append(name)
+            text = re.sub(r"\b(?:" + pattern + r")\b", " · ", text)
+    return found
+
+
+# ---------------------------------------------------------------- the owner's record
+
+MONTHS = {m: i for i, m in enumerate("jan feb mar apr may jun jul aug sep oct nov dec".split(), 1)}
+SPAN = re.compile(r"(?:(\w{3,9})\.? )?((?:19|20)\d\d)\s*(?:–|—|-|to|bis)\s*(?:(?:(\w{3,9})\.? )?((?:19|20)\d\d)|(present|today|now|heute))", re.I)
+
+
+def spans(text, year):
+    for m in SPAN.finditer(text):
+        start = int(m[2]) + (MONTHS.get((m[1] or "")[:3].lower(), 1) - 1) / 12
+        end = float(year) if m[5] else int(m[4]) + MONTHS.get((m[3] or "")[:3].lower(), 12) / 12
+        if start < end:
+            yield start, end
+
+
+def total(periods):
+    years, last = 0, 0
+    for start, end in sorted(periods):
+        years += max(0, end - max(start, last))
+        last = max(last, end)
+    return years
+
+
+# A CV describes manufacturing or quality work without using those exact words.
+SHOWN = {
+    "manufacturing": r"\b(?:assembly lines?|paint shop|plant|production engineer|shop floor)\b",
+    "quality": r"\bquality\b",
+}
+TOOLS = ("sql", "python", "power bi", "tableau", "celonis", "signavio", "sap", "excel", "n8n")
+
+
+def record(profile, year):
+    """Read facts from the owner's CV sections. Corrections saved in the app win."""
+    if not profile:
+        return None
+    rows = [(str(r[0]), str(r[1])) for r in profile.get("sections", []) if len(r) > 1]
+    text = "\n".join(t for _, t in rows)
+    periods, block, when = {}, [], []
+
+    def close():
+        done = clean(" ".join(block))
+        found = areas(done) + [area for area, pattern in SHOWN.items() if re.search(pattern, done)]
+        for area in set(found):
+            periods.setdefault(area, []).extend(when)
+
+    for kind, value in rows + [("section", "")]:
+        dated = list(spans(value, year)) if kind in ("role", "italic", "firm", "body") else []
+        if kind in ("role", "section", "firm") and (when or kind == "section"):
+            close()
+            block, when = [], []
+        block.append(value)
+        when.extend(dated)
+    known = {area: round(total(p), 1) for area, p in periods.items() if p}
+    # Skills and projects prove an area without a length.
+    evidence = " ".join([text, *(" ".join(map(str, c.get("tags") or [])) for c in
+                                 [*profile.get("cases", []), *profile.get("builds", [])])])
+    for area in areas(clean(evidence)):
+        known.setdefault(area, None)
+    low = clean(text)
+    level = "doctorate" if re.search(DOCTOR, low) else "master" if re.search(MASTER, low) else (
+        "bachelor" if re.search(DEGREE, low) else "none")
+    degree = " ".join(clean(t) for _, t in rows if re.search(DEGREE, clean(t)) and len(t) < 160)
+    teams = [int(n) for n in re.findall(r"\b(\d{2,4})[- ](?:person|people|operator|member|agent)", text)]
+    facts = dict(
+        level=level,
+        studies=studies(degree),
+        languages=[name for name in LANGUAGES if re.search(r"\b" + name + r"\b", low)],
+        team=max(teams, default=0),
+        leading=None,
+        tools=[name for name in TOOLS if re.search(r"\b" + name + r"\b", low)],
+        budget=bool(re.search(r"\bp ?and ?l\b|\bprofit and loss\b", low)),
+        executive=any(re.search(r"\b(?:director|vice president|head of|chief)\b", clean(t)) for k, t in rows if k == "role"),
+        certificates=[name for name, pattern in CERTIFICATES.items() if re.search(pattern, low)],
+        areas=known,
+    )
+    saved = profile.get("facts") or {}
+    facts.update({k: v for k, v in saved.items() if k in facts and k != "areas"})
+    facts["areas"] = {**known, **saved.get("areas", {})}
+    return facts
+
+
+CERTIFICATES = {
+    "KI-Manager (IHK)": r"\b(?:ihk ki manager\w*|ki manager\w*(?: in)? ihk|ki manager\w* certificate|ai manager certificate)\b",
+    "Lean Six Sigma Black Belt": r"\bblack belt\b",
+}
+AI_MANAGER = (r"\b(?:(?:ki|ai|genai) (?:\w+ )?(?:manager\w*|officer|beauftragt\w*|koordinator\w*|coordinator|verantwortlich\w*)|"
+              r"(?:manager\w*|leiter\w*|leitung|referent\w*|head of|beauftragt\w*) (?:fur |of )?(?:ki|ai|kunstliche intelligenz|artificial intelligence))\b")
+
+
+# ---------------------------------------------------------------- the posting
+
+
+COUNT = {w: i for i, w in enumerate("two three four five six seven eight nine ten twelve fifteen".split(), 2)}
+COUNT.update(twelve=12, fifteen=15, zwei=2, drei=3, vier=4, funf=5, sechs=6, sieben=7, acht=8, neun=9, zehn=10)
+COUNT["fünf"] = 5
+NUMBERS = r"\b(" + "|".join(COUNT) + r")(?= (?:or more |plus )?(?:years?|jahre\w*)\b)"
+
+
+def tidy(text):
+    # Some feeds join list items as "discipline.- Proven leadership".
+    text = re.sub(r"(?<=[.:;)])\s*[-–•*]\s+(?=[A-ZÄÖÜ\d])", "\n", str(text or ""))
+    text = re.sub(r"(?<=\d)[.,](?=\d{3}\b)", "", text)
+    return re.sub(NUMBERS, lambda m: str(COUNT[m[1].lower()]), text, flags=re.I)
+
+
+def required(text):
+    """Yield requirement clauses, leaving out optional ones."""
+    optional = False
+    for low, raw in lines(tidy(text)):
+        if low in SOFT_HEAD:
+            optional = True
+            continue
+        if low in HARD_HEAD:
+            optional = False
+            continue
+        if len(low) > 600:
+            continue
+        # Keep "infrastructure projects" from "infrastructure projects, ideally in energy".
+        tail = re.search(SOFT, low)
+        if tail and (tail[0] not in ("preferably", "ideally", "idealerweise") or len(low[: tail.start()].split()) < 5):
+            continue
+        if tail:
+            low = low[: tail.start()]
+        if re.search(EMPLOYER, low) and not re.search(YOU, low):
+            continue
+        if optional and not re.search(r"\b(?:must|required|mandatory|essential|zwingend|erforderlich)\b", low):
+            continue
+        # "Experience in A as well as experience in B" asks for both.
+        for part in re.split(r"\b(?:sowie|as well as|along with|combined with)\b", low):
+            if part.strip():
+                yield part.strip(), raw
+
+
+def compare(found, need, facts):
+    """Best answer among the alternatives a clause offers."""
+    best = MISSING
+    for area in found:
+        options = {area, *BROAD.get(area, ())}
+        held = [facts["areas"][a] for a in options if a in facts["areas"]]
+        if not held:
+            continue
+        years = max((y for y in held if y is not None), default=None)
+        if need and years is None:
+            best = UNCLEAR if best == MISSING and need < 5 else best
+        elif need and years < need * 0.5:
+            continue
+        elif need and years < need * 0.8:
+            best = UNCLEAR if best == MISSING else best
+        else:
+            return MET
+    return best
+
+
+def check(text, facts):
+    """Return each must-have with its status and the sentence it came from."""
+    results, seen = [], set()
+
+    def add(kind, status, label, raw):
+        key = (kind, label)
+        if key in seen:
+            return
+        seen.add(key)
+        results.append(dict(kind=kind, status=status if facts else UNCLEAR, label=label, quote=raw[:240]))
+
+    for low, raw in required(text):
+        years = re.search(YEARS, low)
+        need = int(years[1]) if years and int(years[1]) <= 25 else 0
+        plain = re.sub(NOT_ASKS, " ", low)
+        asks = bool(need) or (bool(re.search(ASKS, plain)) and not re.search(TASK, low))
+        if re.search(DEGREE, low) and not re.search(r"\bdegree of\b", low):
+            fields = studies(low)
+            wants = "doctorate" if re.search(DOCTOR, low) else "bachelor"
+            if re.search(MASTER, low) and not re.search(r"\b(?:bachelor\w*|b ?sc|or equivalent|undergraduate)\b", low):
+                wants = "master"
+            if facts:
+                held = set(facts["studies"])
+                broad = not fields or held & set(fields)
+                enough = LEVELS[facts["level"]] >= LEVELS[wants]
+                status = MET if enough and broad else (
+                    UNCLEAR if enough and re.search(OPEN, low) else MISSING)
+                add("degree", status, {"master": "Master's degree", "doctorate": "Doctorate"}.get(
+                    wants if not enough else "", "Degree in " + (" or ".join(fields) if fields else "any field")), raw)
+            else:
+                add("degree", UNCLEAR, "Degree", raw)
+            if not asks:
+                continue
+        if re.search(P_AND_L, low):
+            add("budget", MET if facts and facts["budget"] else MISSING, "Direct profit and loss ownership", raw)
+        if re.search(SQL, low):
+            add("tool", MET if facts and "sql" in facts["tools"] else MISSING, "Advanced SQL", raw)
+        if asks and re.search(EXECUTIVE, low):
+            add("rank", MET if facts and facts["executive"] else MISSING, "Director or executive level experience", raw)
+        if re.search(LICENCE, low) or re.search(TRADE, low) and not re.search(OPEN, low):
+            add("licence", MISSING, "Professional licence or trade", raw)
+            continue
+        if re.search(CODE, low):
+            add("code", compare(["software"], need or 2, facts) if facts else UNCLEAR, "Hands-on software engineering", raw)
+            continue
+        names = {GERMAN_NAMES.get(m[1], m[1]) for m in LANGUAGE_RE.finditer(low)}
+        if names and re.search(r"\b(?:fluen\w*|native|speak\w*|required|must|mandatory|proficien\w*|business|c1|c2|b2|\w+kenntnis\w*|muttersprach\w*|fliessend\w*|verhandlungssicher\w*|language)\b", low):
+            other = re.search(r"\b(?:english|german|englisch|deutsch)\b.{0,25}\b(?:or|oder)\b|\b(?:or|oder)\b.{0,25}\b(?:english|german|englisch|deutsch|another|other)\b", low)
+            if not other:
+                status = MET if facts and names & set(facts["languages"]) else MISSING
+                add("language", status, "Fluent " + " or ".join(sorted(n.title() for n in names)), raw)
+            continue
+        size = re.search(TEAM, low) or re.search(TEAM_OF, low)
+        if size and (asks or re.search(r"\b(?:have|has|you ve|du hast|sie haben)\b", low)):
+            n = int(size[1])
+            if n >= 10:
+                add("team", MET if facts and facts["team"] >= n * 0.8 else MISSING, "Led " + str(n) + " people or more", raw)
+                if not need:
+                    continue
+        ahead = re.search(YEARS + r" (?:of )?(?:\w+ ){0,3}?" + LEADING, low)
+        if ahead:
+            wanted, held = int(ahead[1]), (facts or {}).get("leading")
+            status = UNCLEAR if held is None else MET if held >= wanted else UNCLEAR if held >= wanted * 0.6 else MISSING
+            add("leading", status, str(wanted) + "+ years leading people", raw)
+            if wanted == need and not set(areas(low)) - {"operations"}:
+                continue
+        if not asks:
+            continue
+        # "Customer-facing roles such as consulting" asks for the examples.
+        examples = areas(low.split(" such as ", 1)[1]) if " such as " in low else []
+        found = examples or areas(low)
+        if not found or not facts:
+            if need:
+                add("experience", UNCLEAR, str(need) + "+ years of experience", raw)
+            continue
+        sectors = [a for a in found if a in SECTORS]
+        work = [a for a in found if a not in SECTORS]
+        length = need or (2 if re.search(MANY, low) else 0)
+        soft = bool(re.search(OPEN, low))
+        for group in filter(None, (work, sectors)):
+            status = compare(group, length, facts)
+            if status == MISSING and soft:
+                status = UNCLEAR
+            name = " or ".join(AREAS[a][0] for a in group[:3])
+            add("experience", status, (str(need) + "+ years in " if need else "Experience in ") + name, raw)
+    return results
+
+
+# Wording that belongs to the employer, the benefits or the application form.
+ASIDE = (r"\b(?:we offer|benefits?|salary|vacation|holidays?|pension|discount\w*|equal opportunit\w*|regardless of|privacy|"
+         r"apply (?:now|today|online)|application|founded|headquarter\w*|wir bieten|urlaub\w*|gehalt\w*|bewerb\w*|rabatt\w*)\b")
+
+
+def duties(text):
+    """Describe the work itself, without the employer, the perks or the requirements."""
+    result = []
+    for low, _ in lines(tidy(text)):
+        plain = re.sub(NOT_ASKS, " ", low)
+        if (len(low.split()) < 4 or re.search(ASIDE, low) or re.search(ASKS, plain) or re.search(DEGREE, low)
+                or (re.search(EMPLOYER, low) and not re.search(YOU, low))):
+            continue
+        result.append(low)
+    return result
+
+
+def german_text(text):
+    words = clean(text).split()[:600]
+    german = sum(w in ("und", "der", "die", "das", "mit", "fur", "eine", "wir", "du", "sie", "ist", "von", "zu") for w in words)
+    return len(words) >= 40 and german / len(words) > 0.08
