@@ -1,10 +1,24 @@
 # Daily search and posting imports
 
+[Home](../README.md) · [Setup guide](setup_guide.md) · [Application drafts](application_drafts.md)
+
+**On this page:** [Eligibility](#eligibility) · [Schedule and email](#schedule-and-email) · [Sources and limits](#sources-and-limits) · [Optional job alerts](#optional-job-alerts) · [Arbeitsagentur and Stepstone](#arbeitsagentur-and-stepstone) · [Verification](#verification)
+
 ## Eligibility
+
+### Location and working language
 
 The Berlin preset accepts a Berlin worksite or remote work explicitly available in Germany. A workplace described only as preferred or optional stays eligible without a location penalty. The app shows a reminder to confirm Berlin eligibility. Binding office attendance and residency rules take priority. Ambiguous remote or office terms require review. Nearby towns have a separate group. Broad manual location searches remain available. Excluded and incomplete roles stay visible for review when they pass the initial location and role filters.
 
 Unspecified working language has the same numerical treatment as English. German workplace duties or required German exclude a role even if the advertisement is in English. German as a bonus is allowed. Check the evidence shown on each role. Rules can misread unusual wording, and an English advertisement alone cannot confirm a team's working language.
+
+### Match, Fit and Win
+
+| Score | How the points add up | Main caps |
+| --- | --- | --- |
+| **Match** | Title 30, topics 40, tasks 30 | Mandatory German 30, relocation 20, unconfirmed location 69 |
+| **Fit** | Must-haves 50, main tasks 30, level 20 | One missing must-have 55, two or more 35, provisional 62 |
+| **Win** | Starts from Fit, then deductions | One missing must-have 20, two or more 10 |
 
 Match counts the title (30 points), the range of topics (40) and the share of tasks on those topics (30). German requirements cap Match at 30, relocation at 20 and unconfirmed location at 69. Berlin and the working language are entry conditions and earn no points.
 
@@ -12,7 +26,11 @@ Fit counts the must-haves found in your profile (50 points), the main tasks (30)
 
 Win starts from Fit. It drops for unclear requirements, a stretch in seniority, a posting written in German and each rejection by the same employer in the last six months. A note asks you to confirm the working language when the text is German and names no level. A certificate that answers the job title, such as KI-Manager (IHK), raises it. The app shows Win as low, medium or high until ten interviews are recorded. Daily recommendations require a full posting. The app treats a description of at least 180 characters as full unless it is flagged as a snippet or archived summary. Check the source text for missing requirements even when the length check passes.
 
+### Estimates for incomplete postings
+
 The tracker recalculates Match, Fit and Win on load and save, including historical applications. A named role with partial evidence receives provisional scores marked **≈**, with Fit capped at 62. If both a usable title and a full posting are missing, the tracker shows **Job title needed**. Original scores stay in the private record. Replace a partial description through **Edit posting** to refresh the estimates.
+
+### Recommendations and feedback
 
 A strong recommendation requires Match ≥ 60, Fit ≥ 65 and Win ≥ 15. Results are sorted by Fit, then Win and Match. Eligibility and seniority screens still apply. The digest shows up to ten new strong matches. Up to three review candidates with Match and Fit of at least 60 can take unfilled slots. It groups duplicates by employer, title and workplace. A role counts as known when employer and title agree, whatever the company form, gender tag or job site. Two listings on one employer site with different numbers stay separate. Numerical scores cannot establish eligibility or predict an interview.
 
@@ -31,13 +49,15 @@ The optional email connection works on a hosted Render workspace with its HTTPS 
 
 ## Sources and limits
 
-The default configuration monitors 118 employer entries and five job feeds. Greenhouse, Ashby, Lever, SmartRecruiters, Personio XML, Workable, Recruitee, Teamtailor, SuccessFactors feeds, Workday public listings and selected employers use different connectors. The broad job feeds are Arbeitnow, Berlin Startup Jobs, Remotive, Jobicy and Arbeitsagentur. Coverage depends on public access and employer configuration. The list is not a guarantee of full market coverage. An empty successful search and a source failure are shown separately.
+The default configuration monitors 118 employer entries and five job feeds. Greenhouse, Ashby, Lever, SmartRecruiters, Personio XML, Workable, Recruitee, Teamtailor, SuccessFactors feeds, Workday public listings and selected employers use different connectors. The broad job feeds are Arbeitnow, Berlin Startup Jobs, Remotive, Jobicy and Arbeitsagentur. Coverage depends on public access and employer configuration. The list is not a guarantee of full market coverage. An empty successful search and a source failure are shown separately. **Search details** also shows which sources contributed new strong matches over the last seven days.
 
 Use the employer's job detail page for the best autofill. Registered pages can expose structured JobPosting data, including remote restrictions. The Workday importer recognizes application links. A GEA requisition can also be resolved to a GEA career page. If neither source is accessible, the app may recover only the title, city, company and link. Complete imports are cached privately for 24 hours. An unreadable link cannot be treated as a full description. Check manually pasted fields, extracted text and OCR output before saving. Screenshots are processed on the application server without an external OCR service. The Docker image includes English and German Tesseract data. Local installations can install Tesseract and these language packs separately.
 
-**Optional alerts** are disabled by default. Keep the existing Google summary connection send-only. To activate alert intake, use a separate TLS IMAP mailbox dedicated to forwarded job alerts. Do not configure a personal mailbox. Set DESK_ALERTS_DEDICATED=yes, DESK_ALERTS_HOST, DESK_ALERTS_USER and DESK_ALERTS_PASSWORD in private service settings and restart the service. Forward only job alerts to that mailbox. Never put credentials in the repository.
+### Optional job alerts
 
-Only the latest 50 messages from the past seven days are considered, in read-only mode. Recognized direct job links from Stepstone, LinkedIn, Indeed, Glassdoor and other listed sources are leads. Redirect wrappers and unknown formats may be missed. No applications are submitted. An alert is scored only if a unique complete employer posting is available or its description is added manually. Missing or partial inputs remain visible. Manual search links remain available independently. Adzuna discovery is optional with ADZUNA_APP_ID and ADZUNA_APP_KEY. Treat its summaries as leads.
+Alerts are disabled by default. Keep the existing Google summary connection send-only. To activate alert intake, use a separate TLS IMAP mailbox dedicated to forwarded job alerts. Do not configure a personal mailbox. Set `DESK_ALERTS_DEDICATED=yes`, `DESK_ALERTS_HOST`, `DESK_ALERTS_USER` and `DESK_ALERTS_PASSWORD` in private service settings and restart the service. Forward only job alerts to that mailbox. Never put credentials in the repository.
+
+Only the latest 50 messages from the past seven days are considered, in read-only mode. Recognized direct job links from Stepstone, LinkedIn, Indeed, Glassdoor and other listed sources are leads. Redirect wrappers and unknown formats may be missed. No applications are submitted. An alert is scored only if a unique complete employer posting is available or its description is added manually. Missing or partial inputs remain visible. Manual search links remain available independently. Adzuna discovery is optional with `ADZUNA_APP_ID` and `ADZUNA_APP_KEY`. Treat its summaries as leads.
 
 ### Arbeitsagentur and Stepstone
 
@@ -60,8 +80,8 @@ Check [Stepstone's terms](https://www.stepstone.de/e-recruiting/rechtliches/nutz
 
 Run the following checks from the repository root with the Python requirements installed and jsdom available to Node.js.
 
-- Run python -m unittest discover for isolated backend and endpoint tests.
-- Run node tests/test_search_ui.js and node tests/test_scoring_ui.js for synthetic browser interactions without private data.
-- Run node tests/test.js and node tests/test_ui.js only with the original private fixture. Never commit that fixture.
+- Run `python -m unittest discover -s tests -t .` for isolated backend and endpoint tests.
+- Run `node tests/test_search_ui.js` and `node tests/test_scoring_ui.js` for synthetic browser interactions without private data.
+- Run `node tests/test.js` and `node tests/test_ui.js` only with the original private fixture. Never commit that fixture.
 
 To compare daily rankings, freeze the same public source responses and detail responses for both revisions. Use separate empty search histories and no active delivery. Manually label whether each readable vacancy has a Berlin-compatible location and no mandatory German. Mark silent language as compatible. Count each vacancy once. Grade only the first ten main recommendations. The score is 50 times the share of returned picks that pass plus 50 times the number of passing unique picks divided by the smaller of ten or the available eligible pool. Report the two quantities and number of unknown languages alongside the score. If there are no eligible vacancies, report the score as unavailable. Use expanded sources in a separate coverage check to avoid rewarding a change in the sample.

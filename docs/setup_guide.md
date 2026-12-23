@@ -1,10 +1,36 @@
 # Set up your own Career Desk
 
-Start with the [local demo](../README.md#clone-and-adapt-career-desk). It exercises both search decisions and document preparation with a fictional applicant. The [search guide](daily-search.md) covers sources, scheduling and email. The [drafting guide](application-drafts.md) explains evidence selection and editing.
+Start with the [local demo](../README.md#6-run-it). It uses a fictional applicant. The [search guide](daily_search.md) covers sources, scheduling and email. The [drafting guide](application_drafts.md) explains evidence selection and editing.
+
+**On this page:** [Start your own board](#start-your-own-board) · [Prepare a personal board](#prepare-a-personal-board) · [Change the search and scoring](#change-the-search-and-scoring) · [Storage and hosting](#storage-and-hosting) · [Reading the reports](#reading-the-reports) · [Run the checks](#run-the-checks)
+
+## Start your own board
+
+1. Stop the demo with **Ctrl+C**. From the repository root, copy the example to the ignored `private/` folder.
+
+   ```sh
+   mkdir -p private
+   cp -i data/demo_board.json private/my-board.json
+   ```
+
+2. Edit **only the private copy**. [Prepare a personal board](#prepare-a-personal-board) explains the fields. If you already have a compatible Career Desk backup, use it instead.
+3. Start with a new, empty data folder and import your file.
+
+   ```sh
+   export DESK_DATA="$PWD/private/personal"
+   python app.py --set-login
+   python app.py --open
+   ```
+
+4. Select your filters in **Find jobs**. Local scheduling starts off and only runs while the server is running.
+
+For later sessions, activate the virtual environment, set `DESK_DATA` to the same folder and run `python app.py --open`. Use **Your data → Download backup** before making changes. Backups contain readable personal data. Keep them out of GitHub.
+
+**The ranking and PDF checks reflect my own job search.** Changing the profile alone leaves the Berlin and language rules in place. If the example's protected claims don't apply to you, [adapt the validation rules](#change-the-search-and-scoring) before using the documents.
 
 ## Prepare a personal board
 
-The first-run importer expects a Career Desk JSON file. It cannot build a profile from a PDF. Use an existing backup or make a private copy of [demo-board.json](demo-board.json). The example in `docs/` is tracked publicly, so never edit it with your own details.
+The first-run importer expects a Career Desk JSON file. It cannot build a profile from a PDF. Use an existing backup or make a private copy of [demo_board.json](../data/demo_board.json). The example in `data/` is tracked publicly, so never edit it with your own details.
 
 Keep `version` at 1, `revision` at 0 and `boards` as a string. For a fresh start set `jobs` and `trash` to `[]`. Edit the fields inside `profile` before the first import.
 
@@ -26,7 +52,7 @@ Check the JSON syntax locally without printing the contents.
 python -m json.tool private/my-board.json > /dev/null
 ```
 
-[Start the personal workspace](../README.md#3-start-your-own-board) and import your file there. Test both PDF exports against a sample role and read every page. An existing workspace protects its profile from being overwritten. To try a revised base profile, back up your board, stop the server and use a new empty data folder. For additional project evidence alone, use **Your data → Project evidence** on the existing board.
+[Start the personal workspace](#start-your-own-board) and import your file there. Test both PDF exports against a sample role and read every page. An existing workspace protects its profile from being overwritten. To try a revised base profile, back up your board, stop the server and use a new empty data folder. For additional project evidence alone, use **Your data → Project evidence** on the existing board.
 
 ## Change the search and scoring
 
@@ -43,7 +69,7 @@ For a different career path or home city, adjust these parts together in your ow
 | Profile format and locked claims | Keep [import validation](../app.py), [draft validation](../frontend/engine.js), [evidence selection](../frontend/tailoring.js) and [PDF checks](../backend/documents.py) consistent. If you change a theme name, update both the profile and the code that uses it. |
 | Portfolio | Start with your own career cases. The original Ironhack and GitHub walkthroughs use specific project IDs, [gallery content](../frontend/github.js) and [card definitions](../frontend/desk.js). Replace those before showcasing your projects. |
 
-A useful comparison is to run the same posting with one changed requirement. Check the [five expected results](../README.md#what-changes-a-recommendation) before adapting the defaults. Then try two unrelated roles and verify that the CV highlights and proposed first steps respond to each posting.
+A useful comparison is to run the same posting with one changed requirement. Check the [five expected results](../README.md#3-what-changes-a-score) before adapting the defaults. Then try two unrelated roles and verify that the CV highlights and proposed first steps respond to each posting.
 
 ## Storage and hosting
 
@@ -57,7 +83,7 @@ The [Render blueprint](../render.yaml) specifies one paid Docker service in Fran
 
 The signed-in GitHub gallery loads small covers in a single request. Full screenshots load on opening a project and are reused in Ironhack. Use the thumbnails or swipe to browse. An enlarged image also has arrow controls and keyboard navigation. Zoom in to pan.
 
-The original account's collection includes Email Thread Mapper, Career Desk, El Oído Plus and five Ironhack projects. The portfolio resolves older repository names for display. It leaves the imported evidence and saved drafts intact. To add a public walkthrough, register its folder in `PACKAGED_ALBUMS`, include `cover.webp` and `1.webp` through `3.webp`, and match its repository name in `frontend/github.js`. The Mapper images come from [fictional email cases](https://github.com/ayhandemir7-LSSBB/email-thread-mapper/tree/main/docs/screenshots) and Career Desk uses [the demo board screenshots](../brand/screenshots).
+The original account's collection includes Email Thread Mapper, Career Desk, El Oído Plus and five Ironhack projects. The portfolio resolves older repository names for display. It leaves the imported evidence and saved drafts intact. To add a public walkthrough, register its folder in `PACKAGED_ALBUMS`, include `cover.webp` and `1.webp` through `3.webp`, and match its repository name in `frontend/github.js`. The Mapper images come from [fictional email cases](https://github.com/ayhandemir7-LSSBB/email-thread-mapper/tree/main/docs/screenshots) and Career Desk uses earlier captures of the demo board. The current captures are in [screenshots](../screenshots).
 
 The [El Oído Plus cover](../frontend/github/plus/cover.webp) combines the dancer logo and the player's instrument lanes. It is the only packaged Plus image. The full walkthrough loads the two signed-in views from `DESK_PLUS_MAP_WEBP` and `DESK_PLUS_PLAYER_WEBP` on demand. The cover and process map work independently of those settings.
 
@@ -69,7 +95,7 @@ Discipline fit is a separate editable label for direct, transferable or mismatch
 
 ## Run the checks
 
-From the repository root with the Python environment active, run `python -m unittest discover`. One PDF regression requires private fixtures. The following interface checks use fictional data and need Node.js 22 or later with `jsdom` available.
+From the repository root with the Python environment active, run `python -m unittest discover -s tests -t .`. One PDF regression requires private fixtures. The following interface checks use fictional data and need Node.js 22 or later with `jsdom` available.
 
 ```sh
 node tests/test_github_ui.js
@@ -87,4 +113,4 @@ The original board regressions in `tests/test.js` and `tests/test_ui.js` need a 
 
 ## Planned documentation
 
-The [business case](business-case/roi/), [GDPR](compliance/gdpr/) and [EU AI Act](compliance/eu-ai-act/) folders are reserved for future work. No assessment is complete yet. Use fictional or anonymised examples in public documentation.
+[ROI and risks](../strategy/roi_risk_assessment.md), [EU AI Act](../compliance/eu_ai_act_compliance.md) and [GDPR](../compliance/gdpr_documentation.md) are outlines. No assessment is complete yet. The [board](../board.md) has the cards. Use fictional or anonymised examples in public documentation.
