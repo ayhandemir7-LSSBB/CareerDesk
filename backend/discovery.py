@@ -91,7 +91,7 @@ def safe(url):
 LEGAL = r'\b(?:g?gmbh|mbh|se|ag|kg|kgaa|ug|ohg|co|e v|eg|inc|llc|plc|ltd|limited|bv|nv|sarl|sas|group|gruppe|deutschland|germany|(?:korperschaft|anstalt|stiftung) des offentlichen rechts)\b'
 
 def company_name(name):
-    """Zalando, Zalando SE and Zalando (Berlin) are one employer."""
+    """Sample, Sample SE and Sample (Berlin) are one employer."""
     name=norm(str(name or '').split(' (')[0])
     short=' '.join(re.sub(LEGAL,' ',name).split())
     return re.sub(r'linkedin$','',short).strip() or name
