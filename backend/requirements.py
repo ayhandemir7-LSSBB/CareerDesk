@@ -258,8 +258,18 @@ CERTIFICATES = {
     "KI-Manager (IHK)": r"\b(?:ihk ki manager\w*|ki manager\w*(?: in)? ihk|ki manager\w* certificate|ai manager certificate)\b",
     "Lean Six Sigma Black Belt": r"\bblack belt\b",
 }
-AI_MANAGER = (r"\b(?:(?:ki|ai|genai) (?:\w+ )?(?:manager\w*|officer|beauftragt\w*|koordinator\w*|coordinator|verantwortlich\w*)|"
-              r"(?:manager\w*|leiter\w*|leitung|referent\w*|head of|beauftragt\w*) (?:fur |of )?(?:ki|ai|kunstliche intelligenz|artificial intelligence))\b")
+# Titles that the KI-Manager (IHK) certificate answers directly.
+AI = r"(?:ki|ai|genai|kunstliche\w* intelligenz|artificial intelligence)"
+AI_MANAGER = (r"\b(?:" + AI + r" (?:und |and )?(?:\w+ )?(?:(?:projekt|programm|transformations?|innovations?|change|digitalisierungs)?manager\w*|"
+              r"officer|beauftragt\w*|koordinator\w*|coordinator|verantwortlich\w*|referent\w*|trainer\w*|berat\w*|consultant)|"
+              r"(?:\w*manager\w*|\w*leiter\w*|leitung|referent\w*|head of|beauftragt\w*|verantwortlich\w*|koordinator\w*) (?:fur |of |for )?" + AI + r")\b")
+OTHER_FUNCTION = (r"\b(?:sales|marketing|account|engineer\w*|developer|\w*entwickl\w*|product|produkt\w*|community|content|social media|seo|"
+                  r"partner\w*|finance|recruit\w*|talent|legal|security)\b")
+
+
+def ai_manager(title):
+    """An "AI Governance Manager" counts. An "AI Sales Manager" is a sales role."""
+    return bool(re.search(AI_MANAGER, title)) and not re.search(OTHER_FUNCTION, title)
 
 
 # ---------------------------------------------------------------- the posting

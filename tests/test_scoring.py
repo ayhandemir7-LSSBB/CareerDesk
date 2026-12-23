@@ -144,6 +144,11 @@ class Scores(unittest.TestCase):
                 self.assertLessEqual(scores["fit"], 35)
                 self.assertNotEqual(tier(scores, title=title), "strong")
 
+    def test_work_around_a_profession_stays_in(self):
+        for title in ("Driver Operations Manager", "Doctor Experience Lead"):
+            with self.subTest(title):
+                self.assertNotIn("Different career track", rate(title=title)["checks"])
+
     def test_keyword_list_is_not_a_job(self):
         text = "process improvement lean six sigma kaizen ai automation transformation governance quality " * 12
         scores = d.rate(dict(posting(), description=text + "You will drive a forklift."), facts=FACTS)
@@ -242,7 +247,8 @@ class SavedFacts(unittest.TestCase):
 
 class KiManager(unittest.TestCase):
     titles = ("KI-Manager (m/w/d)", "KI-Managerin", "AI Manager", "KI-Beauftragter", "KI-Koordinator", "AI Officer",
-              "Leiter KI", "Head of AI", "Manager Künstliche Intelligenz")
+              "Leiter KI", "Head of AI", "Manager Künstliche Intelligenz", "KI-Projektmanager", "KI-Referentin",
+              "KI-Berater", "AI Governance Manager", "Teamleiter KI")
 
     def test_titles_are_a_direct_target(self):
         for title in self.titles:
@@ -251,6 +257,11 @@ class KiManager(unittest.TestCase):
                 self.assertTrue(hit)
                 self.assertGreaterEqual(hit["rank"], 20)
                 self.assertEqual(tier(rate(title=title), title=title), "strong")
+
+    def test_other_functions_are_not_ki_manager_roles(self):
+        for title in ("AI Sales Manager", "AI Engineering Manager", "AI Community Manager", "Marketing Manager AI"):
+            with self.subTest(title):
+                self.assertFalse(requirements.ai_manager(d.norm(title)))
 
     def test_certificate_counts_as_proof(self):
         without = requirements.record(dict(PROFILE, facts={"certificates": []}), YEAR)

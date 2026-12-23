@@ -213,7 +213,7 @@ def match(j, filters):
     if profile and (re.search(AI_TRACK,title) or off_track):return
     senior=bool(re.search(r'\b(?:sr|senior|manager|head|lead|principal|expert|consultant|owner|leiter\w*)\b',title))
     # Equally reward a direct AI-delivery or process-excellence remit, independent of employer.
-    direct=re.search(requirements.AI_MANAGER,title) or re.search(r'\b(?:(?:ai|ki|genai|automation) (?:adoption|integration|enablement|consult\w*|operations|governance|lead|strategy|transform\w*|program\w*|product|implement\w*|solutions)|(?:process|operation\w*|business|service) (?:excellence|improvement|optim\w*|transform\w*)|process (?:manager|design|management)|ai automation|operations ai|continuous improvement|prozess\w*|lean six sigma)\b',title)
+    direct=requirements.ai_manager(title) or re.search(r'\b(?:(?:ai|ki|genai|automation) (?:adoption|integration|enablement|consult\w*|operations|governance|lead|strategy|transform\w*|program\w*|product|implement\w*|solutions)|(?:process|operation\w*|business|service) (?:excellence|improvement|optim\w*|transform\w*)|process (?:manager|design|management)|ai automation|operations ai|continuous improvement|prozess\w*|lean six sigma)\b',title)
     related=re.search(r'\b(?:strategy (?:and )?operations|operations (?:and )?strategy|strategic operations|business operations|customer (?:experience|care|operations)|product operations|strategic initiatives|transformation|change management|project and process)\b',title)
     evidence=sum(bool(re.search(p,j.get('description',''),re.I)) for p in (
         r'lean six sigma|continuous improvement|process (?:improvement|excellence|optimi)|operational excellence',
@@ -519,10 +519,13 @@ def previous(value):
     if str(value).strip().isdigit() and 0<=int(value)<=100:return int(value)
 
 # Professions that need their own training. Shared keywords never make them a match.
-PROFESSIONS = (r'\b(?:nurse|nursing|pflege\w*|krankenpfleger\w*|physician|doctor|arzt|arztin|pharmacist|apotheker\w*|therapist|physiotherap\w*|'
-               r'psycholog\w*|chef|cook|koch|kochin|catering|bartender|accountant|buchhalter\w*|steuerberater\w*|tax (?:advisor|consultant)|'
-               r'lawyer|attorney|paralegal|jurist\w*|teacher|lehrer\w*|driver|fahrer\w*|electrician|elektriker\w*|mechanic|mechaniker\w*|'
-               r'welder|plumber|lagerist\w*|warehouse (?:worker|associate)|cleaner)\b')
+# "Driver Operations" or "Doctor Experience" is work around the profession, so it stays in.
+PROFESSIONS = (r'\b(?:nurse|nursing|pflege(?:fachkraft|fachfrau|fachmann|kraft|helfer\w*|dienstleit\w*)|krankenpfleger\w*|physician|doctor|arzt|arztin|'
+               r'pharmacist|apotheker\w*|therapist|physiotherap\w*|psycholog\w*|chef(?! de projet)|cook|koch|kochin|catering|bartender|'
+               r'accountant|buchhalter\w*|steuerberater\w*|tax (?:advisor|consultant)|lawyer|attorney|paralegal|jurist\w*|'
+               r'teacher|lehrer(?:in|innen)?|driver|fahrer(?:in|innen)?|electrician|elektriker(?:in|innen)?|mechanic|mechaniker(?:in|innen)?|'
+               r'welder|plumber|lagerist\w*|warehouse (?:worker|associate)|cleaner)\b'
+               r'(?! (?:operations?|ops|experience|success|engagement|onboarding|support|growth|care|app|platform|services?|relations|supply|acquisition|journey|marketplace|partnerships?)\b)')
 CORE = '|'.join(TOPICS[k] for k in ('Process improvement','AI delivery','Customer operations','Quality and controls')) + r'|\btransformation\b|\bchange management\b'
 ANY = '|'.join(TOPICS.values())
 # One clear miss stays below a recommendation, however good the rest looks.
@@ -553,7 +556,7 @@ def rate(j, *, allow_partial=False, facts=None, rejections=0):
     signal=sum(min(3,len(words)) for words in found.values())
     core=sum(len(found[x]) for x in ('Process improvement','AI delivery'))
     focus=[k for k,pat in FOCUS.items() if re.search(r'\b(?:'+pat+r')\b',title)]
-    certified=bool(facts and 'KI-Manager (IHK)' in facts['certificates'] and re.search(requirements.AI_MANAGER,title))
+    certified=bool(facts and 'KI-Manager (IHK)' in facts['certificates'] and requirements.ai_manager(title))
     target=certified or bool(re.search(r'\b(?:senior|sr|head|lead|principal|expert|berater\w*|consultant|leiter\w*)\b',title))
     junior=bool(below_target(title))
     profession=bool(re.search(PROFESSIONS,title))
