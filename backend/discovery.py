@@ -88,7 +88,7 @@ def safe(url):
         return bool(u.scheme=='https' and u.hostname and not u.username and not u.password and not re.search(r'[\s\\]',url))
     except (TypeError,ValueError,AttributeError): return False
 
-LEGAL = r'\b(?:gmbh|mbh|se|ag|kg|kgaa|ug|co|inc|llc|plc|ltd|limited|bv|nv|sarl|sas|group|gruppe|deutschland|germany)\b'
+LEGAL = r'\b(?:g?gmbh|mbh|se|ag|kg|kgaa|ug|ohg|co|e v|eg|inc|llc|plc|ltd|limited|bv|nv|sarl|sas|group|gruppe|deutschland|germany|(?:korperschaft|anstalt|stiftung) des offentlichen rechts)\b'
 
 def company_name(name):
     """Zalando, Zalando SE and Zalando (Berlin) are one employer."""
@@ -586,11 +586,14 @@ def rate(j, *, allow_partial=False, facts=None, rejections=0):
     if not full and not legacy:checks.append('Full posting needed')
     if legacy and not local:checks.append('Verify work location' if not remote else 'Confirm remote eligibility')
 
-    needs=requirements.check(body[:25000],facts)
+    needs=requirements.check(body[:25000],facts,str(j.get('title') or ''))
     missing=[n for n in needs if n['status']==requirements.MISSING]
     unclear=[n for n in needs if n['status']==requirements.UNCLEAR]
     screens+=['Missing: '+n['label'] for n in missing]
     checks+=['Check: '+n['label'] for n in unclear[:3]]
+    # A posting written in German suggests a German interview, even without a stated level.
+    german=eligibility['languageState']=='unknown' and requirements.german_text(body)
+    if german:checks.append('Posting is in German. Ask about the working language')
     if stretch:checks.append('Stretch seniority')
     if adjacent:checks.append('Specialist domain')
     if junior:checks.append('Below target level')
@@ -637,8 +640,7 @@ def rate(j, *, allow_partial=False, facts=None, rejections=0):
     win-=4*min(3,len(unclear))
     win-=10*int(stretch)
     win-=12*min(2,rejections)
-    # A posting written in German suggests a German interview, even without a stated level.
-    if eligibility['languageState']=='unknown' and requirements.german_text(body):win-=10
+    if german:win-=10
     if wrong or junior:win=min(15,win)
     if len(missing)==1:win=min(ONE_MISSING['win'],win)
     if len(missing)>1:win=min(TWO_MISSING['win'],win)
@@ -660,7 +662,8 @@ def below_target(title):
     return bool(re.search(
         r'\b(?:customer (?:support|care|service|experience)|support|call cent(?:er|re)|contact cent(?:er|re)|kundenservice|kundensupport)'
         r'(?: \w+){0,3} (?:agent|representative|mitarbeiter\w*)\b'
-        r'|\b(?:kundenservice|support|callcenter)mitarbeiter\w*\b',title))
+        r'|\b(?:kundenservice|support|callcenter)mitarbeiter\w*\b'
+        r'|\b(?:sachbearbeit\w*|\w*mitarbeiter\w*|technician|clerk|graduate program\w*)\b',title))
 
 MIN_MATCH, MIN_FIT, MIN_WIN = 60, 65, 15
 FEEDBACK = ('German required', 'Wrong location', 'Too technical', 'Too junior', 'Wrong industry', 'Excellent recommendation')

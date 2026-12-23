@@ -24,11 +24,11 @@ AREAS = {
     "product": ("Product management", r"product (?:management|manager|owner(?:ship)?)|produktmanagement"),
     "learning": ("Learning and development", r"learning (?:and )?development|learning (?:strategy|excellence|programs?|programmes?|solutions|professionals)|learning or training|training professionals|l ?and ?d\b|instructional design|personalentwicklung"),
     "agile": ("Agile coaching", r"agile (?:transformations?|coach\w*)|scrum master\w*|safe framework"),
-    "finance": ("Finance", r"accounting|accountant\w*|controlling|(?:investment|corporate|retail) banking|tax(?:ation| consult\w*| advis\w*)?|steuer(?:beratung|recht\w*)|private equity|financial (?:planning|reporting|services)|treasury|audit firm|buchhaltung|finanzwesen"),
+    "finance": ("Finance", r"accounting|accountant\w*|controlling|(?:investment|corporate|retail) banking|tax(?:ation| consult\w*| advis\w*)?|steuer(?:beratung|recht\w*)|financial (?:planning|reporting|services)|treasury|private equity|venture capital|fund (?:administration|accounting|operations)|custody|securities|financial operations|audit firm|buchhaltung|finanzwesen"),
     "consulting": ("Consulting", r"(?:management|strategy|technology|solutions?) consult\w*|consult\w*|professional services|unternehmensberatung|technologieberatung|beratung\w*"),
     "deployment": ("Customer-facing software roles", r"solutions? (?:engineering|architect\w*)|implementation of (?:software|saas)|customer success(?! (?:tools?|software|platforms?))|technical account\w*"),
     "legal": ("Law", r"legal (?:practice|counsel|department)|law firm|lawyer|jurist\w*"),
-    "marketing": ("Marketing", r"marketing\w*|brand management|seo"),
+    "marketing": ("Marketing", r"marketing\w*|brand management|seo|creative (?:production |project )?(?:operations|management|production)"),
     "mergers": ("Mergers and acquisitions", r"m ?and ?a|m a\b|post merger|mergers"),
     "healthcare": ("Healthcare", r"clinical|healthcare|medical practice|patient care|nursing|pflege\w*|hospital"),
     "food": ("Food industry", r"food (?:retail|production|safety)|grocery|haccp|lebensmittel\w*"),
@@ -44,7 +44,7 @@ AREAS = {
     "ai": ("AI delivery", r"(?:generative|agentic|applied) ai|ai (?:adoption|transformations?|solutions?|tools?|tool use|enablement|products?|use cases?|agents?|implement\w*)|genai|llms?|rag|agents?|ki|kunstliche\w* intelligenz|automation|ai"),
     "transformation": ("Transformation and change", r"transformation\w*|change (?:management|initiatives)|organi[sz]ational (?:development|effectiveness|change|capability)|innovation management|digitalisierung\w*"),
     "programme": ("Programme management", r"(?:technical |cross functional )?program(?:me)?s? (?:management|manager|delivery)|project (?:management|manager|leadership)|(?:complex |cross functional |technical |large scale )+(?:projects?|program(?:me)?s?|initiatives?|programs?)|pmo|portfolio ?management|projektmanagement|projektleitung|programm\w*|projekterfahrung|initiatives|programs|programmes"),
-    "strategy": ("Strategy and operations", r"strategy(?: (?:and )?operations| execution)?|strategic (?:planning|initiatives)|business (?:operations|steering|planning)|operating model|general management|operational strategy"),
+    "strategy": ("Strategy and operations", r"strategy(?: (?:and )?operations| execution)?|strategic (?:planning|initiatives)|business (?:operations|steering|planning)|operating model|general management|operational strategy|strategy|strategie"),
     "operations": ("Operations", r"operations?|operational|service (?:delivery|management)|shared services|betrieb\w*"),
 }
 # "Sales strategy" and "HR operations" belong to sales and HR, not to general operations.
@@ -52,9 +52,15 @@ SPECIAL = {"hr", "sales", "marketing", "finance", "legal", "security", "learning
 TAIL = r"(?: (?:operations|ops|process\w*|project management|programme? management|management|strategy|teams?))?"
 AREA_RE = {key: re.compile(r"\b(?:" + pattern + r")" + (TAIL if key in SPECIAL else "") + r"\b")
            for key, (_, pattern) in AREAS.items()}
+# Fields that general operations experience does not replace.
+NARROW = {"hr", "sales", "finance", "legal", "security", "software", "data", "infrastructure", "product"}
+# A title that starts with one of these keeps its focus, whatever department follows.
+FOCUS = {"process", "ai", "customer", "quality", "transformation", "manufacturing", "supplier"}
 # A sector limits the function named beside it: "quality in food retail" needs both.
 SECTORS = {"food", "healthcare", "roadside", "insurance", "energy", "construction"}
 # Any of these can stand in for general operations experience.
+# A skill named without dates is proof for these. Other fields need work experience.
+MENTION = {"process", "transformation", "programme", "strategy", "operations", "quality", "ai"}
 BROAD = {"operations": {"process", "customer", "manufacturing", "programme", "strategy"},
          "strategy": {"programme", "transformation"},
          "transformation": {"process", "programme"},
@@ -85,25 +91,40 @@ SOFT = r"\b(?:plus|useful|preferred|preferably|ideally|nice to have|advantage\w*
 SOFT_HEAD = {"nice to have", "nice to haves", "good to have", "bonus points", "preferred qualifications", "preferred",
              "desirable", "desirable skills", "optional", "optional qualifications", "wunschenswert", "plus aber kein muss",
              "das ist ein plus", "it s a plus if", "bonus"}
+SOFT_LINE = (r"^(?:(?:and |your |some |the )?extras?(?: that .+)?|(?:seen as |considered )?(?:an? )?(?:strong |big |real |clear )?(?:advantages?|bonus|plus)|"
+             r"bonus points?(?: (?:if|for) .+)?|(?:nice|good|great) to haves?.*|preferred(?: \w+){0,2}|desirable(?: \w+){0,2}|"
+             r"what (?:will |would )?(?:gives?|makes?|sets?) you (?:an edge|stand out|apart).*|(?:it s |it is |it would be |you re |we d be )?(?:even better|great|a plus|a bonus|extra points|delighted) (?:if|when) .+|"
+             r"pluspunkte.*|von vorteil(?: ist| sind)?|wunschenswert(?: \w+){0,2}|idealerweise)$")
 HARD_HEAD = {"requirements", "must haves", "must have", "required skills", "required qualifications", "your profile",
              "dein profil", "ihr profil", "qualifications", "basic qualifications", "minimum qualifications",
              "responsibilities", "what we offer", "what you ll need", "what you ll bring", "wir bieten", "benefits"}
-YEARS = r"\b(\d{1,2})(?: (?:to |bis |or |and )?\d{1,2})? (?:or more |plus )?(?:years?(?: s)?|yrs|jahre\w*)\b(?! (?:fixed|contract|sabbatical|warranty))"
+YEARS = r"\b(?<!\bin )(?<!next )(?<!last )(?<!past )(?<!within )(?<!after )(?<!every )(?<!first )(\d{1,2})(?: (?:to |bis |or |and )?\d{1,2})? (?:or more |plus )?(?:years?(?: s)?|yrs|jahre\w*)\b(?! (?:fixed|contract|sabbatical|warranty))"
 MANY = r"\b(?:several|many|significant|extensive|mehrjahrig\w*|langjahrig\w*|deep|strong|proven|demonstrated|demonstrable)\b"
 ASKS = (r"\b(?:\w+ experience|^experience|"
         r"experience (?:in|with|as|of|leading|managing|working|across|building|driving|running|developing|within|supporting|influencing|delivering)|"
-        r"experienced|track record|background|expertise|proven|worked (?:in|with|as)|knowledge of|hands on|"
+        r"(?:an? |very |highly )experienced|experienced (?:in|with|as|at)|track record|background|expertise|proven|worked (?:in|with|as)|knowledge of|hands on|"
         r"erfahrung\w* (?:in|im|mit|als|bei|aus|beim)|(?:berufs|projekt|fuhrungs)erfahrung|(?:mehrjahrig|langjahrig|nachgewiesen|fundiert|nachweisbar|praktisch)\w* \w*(?:erfahrung|praxis|kenntnis\w*))\b")
 # Sentences about the employer or the daily work are not requirements.
 EMPLOYER = r"\b(?:we|our|us|wir|unser\w*|(?:the|this) company|company (?:has|is|was)|a company|team has|its|gehalt\w*)\b"
 YOU = r"\b(?:you|your|yours|du|dein\w*|sie|ihr\w*|candidate|applicant)\b"
 HIRING = r"\b(?:(?:recruiting|hiring|employment) (?:decisions?|process)|equal opportunit\w*|regardless of|based on your experience)\b"
-TASK = r"^(?:in this role )?(?:you will|you ll|you are going to|du wirst|sie werden)\b"
+TASK = r"^(?:in this role )?(?:you will|you ll|you are going to|du wirst|sie werden)\b(?! (?:have|need|bring|possess|be an? experienced))"
+# "You don't need an engineering background" is not a requirement.
+NEGATED = (r"\b(?:won t|don t|do not|doesn t|isn t|aren t|not|no(?! code)|kein\w*|nicht) (?:\w+ ){0,3}?(?:need\w*|have to|required?|requirement|write|writing|expect\w*|necessary|"
+           r"coding|code|engineering|notig|notwendig|erforderlich)\b|\bwhether or not\b|\bwithout (?:writing|coding|a degree)\b")
+ABOUT = r"^(?:the|this|die|diese) (?:role|position|job|stelle|rolle) (?:reports?|is|will|sits|berichtet|ist)\b|\breports? (?:directly )?to\b"
 NOT_ASKS = r"\b(?:customer|buyer|seller|user|shopping|employee|employment|client|guest|candidate|product|digital|exceptional|great|best|seamless|delivery|service|purchase|people|learning|better|consistent|improve|the|an|and) experiences?\b(?! (?:in|with|leading|as|management|operations|at|of))"
 EXECUTIVE = r"\b(?:at|on|as) (?:a |an )?(?:(?:principal|director|vice president|vp|c|executive|board) (?:or |and |level ?)*)+(?:level|role|position)?\b"
-P_AND_L = r"\b(?:own\w*|responsible for|manag\w*|full)\b.{0,25}\bp ?(?:and )?l\b"
+P_AND_L = r"\b(?:own\w*|responsible for|manag\w*|full)\b.{0,25}\bp ?(?:and )?l\b(?! and \w+ (?:infrastructure|model\w*|report\w*|planning))"
 SQL = r"\b(?:advanced|expert|proficien\w*|daily|strong|fluent in) (?:\w+ ){0,3}sql\b|\bsql\b.{0,15}\b(?:mandatory|required|daily)\b"
-OPEN = r"\b(?:or (?:an?other |a )?(?:similar|comparable|related|equivalent|relevant|closely related)|(?:similar|comparable|related|equivalent) (?:field|discipline|role|area|experience|industry)|another|oder (?:einer?m? )?(?:vergleichbar\w*|ahnlich\w*)|vergleichbar\w*|verwandt\w*|or relevant)\b"
+OPEN = r"\b(?:experience (?:in|at|with) (?:\w+ ){0,3}(?:start ?ups?|tech(?:nology)? compan\w*|e ?commerce|marketplaces?)|or (?:an? )?(?:equivalent|comparable|similar) \w+|(?:or|and or) (?:\w+ )?(?:professional |work |practical |industry )?experience|oder (?:\w+ ){0,2}(?:berufserfahrung|erfahrung\w*|gleichwertig\w*)|or (?:an?other |a )?(?:similar|comparable|related|equivalent|relevant|closely related)|(?:similar|comparable|related|equivalent) (?:field|discipline|role|area|experience|industry)|another|oder (?:einer?m? )?(?:vergleichbar\w*|ahnlich\w*)|vergleichbar\w*|verwandt\w*|or relevant)\b"
+# Experience instead of the degree. "Or a related field" only opens the subject.
+EQUAL = (r"\b(?:or|and or) (?:an? )?(?:equivalent|comparable) (?:combination|qualifications?|(?:\w+ )?experience|education|professional\w*)|"
+         r"\b(?:or|and or) (?:\w+ ){0,2}experience\b|\boder (?:\w+ ){0,3}(?:berufserfahrung|erfahrung\w*|qualifikation\w*)|"
+         r"\b(?:vergleichbar|gleichwertig)\w* (?:qualifikation|ausbildung|berufserfahrung|abschluss)")
+# "Working with Sales and Legal" is contact with these teams, not experience in them.
+CONTACT = (r"\b(?:work\w* (?:\w+ ){0,3}with|collaborat\w*|partner\w* with|alongside|stakeholders?|liais\w*|interact\w*|influenc\w*|"
+           r"coordinat\w* with|across (?:\w+ ){0,4}(?:teams|functions|departments)|zusammenarbeit)\b")
 LEADING = r"\b(?:leading|managing|lead|managed|leitung|fuhrung\w*|people (?:leadership|management)|line management) (?:von |von mitarbeit\w* |of |a |an |large |and developing |employees|people|direct reports|(?:\w+ ){0,3}(?:teams?|employees|people|staff|professionals|mitarbeit\w*))"
 TEAM = (r"\b(?:manage[ds]?|managing|le(?:d|ad|ading)|fuhr\w*|responsible for)\b.{0,60}?\b(\d{2,5})\b(?: \d{3}\b)? ?"
         r"(?:\w+ ){0,2}(?:people|employees|direct reports|staff|agents|fte\w*|mitarbeit\w*|team members|professionals)")
@@ -292,7 +313,7 @@ def required(text):
     """Yield requirement clauses, leaving out optional ones."""
     optional = False
     for low, raw in lines(tidy(text)):
-        if low in SOFT_HEAD:
+        if low in SOFT_HEAD or len(low.split()) <= 10 and re.search(SOFT_LINE, low):
             optional = True
             continue
         if low in HARD_HEAD:
@@ -306,7 +327,7 @@ def required(text):
             continue
         if tail:
             low = low[: tail.start()]
-        if (re.search(EMPLOYER, low) and not re.search(YOU, low)) or re.search(HIRING, low):
+        if (re.search(EMPLOYER, low) and not re.search(YOU, low)) or re.search(HIRING + "|" + ABOUT + "|" + NEGATED, low):
             continue
         if optional and not re.search(r"\b(?:must|required|mandatory|essential|zwingend|erforderlich)\b", low):
             continue
@@ -314,6 +335,25 @@ def required(text):
         for part in re.split(r"\b(?:sowie|as well as|along with|combined with)\b", low):
             if part.strip():
                 yield part.strip(), raw
+
+
+# The title names the job itself. These fields need their own experience,
+# even if the text only speaks of processes, projects and automation.
+TITLE_FIELDS = {
+    "hr": r"hr|people (?:ops|operations|partner\w*|services?)|talent|ta operations|recruit\w*|workday|payroll|personal(?:wesen|abteilung|referent\w*)",
+    "sales": r"sales|revenue|gtm|go to market|account (?:manager|executive|director)|business development|vertrieb\w*",
+    "marketing": r"marketing|creative|webinars?|seo|ai search|search strategist|head of growth|growth (?:marketing|manager|lead)|content|brand|social media|community",
+    "finance": r"funds?|custody|wealth|investments?|treasury|tax|steuer\w*|fp a|accounting|banking|payments?|private equity|controlling",
+    "legal": r"(?:legal|law) (?:operations|ops|programs?|programmes?|counsel)|counsel|privacy",
+    "security": r"security|cyber\w*",
+    "infrastructure": r"it (?:operations|infrastructure|service\w*)|data cent(?:er|re)s?|hpc|cloud|network engineer\w*|technical infrastructure|edi",
+    "software": r"software|engineering manager|frontier engineering|member of technical staff|platform engineer\w*|entwicklungsleiter\w*",
+    "data": r"machine learning|ml|data (?:scien\w*|engineer\w*|platform)|research (?:staff|scientist)",
+    "product": r"product (?:manager|owner|lead|director|management)|produkt(?:manager\w*|owner)",
+    "construction": r"baustelle\w*|bauleit\w*|construction|tga|hkls|warmepumpen?|klimaanlagen|kaltetechnik|\w*anlagenbau|abscheidetechnik",
+    "insurance": r"insurance|versicherung\w*",
+    "healthcare": r"care ops|clinical|nursing|klinik\w*",
+}
 
 
 def open_background(raw):
@@ -333,7 +373,7 @@ def compare(found, need, facts):
         if not held:
             continue
         years = max((y for y in held if y is not None), default=None)
-        if need and years is None:
+        if years is None and (need or not options & MENTION):
             best = UNCLEAR if best == MISSING and need < 5 else best
         elif need and years < need * 0.5:
             continue
@@ -344,33 +384,38 @@ def compare(found, need, facts):
     return best
 
 
-def check(text, facts):
+def check(text, facts, title=""):
     """Return each must-have with its status and the sentence it came from."""
     results, seen = [], set()
 
     def add(kind, status, label, raw):
-        key = (kind, label)
-        if key in seen:
+        status = status if facts else UNCLEAR
+        # "Experience in HR" and "5+ years in HR" are one gap, not two.
+        about = (kind, re.sub(r"^(?:\d+\+ years|Experience) in ", "", label), status == MISSING)
+        if (kind, label) in seen or status == MISSING and about in seen:
             return
-        seen.add(key)
-        results.append(dict(kind=kind, status=status if facts else UNCLEAR, label=label, quote=raw[:240]))
+        seen.update(((kind, label), about))
+        results.append(dict(kind=kind, status=status, label=label, quote=raw[:240]))
 
     for low, raw in required(text):
         years = re.search(YEARS, low)
         need = int(years[1]) if years and int(years[1]) <= 25 else 0
         plain = re.sub(NOT_ASKS, " ", low)
-        asks = bool(need) or (bool(re.search(ASKS, plain)) and not re.search(TASK, low))
+        asks = (bool(need) or bool(re.search(ASKS, plain))) and not re.search(TASK, low)
         if re.search(DEGREE, low) and not re.search(r"\bdegree of\b", low):
             fields = studies(low)
+            # The lowest degree a sentence accepts is the one that counts.
             wants = "doctorate" if re.search(DOCTOR, low) else "bachelor"
-            if re.search(MASTER, low) and not re.search(r"\b(?:bachelor\w*|b ?sc|or equivalent|undergraduate)\b", low):
+            if re.search(MASTER, low) and (wants == "bachelor" or re.search(r"\b(?:or|oder)\b", low)):
                 wants = "master"
+            if re.search(r"\b(?:bachelor\w*|b ?sc|or equivalent|undergraduate)\b", low):
+                wants = "bachelor"
             if facts:
                 held = set(facts["studies"])
                 broad = not fields or held & set(fields)
                 enough = LEVELS[facts["level"]] >= LEVELS[wants]
                 status = MET if enough and broad else (
-                    UNCLEAR if enough and re.search(OPEN, low) else MISSING)
+                    UNCLEAR if re.search(EQUAL, low) or enough and re.search(OPEN, low) else MISSING)
                 add("degree", status, {"master": "Master's degree", "doctorate": "Doctorate"}.get(
                     wants if not enough else "", "Degree in " + (" or ".join(fields) if fields else "any field")), raw)
             else:
@@ -420,16 +465,36 @@ def check(text, facts):
                 add("experience", UNCLEAR, str(need) + "+ years of experience", raw)
             continue
         sectors = [a for a in found if a in SECTORS]
-        work = [a for a in found if a not in SECTORS]
+        own = areas(re.split(CONTACT, low)[0])
+        work = [a for a in found if a not in SECTORS and (a not in NARROW or a in own or examples)]
+        # Without an "or", "transformation programmes in HR" asks for HR experience too.
+        narrow = [a for a in work if a in NARROW or a == "ai" and need >= 5]
+        if re.search(r"\b(?:or|oder|bzw)\b", low) or examples or len(narrow) == len(work):
+            narrow = []
+        work = [a for a in work if a not in narrow]
         length = need or (2 if re.search(MANY, low) else 0)
         # "Or a related field" helps with a few years, not with eight or more.
         soft = (need < 8 and bool(re.search(OPEN, low))) or (not need and open_background(raw))
-        for group in filter(None, (work, sectors)):
+        for group in filter(None, (narrow, work, sectors)):
             status = compare(group, length, facts)
             if status == MISSING and soft:
                 status = UNCLEAR
             name = " or ".join(AREAS[a][0] for a in group[:3])
             add("experience", status, (str(need) + "+ years in " if need else "Experience in ") + name, raw)
+    core = clean(re.split(r"\s[-–|]\s|[,(|]", str(title), maxsplit=1)[0])
+    if facts and compare([a for a in areas(core) if a in FOCUS], 0, facts) != MET:
+        core = clean(title)
+    for area, pattern in TITLE_FIELDS.items() if facts else ():
+        if not re.search(r"\b(?:" + pattern + r")\b", core) or compare([area], 5, facts) != MISSING:
+            continue
+        name, words = AREAS[area]
+        # "Product management or operations" accepts the second one.
+        swap = (r"\b(?:" + words + r") (?:or|oder) (?!an?\b|similar|related|comparable|equivalent)|\b(?:or|oder) (?:" + words + r")\b")
+        if not any(r["status"] == MISSING and name in r["label"] or r["status"] == MET and re.search(swap, clean(r["quote"]))
+                   for r in results):
+            # The title settles a requirement that the text left open.
+            results = [r for r in results if not (r["status"] == UNCLEAR and r["label"].endswith(" in " + name))]
+            results.append(dict(kind="experience", status=MISSING, label="Experience in " + name, quote="Job title: " + title[:200]))
     return results
 
 

@@ -124,6 +124,41 @@ class Requirements(unittest.TestCase):
             with self.subTest(ask):
                 self.assertEqual(tier(rate(ask)), "strong")
 
+    def test_the_job_title_is_a_requirement(self):
+        for title, field in (("Head of Fund Operations", "Finance"), ("Group Product Manager, AI", "Product management"),
+                             ("Digital Programs and Webinar Manager", "Marketing"), ("Head of IT Operations", "IT infrastructure"),
+                             ("Project Manager - Payroll Transformation", "HR"), ("Senior Revenue Operations Manager", "Sales")):
+            with self.subTest(title):
+                scores = rate(title=title)
+                self.assertIn("Missing: Experience in " + field, scores["checks"])
+                self.assertNotEqual(tier(scores, title=title), "strong")
+        # A department after a proven focus changes nothing.
+        self.assertEqual(tier(rate(title="AI Transformation Lead, Marketing"), title="AI Transformation Lead, Marketing"), "strong")
+        accepted = rate("5+ years in product management or operations.", title="Senior Product Manager, Internal Tools")
+        self.assertFalse([c for c in accepted["checks"] if c.startswith("Missing")])
+
+    def test_one_gap_counts_once(self):
+        scores = rate("5+ years of experience in HR.\nExperience in HR.", title="HR Operations Manager")
+        self.assertEqual([n["status"] for n in scores["requirements"]].count(requirements.MISSING), 1)
+        self.assertEqual(scores["fit"], 55)
+
+    def test_wording_that_is_not_a_requirement(self):
+        for ask in ("Although you won't write production code, this role is technical.",
+                    "You don't need an engineering background.",
+                    "You'll help define how fund operations should look in 5 years.",
+                    "Coaching experienced fund operations professionals.",
+                    "Extras that give you an edge\nSales operations experience.\nFluent French.",
+                    "Seen as a strong advantage:\nExperience in grocery.",
+                    "Experience working with Sales, Legal and Finance teams.",
+                    "PhD or Bachelor's degree in engineering.",
+                    "Master's degree or an equivalent combination of qualifications and practical experience."):
+            with self.subTest(ask):
+                self.assertFalse([c for c in rate(ask)["checks"] if c.startswith("Missing")])
+
+    def test_field_named_inside_a_general_requirement(self):
+        scores = rate("Experience managing transformation programmes in HR technology.")
+        self.assertIn("Missing: Experience in HR", scores["checks"])
+
     def test_unclear_requirement_is_shown_and_not_capped(self):
         scores = rate("8+ years of experience leading people.")
         self.assertEqual([n["status"] for n in scores["requirements"] if "people" in n["label"]], [requirements.UNCLEAR])
@@ -164,6 +199,12 @@ class Scores(unittest.TestCase):
         self.assertEqual(start["win"] - again["win"], 12)
         self.assertIn("Rejected by this employer in the last six months", again["checks"])
         self.assertEqual([d.win_band(x) for x in (None, 10, 30, 45)], [None, "Low", "Medium", "High"])
+
+    def test_german_posting_asks_for_the_working_language(self):
+        text = ("Du leitest die Prozessverbesserung mit unseren Teams und du berichtest an die Leitung. " * 6
+                + "Du bringst Erfahrung im Prozessmanagement mit und du arbeitest gerne mit Menschen.")
+        scores = d.rate(dict(posting(), description=text), facts=FACTS)
+        self.assertIn("Posting is in German. Ask about the working language", scores["checks"])
 
     def test_rejections_fade(self):
         old = [dict(company="Sample SE", stage="rejected", date="2026-01-05"),
