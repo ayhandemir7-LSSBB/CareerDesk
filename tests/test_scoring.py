@@ -19,7 +19,7 @@ PROFILE = {
         ["body", "Led process improvement and Lean Six Sigma projects for customer service in five countries."],
         ["body", "Managed programmes with a yearly value of EUR 4 million."],
         ["role", "Quality Engineer, Example Works (2008 to 2016)"],
-        ["body", "Quality management on two assembly lines. Led a 60-person department."],
+        ["body", "Quality management on two assembly lines and with suppliers. Led a 60-person department."],
         ["section", "Certifications"],
         ["body", "Lean Six Sigma Black Belt. KI-Manager (IHK)."],
         ["section", "Education"],
@@ -137,6 +137,14 @@ class Requirements(unittest.TestCase):
         accepted = rate("5+ years in product management or operations.", title="Senior Product Manager, Internal Tools")
         self.assertFalse([c for c in accepted["checks"] if c.startswith("Missing")])
 
+    def test_labels_name_the_right_field(self):
+        for title, ask, label in (("Berater Finance Transformation & Workday Financial Management", "", "Experience in Finance"),
+                                  ("Senior Consultant", "7+ years of experience as an SAP Consultant.", "7+ years in SAP consulting")):
+            with self.subTest(title):
+                self.assertIn("Missing: " + label, rate(ask, title=title)["checks"])
+        # "Steuerer" is a dispatcher, not a tax adviser.
+        self.assertFalse([c for c in rate(title="Steuerer im Kundenservice")["checks"] if c.startswith("Missing")])
+
     def test_one_gap_counts_once(self):
         scores = rate("5+ years of experience in HR.\nExperience in HR.", title="HR Operations Manager")
         self.assertEqual([n["status"] for n in scores["requirements"]].count(requirements.MISSING), 1)
@@ -151,7 +159,14 @@ class Requirements(unittest.TestCase):
                     "Seen as a strong advantage:\nExperience in grocery.",
                     "Experience working with Sales, Legal and Finance teams.",
                     "PhD or Bachelor's degree in engineering.",
-                    "Master's degree or an equivalent combination of qualifications and practical experience."):
+                    "Master's degree or an equivalent combination of qualifications and practical experience.",
+                    "Whether cybersecurity or software development, bei uns you can use your expertise.",
+                    "Erfahrung in der Pharmaindustrie oder die Motivation, dich in Healthcare einzuarbeiten.",
+                    "Mindestens 1 Jahr Erfahrung im Vertrieb oder in einer kundenorientierten Rolle.",
+                    "Führungserfahrung über den gesamten Employee Lifecycle, von Recruiting bis Feedback.",
+                    "Worked in support functions (Customer Support, People Operations etc).",
+                    "It's even better if you have experience in the insurance industry.",
+                    "5 Jahre Berufserfahrung im Lieferantenmanagement oder Field Service."):
             with self.subTest(ask):
                 self.assertFalse([c for c in rate(ask)["checks"] if c.startswith("Missing")])
 
