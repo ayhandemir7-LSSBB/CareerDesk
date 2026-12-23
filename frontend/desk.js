@@ -549,7 +549,7 @@ function drawReport(){
  const info=finderState, r=info.report;
  if(!r){
    if(info.running){box.innerHTML=ui.skeleton('jobs','Checking job sources…');return}
-   box.innerHTML='<div class="starter"><h3>Ready to search</h3><p>Choose Search now to check employer sites, Arbeitnow, Berlin Startup Jobs and Remotive. Save the roles worth pursuing.</p></div>';return;
+   box.innerHTML='<div class="starter"><h3>Ready to search</h3><p>Choose Search now to check '+e(new Intl.ListFormat('en-GB').format(['employer sites',...info.catalog.boards]))+'. Save the roles worth pursuing.</p></div>';return;
  }
  const skipped=r.sources.filter(s=>['failed','partial'].includes(s.status));
  const known=[...state.jobs,...(state.trash||[])];

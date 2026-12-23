@@ -14,6 +14,7 @@ Status: To do > In progress > Review > Approved > Done. Only Ayhan sets Approved
 
 | Merged | Pull request | Card |
 | --- | --- | --- |
+| 23 Dec 2026 | #15 | Current Career Desk images in the portfolio gallery, all job feeds in the Find jobs hint |
 | 23 Dec 2026 | #14 | Folder structure, README, guides and new screenshots (DOC-01) |
 | 23 Dec 2026 | #10 to #13 | Score roles by what they require and what the profile proves |
 | 23 Dec 2026 | #9 | Clearer text for email alerts |

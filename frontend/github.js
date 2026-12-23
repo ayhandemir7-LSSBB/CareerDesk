@@ -127,7 +127,7 @@ function projectGallery({api,e,icon,link,norm}) {
    summary:'Rank vacancies by Match, Fit and Win, then build each application from verified experience.',
    from:'Job posting', to:'Recorded outcome',
    screens:[
-    ['Today','Sam’s next action is to finish the Cedar Works application. Match, Fit and Win appear beside the role.'],
+    ['Today','Sam’s next action is to review the Cedar Works role. Match, Fit and Win appear beside the role.'],
     ['Draft review','The letter links a refund project to the role. Readiness flags Power BI for review before PDF export.'],
     ['Analysis','The demo groups submissions by week and current status. Separate exports provide an application log and a caseworker report.']
    ],
@@ -162,7 +162,7 @@ function projectGallery({api,e,icon,link,norm}) {
   audio:'<div class="ghAudio">'+icon('draft')+'Script'+icon('arrow')+mark('audio')+'Speech'+icon('arrow')+'MP3</div>',
   pilot:'<div class="ghPilot"><div>Wk 1–2<b>Map</b></div><div>Wk 3–4<b>Baseline</b></div><div>Wk 5–8<b>Pilot</b></div><div>Wk 8<b>Decide</b></div></div>',
   cue:'<div class="ghCue"><span>1:09<b>Percussion</b></span>'+icon('arrow')+'<span>1:18<b>Trumpet call</b></span>'+icon('arrow')+'<span>1:19<b>Solo</b></span></div>',
-  scores:'<div class="ghScores"><b>Match 90</b><b>Fit 91</b><b>Win 60</b></div>'
+  scores:'<div class="ghScores"><b>Match 87</b><b>Fit 92</b><b>Win High</b></div>'
  };
  const stageIcons={cue:mark('music'),timing:icon('analysis'),audio:mark('audio'),policy:icon('find'),rewrite:mark('pen'),
   pilot:icon('follow'),scores:icon('analysis')};

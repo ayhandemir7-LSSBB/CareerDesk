@@ -106,7 +106,7 @@ function collapsed(count){
    A.ok(query('.ghWork').textContent.includes('shared salsa practice'));
    A.ok(!query('.ghFlow').textContent.includes('Draw'));
    A.match(query('.ghFlow').textContent,/lyric/);
-  }else if(name==='desk')A.match(query('.ghScores').textContent,/Match 90Fit 91Win 60/);
+  }else if(name==='desk')A.match(query('.ghScores').textContent,/Match 87Fit 92Win High/);
   else if(name==='mapper')A.match(query('.ghFork').textContent,/drainage/);
   else A.match(query('.ghWork').textContent,/I checked <code> IT/);
   await click('.ghShots button:last-child');
