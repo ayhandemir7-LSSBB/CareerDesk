@@ -108,20 +108,30 @@ def city(location):
 def listing_numbers(url):
     return set(re.findall(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|\d{5,}',str(url or '').lower()))
 
-def known_role(j,saved):
-    """Find a saved, closed or deleted entry for the same job, whatever its source.
+# Job boards advertise one opening again under a new number. Employers do not.
+JOB_BOARDS = r'(?:^|\.)(?:arbeitsagentur|stepstone|linkedin|indeed|glassdoor|arbeitnow|berlinstartupjobs|remotive|jobicy|adzuna|xing)\.(?:de|com)$'
 
-    Keep these rules in step with dedup() in frontend/engine.js.
+def role_key(j):
+    return company_name(j.get('company')),role_name(j.get('title'))
+
+def index_roles(rows):
+    """Group roles by employer and title, so a large search stays quick."""
+    index={}
+    for row in rows:
+        if all(key:=role_key(row)):index.setdefault(key,[]).append(row)
+    return index
+
+def known_role(j,index):
+    """Find the same job among indexed roles, whatever its source.
+
     Two listings on one employer site with different numbers are separate jobs.
+    Keep these rules in step with dedup() in frontend/engine.js.
     """
-    name=(company_name(j['company']),role_name(j['title']))
-    if not all(name):return None
-    for old in saved:
-        if (company_name(old.get('company')),role_name(old.get('title')))!=name:continue
+    for old in index.get(role_key(j),()):
         here,there=city(j.get('location')),city(old.get('location'))
         if here and there and here!=there:continue
         a,b=(str(x.get('url') or '') for x in (j,old))
-        if safe(a) and safe(b) and urlsplit(a).hostname==urlsplit(b).hostname:
+        if safe(a) and safe(b) and urlsplit(a).hostname==urlsplit(b).hostname and not re.search(JOB_BOARDS,urlsplit(a).hostname):
             x,y=listing_numbers(a),listing_numbers(b)
             if x and y and not x&y:continue
         return old
@@ -459,11 +469,15 @@ def run(path,filters,saved,progress=lambda done,total:None,phase=lambda name:Non
     german_boards.complete(cache,matches,saved,lambda j:match(j,filters))
     phase('duplicates')
     seen=set().union(*(identities(j) for j in saved))
+    known=index_roles(saved)
+    shown={}
     unique=[]
     mirrors={}
     for j in sorted(matches,key=lambda j:(not bool(j.get('description')),j['source'] in REGIONAL,-j['rank'],j['url'])):
         keys=identities(j)
-        duplicate=bool(seen.intersection(keys)) or bool(known_role(j,saved))
+        duplicate=bool(seen.intersection(keys)) or bool(known_role(j,known))
+        # A job feed repeats what the employer's own site already shows.
+        if j['source'] in REGIONAL:duplicate=duplicate or bool(known_role(j,shown))
         # Prefer the employer over a syndicated copy whose text differs only
         # in boilerplate. Distinct first-party requisitions stay independent.
         body=norm(j.get('description'))
@@ -481,6 +495,7 @@ def run(path,filters,saved,progress=lambda done,total:None,phase=lambda name:Non
                 mirrors.setdefault(identity,[]).append((terms,j))
         if not duplicate:
             unique.append(j)
+            shown.setdefault(role_key(j),[]).append(j)
         seen.update(keys)
     unique.sort(key=lambda j:(j['rank'],j['published']),reverse=True)
     for m in sources.values():

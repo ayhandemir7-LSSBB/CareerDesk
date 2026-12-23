@@ -1,9 +1,11 @@
 /* node tests/test_scoring_ui.js. Invented data only. */
 const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict');
 const Desk=require('../frontend/engine.js'),cases=require('./duplicates.json');
-const known=fields=>Desk.dedup([{id:'1',...cases.saved}],{url:'https://board.example/x',...cases.saved,...{url:'https://board.example/x'},...fields});
-for(const fields of cases.same)assert(known(fields),'Should match '+JSON.stringify(fields));
-for(const fields of cases.different)assert(!known(fields),'Should stay separate '+JSON.stringify(fields));
+for(const {saved,same,different} of cases){
+ const known=fields=>Desk.dedup([{id:'1',...saved}],{...saved,url:'https://board.example/x',...fields});
+ for(const fields of same)assert(known(fields),'Should match '+JSON.stringify(fields));
+ for(const fields of different)assert(!known(fields),'Should stay separate '+JSON.stringify(fields));
+}
 
 const dom=new JSDOM('<div id="component"><div id="career-desk"></div></div>',{runScripts:'outside-only',url:'https://example.test/?view=saved'});
 const w=dom.window,d=w.document;

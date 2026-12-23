@@ -18,7 +18,7 @@ I built Career Desk to answer a question I kept asking during my job search in B
 
 It follows my search on 20 December 2026, from 18,489 job posts to seven new matches, then through scores, tailored drafts, follow-ups and reports. Narration by [elevenlabs.io](https://elevenlabs.io).
 
-*The video shows my own board. The application log in it is blurred. The screenshots on this page use fictional data.* [Script, subtitles and audio](docs/usage-video/README.md)
+*The video shows my own board. The application log in it is blurred. The screenshots on this page use fictional data and show the scores from before the December 2026 update.* [Script, subtitles and audio](docs/usage-video/README.md)
 
 ## From a morning search to a shortlist
 
@@ -32,7 +32,7 @@ In **Find jobs**, choose a focus such as operational excellence, customer experi
 | **Stepstone, LinkedIn, Glassdoor and Indeed** | Open a separate search or forward job alerts to an optional dedicated mailbox. An alert link needs a complete posting before it can earn a recommendation. |
 | **A vacancy you found yourself** | Use **Add posting** with an employer link, including a Workday application link. If the page blocks access, paste the description or read a screenshot. Review the extracted text before saving. |
 
-Career Desk checks for duplicates and skips roles already on your board. **Search details** distinguishes a source that returned no matches from one that failed. It also shows which sources contributed new strong matches over the last seven days.
+Career Desk checks for duplicates and skips roles already on your board, in your archive or in Trash, even when another job site lists them. **Search details** distinguishes a source that returned no matches from one that failed. It also shows which sources contributed new strong matches over the last seven days.
 
 <details>
 <summary><strong>See the search filters and a daily result</strong></summary>
@@ -62,14 +62,15 @@ Take the **Operational Excellence Lead** role at Cedar Works. Keep the title, re
 
 | Final sentence | Match | Fit | Win | Daily result |
 | --- | ---: | ---: | ---: | --- |
-| “German is a plus.” | 90 | 91 | 60 | Strong |
-| No language statement | 90 | 91 | 60 | Strong |
-| “Fluent German is required.” | 30 | 39 | 25 | Excluded |
-| “Relocation to Munich is mandatory.” | 20 | 39 | 25 | Excluded |
+| “German is a plus.” | 87 | 92 | 55 · High | Strong |
+| No language statement | 87 | 92 | 55 · High | Strong |
+| “A master's degree in chemistry is required.” | 87 | 55 | 20 · Low | Check |
+| “Fluent German is required.” | 30 | 39 | 15 · Low | Excluded |
+| “Relocation to Munich is mandatory.” | 20 | 39 | 15 · Low | Excluded |
 
-**Match** weighs experience signals in the posting, discipline, seniority, language, location and industry. **Fit** focuses on the kind of work, level and location. **Win** estimates how competitive the application looks under these rules. It tops out at 70. A Win of 60 does **not** mean a 60% chance of getting hired.
+**Match** asks whether the posting describes your kind of work. **Fit** asks what your profile proves. It compares degrees, years, languages, licences, team size and tools with the facts in your CV. One missing must-have caps Fit at 55. Each finding quotes the original sentence, and you can correct your facts under **Your data**. **Win** starts from Fit and drops for open requirements, a stretch in seniority and recent rejections by the same employer. The app shows it as low, medium or high until ten interviews are recorded. It is **not** a chance of getting hired.
 
-Strong recommendations need a complete posting, Berlin-compatible work, no mandatory German and scores of at least **75 Match, 75 Fit and 45 Win**. An unstated working language carries no penalty. Confirm the team's language before applying. A preferred office location stays eligible when attendance there is optional.
+Strong recommendations need a complete posting, Berlin-compatible work, no mandatory German, no missing must-have and scores of at least **60 Match, 65 Fit and 15 Win**. An unstated working language carries no penalty. Confirm the team's language before applying. A preferred office location stays eligible when attendance there is optional.
 
 Saved and applied roles are rescored when the board loads or saves. An **≈** marks an estimate from a title, summary or partial posting. Add the full text to refresh it. [Read the screening and feedback rules](docs/daily-search.md#eligibility).
 

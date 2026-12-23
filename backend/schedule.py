@@ -24,8 +24,7 @@ def digest(report,url):
     seen=set()
     fresh=[]
     def first(job):
-        title=re.sub(r'\b(?:[mfwxd] [mfwxd] (?:[mfwxd]|div)|all genders)\b','',d.norm(job['title'])).strip()
-        key=(d.norm(job['company']),title,job['scores'].get('work',{}).get('workplace',job['location']))
+        key=(*d.role_key(job),job['scores'].get('work',{}).get('workplace',job['location']))
         if key in seen:return False
         seen.add(key)
         return True

@@ -177,22 +177,34 @@ class Duplicates(unittest.TestCase):
     # tests/test_scoring_ui.js reads the same cases, so app and browser agree.
     cases = json.loads((Path(__file__).parent / "duplicates.json").read_text())
 
-    def known(self, fields):
-        row = {**self.cases["saved"], "url": "https://board.example/x", **fields}
-        return d.known_role(row, [self.cases["saved"]])
+    def check(self, kind, expected):
+        for group in self.cases:
+            index = d.index_roles([group["saved"]])
+            for fields in group[kind]:
+                with self.subTest(str(fields)):
+                    row = {**group["saved"], "url": "https://board.example/x", **fields}
+                    self.assertEqual(bool(d.known_role(row, index)), expected)
 
     def test_same_job_from_another_source(self):
-        for fields in self.cases["same"]:
-            with self.subTest(str(fields)):
-                self.assertTrue(self.known(fields))
+        self.check("same", True)
 
     def test_different_jobs_stay_separate(self):
-        for fields in self.cases["different"]:
-            with self.subTest(str(fields)):
-                self.assertFalse(self.known(fields))
+        self.check("different", False)
+
+    def test_feed_copy_of_an_employer_posting_is_shown_once(self):
+        own = d.row("Sample", "AI Adoption Manager", "Berlin", "https://jobs.sample.example/view/1234567", "Greenhouse",
+                    TASKS + USUAL, ref="1234567")
+        second = dict(own, url="https://jobs.sample.example/view/7654321", ref="7654321")
+        feed = d.row("Sample SE", "AI Adoption Manager (m/w/d)", "Berlin", "https://www.arbeitnow.com/jobs/ai-55667788",
+                     "Arbeitnow", "A short summary with other words. " * 8)
+        with tempfile.TemporaryDirectory() as folder, patch.object(d, "REGIONAL", ("Arbeitnow",)), patch.object(
+            d, "BOARDS", {"Sample": ("Greenhouse", "sample")}
+        ), patch.object(d, "feed", side_effect=lambda name: [feed] if name == "Arbeitnow" else [own, second]):
+            result = d.run(Path(folder), d.DEFAULT, [])
+        self.assertEqual({j["url"] for j in result["jobs"]}, {own["url"], second["url"]})
 
     def test_search_leaves_out_known_and_deleted_roles(self):
-        saved = dict(self.cases["saved"], id="1", description="")
+        saved = dict(self.cases[0]["saved"], id="1", description="")
         found = d.row("Sample SE", "AI Adoption Manager (m/w/d)", "Berlin", "https://board.example/99887766",
                       "Arbeitnow", TASKS + USUAL)
         other = d.row("Sampler", "AI Adoption Manager", "Berlin", "https://board.example/11223344", "Arbeitnow", TASKS + USUAL)

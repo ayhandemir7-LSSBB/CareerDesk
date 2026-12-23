@@ -229,11 +229,12 @@ def complete(folder, matches, saved, match):
     left = PAID_ADS_PER_DAY - sum(ad["at"] == day and "paid" in ad for ad in ads.values())
     if os.getenv("FIRECRAWL_API_KEY") and working_day() and left > 0:
         known = set().union(*(d.identities(j) for j in saved))
+        roles = d.index_roles(saved)
         wanted = []
         for job in leads(STEPSTONE):
             keys = d.identities(job)
             checks = screening.assess(job)
-            if job["url"] in ads or known & keys or d.known_role(job, saved) or "blocked" in (checks["languageState"], checks["locationState"]):
+            if job["url"] in ads or known & keys or d.known_role(job, roles) or "blocked" in (checks["languageState"], checks["locationState"]):
                 continue
             known |= keys
             wanted.append(job)

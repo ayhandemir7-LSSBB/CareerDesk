@@ -266,9 +266,8 @@ function mustHaves(j){
  const open=list.filter(n=>n.status!=='met');
  const item=n=>'<li class="need-'+e(n.status)+'"><b>'+names[n.status]+' · '+e(n.label)+'</b><small class="quote">'+e(n.quote)+'</small></li>';
  const proven=list.filter(n=>n.status==='met');
- return '<div class="needs">'+(open.length?'<h4>What the posting requires</h4><ul>'+open.map(item).join('')+'</ul>':'')+
-  (proven.length?'<details><summary>'+proven.length+' requirement'+(proven.length===1?'':'s')+' found in your profile</summary><ul>'+proven.map(item).join('')+'</ul></details>':'')+
-  (open.length?'<p class="hint">Do you have it? Correct the facts under Your data and all scores update.</p>':'')+'</div>';
+ return '<div class="needs">'+(open.length?'<h4>What the posting requires</h4><ul>'+open.map(item).join('')+'</ul><p class="hint">Do you have one of these? Correct your facts under Your data. All scores update.</p>':'')+
+  (proven.length?'<details><summary>'+proven.length+' requirement'+(proven.length===1?'':'s')+' found in your profile</summary><ul>'+proven.map(item).join('')+'</ul></details>':'')+'</div>';
 }
 function previousScores(j){
  const items=['match','fit','win'].map(k=>[k,j[k]]).filter(([,v])=>v!=null&&String(v).trim()!=='');
@@ -781,7 +780,7 @@ async function drawFacts(){
   '<label>Highest degree<select id="factLevel">'+opts({none:'None',bachelor:'Bachelor',master:'Master',doctorate:'Doctorate'},facts.level)+'</select></label>'+
   '<label>Direct profit and loss ownership<select id="factBudget">'+opts({no:'No',yes:'Yes'},facts.budget?'yes':'no')+'</select></label></div>'+
   '<details><summary>Languages and tools</summary>'+ticks('languages',facts.languages)+ticks('tools',facts.tools)+'</details>'+
-  '<details><summary>Years by area of work</summary><p>Leave a field empty if you are not sure. Enter 0 for no experience.</p><div class="fields">'+facts.areas.map(a=>number('fact-'+a.id,a.name,a.years,a.shown?'Mentioned, no length':'Not in your CV')).join('')+'</div></details>'+
+  '<details><summary>Years by area of work</summary><p>Leave a field empty if you are not sure. Enter 0 for no experience. “Mentioned” means your CV names the area without dates.</p><div class="fields">'+facts.areas.map(a=>number('fact-'+a.id,a.name,a.years,a.shown?'Mentioned':'Not in your CV')).join('')+'</div></details>'+
   (facts.certificates.length?'<p>Certificates counted · '+e(facts.certificates.join(' · '))+'</p>':'')+
   '<div class="actions">'+btn('saveFacts','Save facts','primary')+'</div>';
 }

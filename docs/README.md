@@ -30,7 +30,7 @@ python -m json.tool private/my-board.json > /dev/null
 
 ## Change the search and scoring
 
-For routine changes, use **Find jobs** to set focus areas, locations, titles, companies and keywords. Choose **Save daily settings** for scheduled runs. The current ranking uses a preset for senior operations and transformation roles. Importing a new CV profile changes the drafting evidence. The scoring rules still use the same preset.
+For routine changes, use **Find jobs** to set focus areas, locations, titles, companies and keywords. Choose **Save daily settings** for scheduled runs. The current ranking uses a preset for senior operations and transformation roles. Importing a new CV profile changes the drafting evidence and the facts that must-haves are compared with. The topics, titles and tasks still use the preset.
 
 For a different career path or home city, adjust these parts together in your own copy.
 
@@ -38,11 +38,12 @@ For a different career path or home city, adjust these parts together in your ow
 | --- | --- |
 | Employer coverage and job families | [Discovery](../backend/discovery.py) defines the employer list, focus areas, title filters and ranking. [Providers](../backend/providers.py) adds employer entries and connectors. |
 | City, remote eligibility and language | [Screening](../backend/screening.py) interprets requirements and scores Match. Check location filters and the Fit and Win rules in [discovery](../backend/discovery.py) too. Try required, preferred and unstated wording. |
+| Must-haves and career facts | [Requirements](../backend/requirements.py) names the work areas, degrees, licences and wording it can recognise. Add your own field there. [Scoring tests](../tests/test_scoring.py) show the expected result for invented postings. |
 | Schedule and digest | [Schedule](../backend/schedule.py) sets the timezone and email text. Update Berlin-specific labels, dates, links and score explanations in the [interface](../frontend/desk.js). |
 | Profile format and locked claims | Keep [import validation](../app.py), [draft validation](../frontend/engine.js), [evidence selection](../frontend/tailoring.js) and [PDF checks](../backend/documents.py) consistent. If you change a theme name, update both the profile and the code that uses it. |
 | Portfolio | Start with your own career cases. The original Ironhack and GitHub walkthroughs use specific project IDs, [gallery content](../frontend/github.js) and [card definitions](../frontend/desk.js). Replace those before showcasing your projects. |
 
-A useful comparison is to run the same posting with one changed requirement. Check the [four expected results](../README.md#what-changes-a-recommendation) before adapting the defaults. Then try two unrelated roles and verify that the CV highlights and proposed first steps respond to each posting.
+A useful comparison is to run the same posting with one changed requirement. Check the [five expected results](../README.md#what-changes-a-recommendation) before adapting the defaults. Then try two unrelated roles and verify that the CV highlights and proposed first steps respond to each posting.
 
 ## Storage and hosting
 
@@ -73,11 +74,14 @@ From the repository root with the Python environment active, run `python -m unit
 ```sh
 node tests/test_github_ui.js
 node tests/test_interactions.js
+node tests/test_scoring_ui.js
 node tests/test_search_ui.js
 node tests/test_tailoring.js
 node tests/test_tailoring_ui.js
 TEST_OLD_DRAFT=1 node tests/test_tailoring_ui.js
 ```
+
+GitHub runs all of these checks at every push and pull request through [the workflow](../.github/workflows/tests.yml).
 
 The original board regressions in `tests/test.js` and `tests/test_ui.js` need a specific private snapshot. The public demo has different records. With the original fixture available, run `node tests/test.js` before the Python suite to generate the document cases. Live feeds and delivery require separate checks.
 

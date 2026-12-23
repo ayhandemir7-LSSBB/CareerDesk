@@ -268,16 +268,19 @@ body:has(#career-desk),.gradio-container:has(#career-desk) { background:#f6f7f5!
 #career-desk .rating.band b {font-size:16px;letter-spacing:0}
 #career-desk .compact .rating.band b {font-size:14px;line-height:1.35}
 #career-desk .needs {margin:12px 0}
-#career-desk .needs h4 {margin:0 0 6px;font-size:14px}
+#career-desk .needs h4 {margin:0 0 6px;font-size:14px;font-weight:650}
 #career-desk .needs ul {list-style:none;margin:0;padding:0}
 #career-desk .needs li {margin:0 0 10px;font-size:14px}
 #career-desk .needs .need-missing>b {color:#8c2f23}
 #career-desk .needs .need-unclear>b {color:#814f20}
 #career-desk .needs .need-met>b {color:#075b4d}
-#career-desk .ticks {border:0;padding:0;margin:12px 0;display:flex;flex-wrap:wrap;gap:8px 16px}
-#career-desk .ticks legend {font-weight:600;margin-bottom:6px}
-#career-desk .ticks label {display:inline-flex;align-items:center;gap:6px;margin:0;width:auto}
-#career-desk .ticks input {width:auto;min-height:0;margin:0}
+#career-desk #facts .fields {display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));align-items:end}
+#career-desk #facts .fields label {min-width:0}
+#career-desk .ticks {display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:10px 14px;border:0;padding:0;margin:14px 0}
+#career-desk .ticks legend {font-size:14px;font-weight:590;margin-bottom:9px}
+#career-desk .ticks label {display:flex;align-items:center;gap:8px;min-width:0;margin:0;font-weight:450;cursor:pointer}
+/* Gradio raises the weight of the shared input rule, so the size needs !important. */
+#career-desk .ticks input {appearance:auto;flex:none;width:18px!important;height:18px;min-height:0!important;margin:0!important;padding:0;accent-color:#087864}
 #career-desk .scoreHelp {padding:5px 0 8px;margin:0;border:0}
 #career-desk .scoreHelp summary {font-size:13px}
 #career-desk .scoreHelp p,#career-desk .trackerKey {font-size:13px;color:var(--muted);margin:7px 0 12px}
