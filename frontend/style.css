@@ -265,6 +265,19 @@ body:has(#career-desk),.gradio-container:has(#career-desk) { background:#f6f7f5!
 #career-desk .compact .rating b {font-size:17px}
 #career-desk .focus .scoreStrip.compact {margin:12px 0}
 #career-desk .focus .compact .rating {flex-direction:row;gap:7px}
+#career-desk .rating.band b {font-size:16px;letter-spacing:0}
+#career-desk .compact .rating.band b {font-size:14px;line-height:1.35}
+#career-desk .needs {margin:12px 0}
+#career-desk .needs h4 {margin:0 0 6px;font-size:14px}
+#career-desk .needs ul {list-style:none;margin:0;padding:0}
+#career-desk .needs li {margin:0 0 10px;font-size:14px}
+#career-desk .needs .need-missing>b {color:#8c2f23}
+#career-desk .needs .need-unclear>b {color:#814f20}
+#career-desk .needs .need-met>b {color:#075b4d}
+#career-desk .ticks {border:0;padding:0;margin:12px 0;display:flex;flex-wrap:wrap;gap:8px 16px}
+#career-desk .ticks legend {font-weight:600;margin-bottom:6px}
+#career-desk .ticks label {display:inline-flex;align-items:center;gap:6px;margin:0;width:auto}
+#career-desk .ticks input {width:auto;min-height:0;margin:0}
 #career-desk .scoreHelp {padding:5px 0 8px;margin:0;border:0}
 #career-desk .scoreHelp summary {font-size:13px}
 #career-desk .scoreHelp p,#career-desk .trackerKey {font-size:13px;color:var(--muted);margin:7px 0 12px}

@@ -10,3 +10,4 @@ __pycache__/
 *.log
 
 .build/
+!tests/duplicates.json

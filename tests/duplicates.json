@@ -1,0 +1,21 @@
+{
+  "saved": {"company": "Sample", "title": "AI Adoption Manager", "location": "Berlin", "url": "https://jobs.sample.example/view/1234567", "stage": "rejected"},
+  "same": [
+    {"company": "Sample SE"},
+    {"company": "Sample GmbH & Co. KG"},
+    {"title": "AI Adoption Manager (m/f/d)"},
+    {"title": "AI Adoption Manager (all genders)"},
+    {"title": "AI Adoption Manager*in"},
+    {"location": "Not captured"},
+    {"location": ""},
+    {"location": "Berlin, Germany"},
+    {"url": "https://board.example/99887766", "ref": "99887766"},
+    {"url": "https://jobs.sample.example/careers/ai-adoption"}
+  ],
+  "different": [
+    {"company": "Sampler"},
+    {"title": "AI Adoption Director"},
+    {"location": "Munich"},
+    {"url": "https://jobs.sample.example/view/7654321"}
+  ]
+}

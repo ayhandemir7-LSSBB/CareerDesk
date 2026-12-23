@@ -42,7 +42,7 @@ def digest(report,url):
     if not report['baseline']:body.append('First search includes earlier postings.')
     if not count:body.append('No new roles cleared all requirements today.')
     body+=['', 'Review the daily results',url.rstrip('/')+'/?view=find&daily=1','',
-           'Strong matches require Berlin eligibility, no mandatory German, Match ≥ 75, Fit ≥ 75 and Win ≥ 45. Unspecified language has no penalty.',
+           'Strong matches require Berlin eligibility, no mandatory German, no missing must-have, Match ≥ {}, Fit ≥ {} and Win ≥ {}. Unspecified language has no penalty.'.format(d.MIN_MATCH,d.MIN_FIT,d.MIN_WIN),
            'Scores are estimates. Win is not a probability.','']
     items=fresh[:10]+review[:min(3,10-len(fresh[:10]))]
     for j in items:
@@ -51,7 +51,7 @@ def digest(report,url):
         scores=j['scores']
         work=scores.get('work',{})
         details=' · '.join(filter(None,[j['location'],j['source'],work.get('language'),work.get('workplace')]))
-        marks='    '.join(k.title()+' '+str(scores[k])+'/100' for k in ('match','fit','win'))
+        marks='    '.join(k.title()+' '+str(scores[k])+'/100' for k in ('match','fit'))+'    Win '+str(d.win_band(scores['win']) or '–').lower()
         body.extend([j['title']+' · '+j['company'],marks,details,*scores['checks'][:1],j['url'],''])
     if count+len(review)>len(items):body.append('Open Career Desk to see the remaining results.')
     from urllib.parse import quote
@@ -242,7 +242,7 @@ def email_html(body,fresh,count,report,url):
         '<h1 style="font-size:26px;margin:6px 0">'+str(count)+' new '+('match' if count==1 else 'matches')+'</h1>',
         esc(body[2])+' '+esc(body[3])+'</div><p>'+link(url.rstrip('/')+'/?view=find&daily=1','Review daily results in Career Desk')+'</p>']
     if not report['baseline']:parts.append('<p>Your first report includes earlier postings seen for the first time.</p>')
-    parts.append('<p style="font-size:14px"><b>Match</b> weighs skills and workplace requirements. Unconfirmed language carries no penalty. <b>Fit</b> weighs the role, level and location. <b>Win</b> estimates competitive standing. Scores are estimates out of 100. Win is not a probability. A dash means the posting needs more detail.</p>')
+    parts.append('<p style="font-size:14px"><b>Match</b> asks whether the posting describes your kind of work. <b>Fit</b> asks what your profile proves. One missing must-have caps it at 55. <b>Win</b> starts from Fit and drops for open requirements and recent rejections. Match and Fit are estimates out of 100. Win is not a probability. A dash means the posting needs more detail.</p>')
     last=None
     for j in fresh:
         if j['tier']!=last:
@@ -252,7 +252,7 @@ def email_html(body,fresh,count,report,url):
         parts.append('<div style="background:white;border:1px solid #dfe6e2;padding:16px;border-radius:12px;margin:12px 0"><b>'+esc(j['company'])+'</b><h2 style="margin:5px 0 12px;font-size:18px">'+esc(j['title'])+'</h2>')
         parts.append('<table role="presentation" width="100%" style="border-spacing:3px"><tr>')
         for k,bg,fg in [('match','#edf1f8','#284d76'),('fit','#ddf3e7','#075c4f'),('win','#f2eefb','#513a7c')]:
-            score=scores[k]
+            score=d.win_band(scores[k]) if k=='win' else scores[k]
             parts.append(f'<td width="33%" align="center" style="border-radius:8px;padding:8px 2px;background:{bg};color:{fg}"><b>{k.title()}</b><br><span style="font-size:23px;font-weight:bold">{score if score is not None else "–"}</span></td>')
         parts.append('</tr></table><p style="font-size:14px">'+esc(j['location'][:120])+' · '+esc(j['source'])+'</p>')
         work=scores.get('work',{})

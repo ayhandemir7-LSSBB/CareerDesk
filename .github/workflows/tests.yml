@@ -1,0 +1,33 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-liberation
+      - run: pip install -r requirements.txt
+      - name: Scores, search and records
+        run: python -m unittest discover -s tests -t .
+      - run: npm install --no-save --no-package-lock jsdom@31
+      - name: Interface
+        run: |
+          for test in github_ui interactions scoring_ui search_ui tailoring tailoring_ui; do
+            node "tests/test_$test.js"
+          done
+          TEST_OLD_DRAFT=1 node tests/test_tailoring_ui.js

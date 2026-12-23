@@ -215,6 +215,45 @@ def record(profile, year):
     return facts
 
 
+def overview(profile, year):
+    """List the facts for the form under Your data."""
+    facts = record(profile, year)
+    return dict(
+        level=facts["level"], team=facts["team"], leading=facts["leading"], budget=facts["budget"],
+        languages=facts["languages"], tools=facts["tools"], certificates=facts["certificates"],
+        areas=[dict(id=key, name=name, years=facts["areas"].get(key), shown=key in facts["areas"])
+               for key, (name, _) in AREAS.items()],
+        choices=dict(languages=list(LANGUAGES), tools=list(TOOLS)),
+    )
+
+
+def corrections(profile, values, year):
+    """Keep only checked answers that differ from the CV."""
+    def number(value, top):
+        if value in ("", None):
+            return None
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= top:
+            raise ValueError("Enter years between 0 and 60 and a realistic team size.")
+        return round(value, 1)
+
+    if not isinstance(values, dict) or not isinstance(values.get("areas"), dict) or not set(values["areas"]) <= set(AREAS):
+        raise ValueError("Check the facts and try again.")
+    if values.get("level") not in LEVELS or not isinstance(values.get("budget"), bool):
+        raise ValueError("Choose your degree and budget experience.")
+    given = dict(level=values["level"], budget=values["budget"], leading=number(values.get("leading"), 60),
+                 team=int(number(values.get("team"), 100000) or 0))
+    for name, known in (("languages", LANGUAGES), ("tools", TOOLS)):
+        chosen = values.get(name)
+        if not isinstance(chosen, list) or not set(chosen) <= set(known):
+            raise ValueError("Choose " + name + " from the list.")
+        given[name] = [x for x in known if x in chosen]
+    start = record({k: v for k, v in profile.items() if k != "facts"}, year)
+    saved = {k: v for k, v in given.items() if v != start[k]}
+    years = {k: number(v, 60) for k, v in values["areas"].items()}
+    saved["areas"] = {k: v for k, v in years.items() if v is not None and v != start["areas"].get(k)}
+    return saved
+
+
 CERTIFICATES = {
     "KI-Manager (IHK)": r"\b(?:ihk ki manager\w*|ki manager\w*(?: in)? ihk|ki manager\w* certificate|ai manager certificate)\b",
     "Lean Six Sigma Black Belt": r"\bblack belt\b",
@@ -279,7 +318,8 @@ def compare(found, need, facts):
     best = MISSING
     for area in found:
         options = {area, *BROAD.get(area, ())}
-        held = [facts["areas"][a] for a in options if a in facts["areas"]]
+        # Zero years in the saved facts means no experience.
+        held = [facts["areas"][a] for a in options if facts["areas"].get(a, 0) != 0]
         if not held:
             continue
         years = max((y for y in held if y is not None), default=None)

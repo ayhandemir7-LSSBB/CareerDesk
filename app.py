@@ -18,10 +18,10 @@ from threading import RLock
 import gradio as gr
 import site_icons
 from backend.documents import render, log_export, named_role
-from backend import providers
+from backend import providers, requirements
 from backend.jobs import read_board, import_posting
 from backend.schedule import Search
-from backend.discovery import rate, owner_facts, rejections, company_name
+from backend.discovery import rate, owner_facts, rejections, company_name, this_year
 from backend.mailer import Mail
 
 ROOT = Path(__file__).resolve().parent
@@ -222,6 +222,19 @@ def my_facts():
     return owner_facts(data["profile"]) if data else None
 
 
+def save_facts(values, expected):
+    """Change the scoring facts only. The rest of the profile stays protected."""
+    with LOCK:
+        data = read()
+        if not data or data["revision"] != expected:
+            raise ValueError("Your board changed. Reload before changing your facts.")
+        data["profile"]["facts"] = requirements.corrections(data["profile"], values, this_year())
+        validate(data)
+        ratings = board_ratings(data)
+        _write_validated(data, expected)
+        return {"state": data, "ratings": ratings}
+
+
 def check_score_coverage(data):
     """Startup diagnostic. Only aggregate counts go to the service log."""
     if not data:
@@ -251,6 +264,10 @@ def command(payload):
             return {"images": portfolio_images(payload.get("album"))}
         if action in ("trash", "restore", "purge"):
             return change_record(action, payload["id"], payload["expected"])
+        if action == "facts":
+            return {"facts": requirements.overview(read()["profile"], this_year())}
+        if action == "save_facts":
+            return save_facts(payload["facts"], payload["expected"])
         if action == "load":
             data=read()
             return {"state":data, "ratings":board_ratings(data) if data else {}}

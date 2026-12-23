@@ -107,7 +107,7 @@ class DiscoveryTests(unittest.TestCase):
         self.assertIsNone(d.rate(vacancy())['match'])
         msg=digest(dict(jobs=[dict(full,new=True,company='<img src=x>')],checked=10,sources=[],baseline=True,at='2026-12-17 08:00'), 'https://example.org')
         self.assertIn('Fit '+str(estimated['fit'])+'/100',msg['body'])
-        self.assertIn('Win '+str(estimated['win'])+'/100',msg['body'])
+        self.assertIn('Win '+estimated['winBand'].lower(),msg['body'])
         self.assertIn('Match '+str(estimated['match'])+'/100',msg['body'])
         self.assertIn('Win</b>',msg['html'])
         self.assertIn('&lt;img src=x&gt;',msg['html'])

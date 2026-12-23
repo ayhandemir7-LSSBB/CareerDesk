@@ -1,10 +1,15 @@
 """Quality checks for Match, Fit and Win. The person, employers and postings are invented."""
 
+import json
+import tempfile
 import unittest
 from datetime import date
+from pathlib import Path
+from unittest.mock import patch
 
 from backend import discovery as d
 from backend import german_boards, requirements
+from backend.schedule import Search
 
 YEAR = 2026.9
 PROFILE = {
@@ -169,25 +174,58 @@ class Scores(unittest.TestCase):
 
 
 class Duplicates(unittest.TestCase):
-    saved = dict(company="Sample", title="AI Adoption Manager", location="Berlin",
-                 url="https://jobs.sample.example/view/1234567", stage="rejected")
+    # tests/test_scoring_ui.js reads the same cases, so app and browser agree.
+    cases = json.loads((Path(__file__).parent / "duplicates.json").read_text())
 
-    def known(self, **fields):
-        return d.known_role({**self.saved, "url": "https://board.example/x", **fields}, [self.saved])
+    def known(self, fields):
+        row = {**self.cases["saved"], "url": "https://board.example/x", **fields}
+        return d.known_role(row, [self.cases["saved"]])
 
     def test_same_job_from_another_source(self):
-        for fields in (dict(company="Sample SE"), dict(company="Sample GmbH & Co. KG"),
-                       dict(title="AI Adoption Manager (m/f/d)"), dict(title="AI Adoption Manager (all genders)"),
-                       dict(location="Not captured"), dict(location=""), dict(location="Berlin, Germany"),
-                       dict(url="https://board.example/99887766", ref="99887766")):
+        for fields in self.cases["same"]:
             with self.subTest(str(fields)):
-                self.assertTrue(self.known(**fields))
+                self.assertTrue(self.known(fields))
 
     def test_different_jobs_stay_separate(self):
-        for fields in (dict(company="Sampler"), dict(title="AI Adoption Director"), dict(location="Munich"),
-                       dict(url="https://jobs.sample.example/view/7654321")):
+        for fields in self.cases["different"]:
             with self.subTest(str(fields)):
-                self.assertFalse(self.known(**fields))
+                self.assertFalse(self.known(fields))
+
+    def test_search_leaves_out_known_and_deleted_roles(self):
+        saved = dict(self.cases["saved"], id="1", description="")
+        found = d.row("Sample SE", "AI Adoption Manager (m/w/d)", "Berlin", "https://board.example/99887766",
+                      "Arbeitnow", TASKS + USUAL)
+        other = d.row("Sampler", "AI Adoption Manager", "Berlin", "https://board.example/11223344", "Arbeitnow", TASKS + USUAL)
+        with tempfile.TemporaryDirectory() as folder, patch.object(d, "REGIONAL", ("Arbeitnow",)), patch.object(
+            d, "BOARDS", {}
+        ), patch.object(d, "feed", return_value=[found, other]):
+            desk = Search(Path(folder), lambda: dict(jobs=[], trash=[saved], profile=PROFILE), True)
+            desk.start("daily", sync=True)
+            self.assertFalse(desk.error)
+            jobs = desk.status("daily")["report"]["jobs"]
+        self.assertEqual([j["company"] for j in jobs], ["Sampler"])
+        self.assertTrue([n for n in jobs[0]["scores"]["requirements"] if n["status"] == requirements.MET])
+
+
+class SavedFacts(unittest.TestCase):
+    def answers(self, **changes):
+        shown = requirements.overview(PROFILE, YEAR)
+        return dict({k: shown[k] for k in ("level", "team", "leading", "budget", "languages", "tools")},
+                    areas={a["id"]: a["years"] for a in shown["areas"]}) | changes
+
+    def test_only_differences_are_kept(self):
+        self.assertEqual(requirements.corrections(PROFILE, self.answers(), YEAR), {"areas": {}})
+        saved = requirements.corrections(PROFILE, self.answers(leading=9, areas={"sales": 9}), YEAR)
+        self.assertEqual(saved, {"leading": 9, "areas": {"sales": 9}})
+        facts = requirements.record(dict(PROFILE, facts=saved), YEAR)
+        ask = "8+ years of experience in sales leadership.\n8+ years of experience leading people."
+        self.assertEqual(tier(rate(ask, facts=facts)), "strong")
+
+    def test_wrong_answers_are_refused(self):
+        for change in (dict(leading=-1), dict(team="many"), dict(level="professor"), dict(languages=["klingon"]),
+                       dict(areas={"other": 2}), dict(areas={"sales": 99}), dict(budget="yes")):
+            with self.subTest(str(change)), self.assertRaises(ValueError):
+                requirements.corrections(PROFILE, self.answers(**change), YEAR)
 
 
 class KiManager(unittest.TestCase):

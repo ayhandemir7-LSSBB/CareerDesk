@@ -106,11 +106,12 @@ def city(location):
     return '' if location in ('','not captured','unknown','tbd','remote') else location
 
 def listing_numbers(url):
-    return set(re.findall(r'\d{5,}',str(url or '')))
+    return set(re.findall(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|\d{5,}',str(url or '').lower()))
 
 def known_role(j,saved):
     """Find a saved, closed or deleted entry for the same job, whatever its source.
 
+    Keep these rules in step with dedup() in frontend/engine.js.
     Two listings on one employer site with different numbers are separate jobs.
     """
     name=(company_name(j['company']),role_name(j['title']))
@@ -680,8 +681,11 @@ def preference_key(j):
     return stable(j.get('url','').split('?utm_')[0])
 
 
+def this_year():
+    return datetime.now().year+datetime.now().month/12
+
 def owner_facts(profile):
-    return requirements.record(profile,datetime.now().year+datetime.now().month/12)
+    return requirements.record(profile,this_year())
 
 REMEMBER = 183  # Days in which an earlier rejection still weighs on Win.
 
