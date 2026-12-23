@@ -369,6 +369,12 @@ def open_background(raw):
     return any(x and not areas(x) for x in options)
 
 
+def alternatives(raw):
+    """Split "in insurance, finance, strategy or data" into the fields it accepts."""
+    listed = re.search(r"\b(?:in|im|with|mit)\b((?:(?!\b(?:in|im|with|mit)\b)[^.;()])+?\b(?:or|oder)\b[^.;()]+)", raw, re.I)
+    return [areas(clean(x)) for x in re.split(r",|/|\b(?:or|oder)\b", listed[1])] if listed else []
+
+
 def compare(found, need, facts):
     """Best answer among the alternatives a clause offers."""
     best = MISSING
@@ -484,6 +490,9 @@ def check(text, facts, title=""):
         length = need or (2 if re.search(MANY, low) else 0)
         # "Or a related field" helps with a few years, not with eight or more.
         soft = (need < 8 and bool(re.search(OPEN, low))) or (not need and open_background(raw))
+        # One proven field from such a list is enough, whatever industry stands beside it.
+        if sectors and any(compare(option, length, facts) == MET for option in alternatives(raw) if option):
+            sectors = []
         for group in filter(None, (narrow, work, sectors)):
             status = compare(group, length, facts)
             if status == MISSING and soft:
