@@ -141,19 +141,21 @@ async function internalNames(){
   {id:'o',name:'OpenDesk · public project',tags:[],claim:'Built OpenDesk to plan the work of a service team.'}]});
  const named=[{text:'Sorting emails: built ReturnsBot to sort customer service emails with written rules.',sources:['r']},{text:'Planning: built OpenDesk to plan the work of a service team.',sources:['o']},...highlights.slice(2)];
  const clean=[{text:'Sorting emails: built a system to sort customer service emails with written rules.',sources:['r']},...named.slice(1)];
- const page=await open(true,[{...nothing,reply:'Ready.',summary,highlights:named,letter},{...nothing,reply:'Fixed.',highlights:clean},
+ const page=await open(true,[{...nothing,reply:'Ready.',summary,highlights:named,letter:letter+'\nI built ReturnsBot.'},{...nothing,reply:'Fixed.',highlights:clean,letter},
   {...nothing,reply:'Shorter.',letter:letter.replace('analyse','read')},{...nothing,reply:'Named.',summary:summary+' More.',highlights:named}],[...evidence,...bot]);
  await editor(page);
  const {q,d,click,type,sent}=page, create=()=>!!d.querySelector('[data-act="chatStart"]'), asked=()=>sent.filter(x=>x.action==='chat').length;
  await click('chatAts');A.match(q('.chatLog').textContent,/I changed nothing/);A.equal(asked(),0);A.ok(create());
  await click('chatStart');A.ok(!create());A.equal(asked(),2);
- // Only the internal name is sent back. OpenDesk is a public project.
- A.equal(sent.findLast(x=>x.action==='chat').messages.at(-1).text,S.fix+'The text says “ReturnsBot”. This is an internal project name. Say what it is or does instead.');
+ // Only the internal name is sent back, for each document. OpenDesk is a public project.
+ const rest=' says “ReturnsBot”. This is an internal project name. Say what it is or does instead.';
+ A.equal(sent.findLast(x=>x.action==='chat').messages.at(-1).text,S.fix+'The CV'+rest+'\n- The cover letter'+rest);
  A.equal(q('#b0').value,clean[0].text);A.doesNotMatch(q('.chatMessage:last-child').textContent,/internal/);
  // The applicant types the name into the CV. A change to the letter leaves the CV alone.
  type('b0',named[0].text);await click('tab','letter');type('chatText','Shorter');await click('chatSend');A.equal(asked(),3);
- // The applicant asks for the name.
- await click('tab','cv');type('chatText','Name ReturnsBot in the CV');await click('chatSend');A.equal(asked(),4);A.equal(q('#b0').value,named[0].text);page.w.close();
+ // The applicant asks for the name. It stays and is only listed.
+ await click('tab','cv');type('chatText','Name ReturnsBot in the CV');await click('chatSend');A.equal(asked(),4);A.equal(q('#b0').value,named[0].text);
+ A.match(q('.chatMessage:last-child').textContent,/The CV says “ReturnsBot”/);A.match(q('.chatChange').textContent,/Your CV is ready/);page.w.close();
 }
 // The outreach message uses the same chat. The first name and the recipient never leave the app.
 async function outreach(){
@@ -224,19 +226,19 @@ function checks(){
  A.match(S.panel(S.newChat(),old,'cv',{e:String,btn:String}),/older format/);
  A.ok(T.closest(job,profile,draft,evidence).length<=20);
  // One wrong letter in the employer's name, also in the first word of a sentence, and words that only this app uses.
- const says=(company,text)=>S.checks({...job,company},profile,{...draft,letter:draft.letter+'\n\n'+text},evidence).filter(n=>n.startsWith('The text says'));
- for(const wrong of ['Birchwoood','Birchwod','Birchwoud'])A.deepEqual(says('Birchwood GmbH',wrong+' needs one owner.'),['The text says “'+wrong+'”. The employer is “Birchwood”.']);
+ const says=(company,text)=>S.checks({...job,company},profile,{...draft,letter:draft.letter+'\n\n'+text},evidence).filter(n=>/^The .+ says “/.test(n));
+ for(const wrong of ['Birchwoood','Birchwod','Birchwoud'])A.deepEqual(says('Birchwood GmbH',wrong+' needs one owner.'),['The cover letter says “'+wrong+'”. The employer is “Birchwood”.']);
  A.deepEqual(says('Birchwood Services',"Birchwood needs one owner. BIRCHWOOD's team, Birchwoods, Birchweld, birchwod and Service design are fine."),[]);
- A.deepEqual(says('Quality Contact','Contract terms and Quality.'),['The text says “Contract”. The employer is “Contact”.']);
+ A.deepEqual(says('Quality Contact','Contract terms and Quality.'),['The cover letter says “Contract”. The employer is “Contact”.']);
  A.deepEqual(S.misspelled({company:'Quality Contact',title:'',description:''},'Contract terms','a contact centre'),[]); // an ordinary word in the name
  A.deepEqual(S.misspelled({company:'Quality Contact',title:'',description:'Contract work'},'Contract terms',''),[]); // a word of the posting
  A.match(says('Cedar','My evidence does not show SAP.')[0],/says “My evidence”.*Say directly/);A.match(says('Cedar','The evidence doesn’t show SAP.')[0],/says “evidence doesn’t”/);
- // Titles that read like a name. Ordinary titles, short forms and names that the posting, a comment or a public project uses are fine.
+ // Titles that read like a name. Ordinary titles, short forms and names that the posting or a public project uses are fine.
  const row=(id,name)=>({id,name,tags:[],claim:'Built a tool for customer service team '+id+' with written rules.'});
  const pack2=T.pack({format:'career-evidence-v1',projects:[row('q1','ReturnsBot · pilot'),row('q2','Care in a Box (EU) toolkit'),row('q3','Operating model · rollout'),row('q4','SOP · template'),row('q5','OpenDesk · public')]});
- const inText=(text,kinds=['letter'],allowed='OpenDesk',role=job)=>S.internal(role,profile,{...draft,letter:text},pack2,kinds,allowed).map(n=>n.match(/“(.+?)”/)[1]);
+ const inText=(text,kinds=['letter'],allowed='OpenDesk',role=job)=>S.internal(role,profile,{...draft,letter:text},pack2,kinds,allowed).map(x=>x.name);
  A.deepEqual(inText('ReturnsBot and Care in a Box. Operating model, SOP and OpenDesk.'),['ReturnsBot','Care in a Box']);
- A.deepEqual(inText('ReturnsBot',['cv','contact']),[]);A.deepEqual(inText('ReturnsBot',['letter'],'Use ReturnsBot'),[]);
+ A.deepEqual(inText('ReturnsBot',['cv','contact']),[]);
  A.deepEqual(inText('ReturnsBot',['letter'],'',{...job,description:'You know ReturnsBot.'}),[]);
  for(const [kind,field] of [['cv',{tag:'ReturnsBot'}],['cv',{intro:'ReturnsBot'}],['cv',{bullets:['ReturnsBot']}],['contact',{contact:'ReturnsBot'}]])A.equal(S.internal(job,profile,{...draft,...field},pack2,[kind],'').length,1);
  A.ok(!S.complete({total:0,possible:[],gaps:[]})&&!S.complete({total:2,possible:['SAP'],gaps:[]})); // without known terms only the model can help

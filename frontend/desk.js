@@ -1335,10 +1335,11 @@ async function chatAction(a,id,update){
  capture(); // keeps what was typed while the assistant was writing
  const old=score(), before=Assistant.versions(draft);
  const changed=()=>Object.keys(before).filter(kind=>!Assistant.same(before[kind],Assistant.copy[kind](draft)));
- // The applicant may name a project. Own public projects are no secret either.
- const allowed=[...messages.filter(m=>m.role==='user').map(m=>m.text),...projects().map(x=>x.name)].join('\n');
+ // A name from a comment is only listed, never corrected, because the applicant may want it. Own public projects are no secret.
+ const comments=messages.filter(m=>m.role==='user').map(m=>m.text).join('\n');
+ const internal=commented=>Assistant.internal(j,p,draft,evidence,changed(),projects().map(x=>x.name).join('\n')).filter(x=>comments.includes(x.name)===commented).map(x=>x.note);
  const use=async answer=>{
-   const open=[...Assistant.apply(draft,answer),...Assistant.checks(j,p,draft,evidence),...Assistant.internal(j,p,draft,evidence,changed(),allowed)];
+   const open=[...Assistant.apply(draft,answer),...Assistant.checks(j,p,draft,evidence),...internal(false)];
    // The real PDF shows whether the CV still has two pages and the letter one.
    for(const kind of changed())if(kind!=='contact')try{await api('pdf',{kind,rows:Desk.pages(j,p,draft)[kind]})}catch(err){open.push(err.message)}
    return open;
@@ -1351,7 +1352,7 @@ async function chatAction(a,id,update){
    try{problems=await use(await ask([...messages,{role:'assistant',text:reply.reply},{role:'user',text:Assistant.fix+wrong.join('\n- ')}]))}catch{}
  }
  const kinds=changed(), info=kinds.includes('cv')?Assistant.progress(old,score(),before.cv,draft):kinds.length?[]:['No text changed.'];
- chat.messages=[...messages,{role:'assistant',text:reply.reply||'Done.',info,notes:[...problems,...Assistant.mentions(j,p,draft,evidence)]}];
+ chat.messages=[...messages,{role:'assistant',text:reply.reply||'Done.',info,notes:[...problems,...internal(true),...Assistant.mentions(j,p,draft,evidence)]}];
  for(const kind of kinds){chat.before[kind]=before[kind];chat.after[kind]=Assistant.copy[kind](draft);dirty=true}
  chat.problems=problems.length;chat.last=kinds;
  if(chat.text.trim()===text)chat.text='';
