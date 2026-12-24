@@ -25,6 +25,8 @@ const initial=s=>s.replace(/[^\p{L}\p{N} ]/gu,'').split(/ +/).slice(0,2).map(x=>
 const profileLink=j=>Desk.safe(j.url)?'<a class="button" href="'+e(Desk.safe(j.url))+'" target="_blank" rel="noopener noreferrer">'+icon('link')+' Employer posting</a>':'';
 const val=id=>q('#'+id).value.trim();
 let ratings={}, state, view='today',collection='iron',origin='', selected='', term='', filter='', hits=[],busy=false, dirty=false, edit=null, draft=null,mode='',tab='cv';
+// For the assistant. This stays in the browser tab and is never saved.
+let ai=false, chat=null, found=null, ticked=new Set();
 const active=()=>state.jobs.find(j=>j.id===selected);
 async function api(action,values={}){
  const res=await server.command({action,...values});
@@ -198,8 +200,8 @@ function guide(){
  const step=(n,label,desc,action)=>'<div class="step"><b>'+n+'</b><div><h3>'+label+'</h3><p>'+desc+'</p>'+action+'</div></div>';
  q('#canvas').innerHTML=top('Start wherever you are in your job search.',false)+'<section class="guide">'+
  step(1,'Bring in a job','Use Add posting for a link or copied job text. Use Find jobs to search employer feeds and job boards. Choose a focus or start with your profile. Save your preferred filters under Daily search.',btn('add','Add posting','quiet')+btn('go','Find jobs','quiet','find'))+
- step(2,'Decide whether to apply','Choose a saved role. Check the original requirements and any language or location gaps. Shortlist a good fit or dismiss it. The match is a keyword guide.',btn('go','See saved roles','quiet','saved'))+
- step(3,'Prepare your documents','Open the role and choose Prepare application. Review your evidence, edit the CV and letter, then download each PDF. You can also copy a message for outreach.',btn('go','Find a saved draft','quiet','drafts')+btn('go','Explore projects','quiet','stories'))+
+ step(2,'Decide whether to apply','Choose a saved role. Check the original requirements and any language or location gaps. Shortlist a good fit or dismiss it. The match is a keyword guide. Check duplicates marks roles that you applied to before.',btn('go','See saved roles','quiet','saved'))+
+ step(3,'Prepare your documents','Open the role and choose Prepare application. '+(ai?'Ask the assistant to write or change the CV and letter. Check the facts, then download each PDF.':'Review your evidence, edit the CV and letter, then download each PDF.')+' You can also copy a message for outreach.',btn('go','Find a saved draft','quiet','drafts')+btn('go','Explore projects','quiet','stories'))+
  step(4,'Record what happened','Apply on the employer’s site yourself. Set the role to Applied and save the date. Record replies or interviews in Applications. Only your private job summary can be emailed. Employers are never contacted.',btn('go','Track applications','quiet','active')+btn('go','Review your application log','quiet','analysis'))+
  step(5,'Check back','Follow-ups lists applications after seven days or on the date you choose. Check your inbox, then update the stage or schedule another review.',btn('go','See follow-ups','quiet','follow'))+'</section>';
 }
@@ -226,7 +228,8 @@ function tracker(){
  const roleTabs=tabs.length?'<div class="tabs"'+glide('roles','Role lists')+'>'+tabs.map(k=>choice('go',title[k]+' <small>'+count(k)+'</small>',k,view===k)).join('')+'</div>':'';
  const stageBar=Object.keys(choices).length>1?'<div class="stageBar"'+glide('stages','Filter by stage')+'>'+
    Object.entries({'':'All stages',...choices}).map(([key,label])=>choice('stageFilter',label,key,key===filter)).join('')+'</div>':'';
- q('#canvas').innerHTML='<header><div><h1>'+title[parent]+'</h1><p>'+hints[parent]+'</p></div>'+btn('add',icon('add')+'Add posting','outline')+'</header>'+roleTabs+
+ q('#canvas').innerHTML='<header><div><h1>'+title[parent]+'</h1><p>'+hints[parent]+'</p></div><div class="actions">'+(here('saved')?btn('checkDuplicates',icon('all')+'Check duplicates','outline'):'')+btn('add',icon('add')+'Add posting','outline')+'</div></header>'+roleTabs+
+ (found&&here('saved')?Assistant.duplicates(found,ticked,state.jobs,{e,btn,when,stages}):'')+
  '<div class="trackerKey">Scores out of 100 · ≈ means a provisional score based on limited posting details.</div><section class="list"><div class="tools"><input type="search" id="search" aria-label="Search jobs" placeholder="Search company, job title or notes" value="'+e(term)+'">'+stageBar+'</div><div id="rows"></div></section>';
  ui.reveal(q('.tabs .chosen'));ui.reveal(q('.stageBar .chosen'));drawList();
 }
@@ -766,7 +769,7 @@ async function recordAction(action,id){
  notice(action==='trash'?'Moved to Trash. You can restore the entry below.':'Entry permanently deleted.');
 }
 function backups(){
- q('#canvas').innerHTML=top('Keep a personal copy of your workspace.',false)+'<section><h2>'+state.jobs.length+' records</h2><p>Download your career profile, job history, notes and saved drafts in one private JSON file. Use it to initialise an empty installation.</p>'+btn('backup','Download backup','primary')+'</section>'+'<section id="facts"><h3>Facts for scoring</h3><p>Loading…</p></section>'+trashPanel()+evidenceImport()+analysis.historyPanel()+'<section><h3>Privacy</h3><p>Searches request public job listings. Daily searches and delivery settings stay on this installation, separate from your backup. Google can deliver the daily summary without reading your inbox. Drafts are prepared from your profile using local rules. Nothing is submitted to employers.</p><p>Keep your backup private and out of GitHub.</p></section>';
+ q('#canvas').innerHTML=top('Keep a personal copy of your workspace.',false)+'<section><h2>'+state.jobs.length+' records</h2><p>Download your career profile, job history, notes and saved drafts in one private JSON file. Use it to initialise an empty installation.</p>'+btn('backup','Download backup','primary')+'</section>'+'<section id="facts"><h3>Facts for scoring</h3><p>Loading…</p></section>'+trashPanel()+evidenceImport()+analysis.historyPanel()+'<section><h3>Privacy</h3><p>Searches request public job listings. Daily searches and delivery settings stay on this installation, separate from your backup. Google can deliver the daily summary without reading your inbox. '+(ai?'Drafts start from local rules. The assistant and Check duplicates send the text they need to OpenAI, without your name and contact details.':'Drafts are prepared from your profile using local rules.')+' Nothing is submitted to employers.</p><p>Keep your backup private and out of GitHub.</p></section>';
  drawFacts();
 }
 let facts=null;
@@ -802,8 +805,11 @@ function materials(){
  const j=active();
  const focus={'':'Automatic · match this posting',...Object.fromEntries(Desk.themes.map(t=>[t.name,t.name]))};
  const tabs={cv:'CV',letter:'Cover letter',contact:'Outreach'};
- q('#canvas').innerHTML='<div class="editor">'+goBack('Back to role')+'<h1>Application drafts</h1><p>'+e(j.company)+' · '+e(j.title)+'</p><section id="draftReview">'+draftingReport()+'</section><section class="draftPanel"><details class="regenerate"><summary>Change evidence focus · ' +e(draft.focus)+'</summary><p>Rebuilding replaces all three drafts. Save any edits you want to keep first.</p><div class="inline"><label>Evidence focus<select id="focus">'+opts(focus,draft.tailoring?.chosen?draft.focus:'')+'</select></label>'+btn('regenerate','Rebuild drafts')+'</div></details><div class="tabs"'+glide('drafts','Application documents')+'>'+Object.entries(tabs).map(([id,t])=>choice('tab',t,id,id===tab)).join('')+'</div>'+
- (tab==='cv'?input('tag','Headline',draft.tag)+input('intro','Executive summary',draft.intro,'',4)+draft.bullets.map((t,i)=>input('b'+i,'Highlight '+(i+1),t,'',3)).join('')+'<details><summary>Review remaining CV sections</summary>'+Desk.pages(j,state.profile,draft).cv.slice(6+draft.bullets.length).map(r=>r.kind==='page'?'<hr>':'<p class="'+(r.kind==='section'?'eyebrow':'')+'">'+e(r.text)+'</p>').join('')+'</details>':input(tab,tabs[tab],draft[tab],'',tab==='letter'?18:10))+
+ // With the assistant on, each highlight shows the evidence behind it.
+ const evidence=ai?Tailoring.sources(state.profile,state.evidence):[];
+ const source=i=>{const x=Tailoring.sourceOf(draft.tailoring?.refs?.[i],evidence);return x?'<details class="source"><summary>Source · '+e(x.name)+'</summary><p>'+e(Tailoring.sourceText(x))+'</p></details>':''};
+ q('#canvas').innerHTML='<div class="editor">'+goBack('Back to role')+'<h1>Application drafts</h1><p>'+e(j.company)+' · '+e(j.title)+'</p><section id="draftReview">'+draftingReport()+'</section>'+(ai?Assistant.panel(chat,draft,{e,btn}):'')+'<section class="draftPanel"><details class="regenerate"><summary>Change evidence focus · ' +e(draft.focus)+'</summary><p>Rebuilding replaces all three drafts. Save any edits you want to keep first.</p><div class="inline"><label>Evidence focus<select id="focus">'+opts(focus,draft.tailoring?.chosen?draft.focus:'')+'</select></label>'+btn('regenerate','Rebuild drafts')+'</div></details><div class="tabs"'+glide('drafts','Application documents')+'>'+Object.entries(tabs).map(([id,t])=>choice('tab',t,id,id===tab)).join('')+'</div>'+
+ (tab==='cv'?input('tag','Headline',draft.tag)+input('intro','Executive summary',draft.intro,'',4)+draft.bullets.map((t,i)=>input('b'+i,'Highlight '+(i+1),t,'',3)+source(i)).join('')+'<details><summary>Review remaining CV sections</summary>'+Desk.pages(j,state.profile,draft).cv.slice(6+draft.bullets.length).map(r=>r.kind==='page'?'<hr>':'<p class="'+(r.kind==='section'?'eyebrow':'')+'">'+e(r.text)+'</p>').join('')+'</details>':input(tab,tabs[tab],draft[tab],'',tab==='letter'?18:10))+
  '<p>'+(tab==='contact'?'Personalise the message before sending it yourself.':'Check the facts before downloading. After you apply, return to the role and set its stage to Applied.')+'</p><div class="actions draftActions">'+btn('saveDraft','Save drafts','outline')+(tab==='contact'?btn('copy','Copy message','primary'):btn('pdf','Download '+(tab==='cv'?'CV':'letter')+' PDF','primary'))+'</div></section><details><summary>Original posting</summary><p class="posting">'+e(j.description)+'</p></details></div>';
 }
 function openJob(j){
@@ -1287,6 +1293,51 @@ async function exportPdf(job,kind,saveFirst,update){
  download(data,name+'.pdf','application/pdf');
  notice('PDF downloaded. Review it before applying.');
 }
+// Marks roles that were applied to before or are saved twice. Only the ticked saved roles move to Trash.
+async function duplicateAction(a,update){
+ if(a==='checkDuplicates'){found=await api('check_duplicates');ticked.clear();return tracker()}
+ if(a==='closeDuplicates'){found=null;return tracker()}
+ if(a==='tickDuplicates'){found.marks.forEach(m=>ticked.add(m.id));return tracker()}
+ const ids=group('saved').map(j=>j.id).filter(id=>ticked.has(id));
+ if(!ids.length)throw Error('Tick at least one role first.');
+ const label=ids.length+' saved role'+(ids.length===1?'':'s');
+ if(!confirm('Move '+label+' to Trash with notes and drafts? You can restore them under Your data.'))return;
+ update('Moving…');
+ const reply=await api('trash_saved',{ids,expected:state.revision});
+ state=reply.state;ratings=reply.ratings;Desk.personalise(state.profile);ticked.clear();tracker();
+ notice('Moved '+label+' to Trash. You can restore them under Your data.');
+}
+// One chat for the CV and the cover letter. Changes appear in the fields. Save drafts stores them.
+async function chatAction(a,id){
+ capture();
+ if(a==='chatKeep'||a==='chatUndo'){
+   if(a==='chatUndo'){
+     if(!Assistant.same(Assistant.copy[id](draft),chat.after[id])&&!confirm('This also removes your own edits since the last reply. Continue?'))return;
+     Assistant.restore(draft,id,chat.before[id]);tab=id;dirty=true;
+   }
+   delete chat.before[id];materials();
+   return notice(a==='chatKeep'?'Kept. Choose Save drafts to store it.':'Previous version restored.');
+ }
+ const text={chatStart:Assistant.start,chatAts:Assistant.ats}[a]||val('chatText');
+ if(!text)throw Error('Write a comment first.');
+ const messages=[...chat.messages,{role:'user',text}];
+ const reply=await api('chat',Assistant.request(active(),state.profile,draft,state.evidence,messages));
+ capture(); // keeps what was typed while the assistant was writing
+ const score=()=>Assistant.keywords(active(),state.profile,draft,state.evidence), old=score();
+ const {before,notes}=Assistant.apply(draft,reply);
+ notes.push(...Assistant.checks(active(),state.profile,draft,state.evidence));
+ // The real PDF shows whether the CV still has two pages and the letter one.
+ for(const kind in before)try{await api('pdf',{kind,rows:Desk.pages(active(),state.profile,draft)[kind]})}catch(err){notes.push(err.message)}
+ const info=before.cv?Assistant.progress(old,score(),before.cv,draft):[];
+ chat.messages=[...messages,{role:'assistant',text:reply.reply||'Done.',info,notes}];
+ for(const kind in before){chat.before[kind]=before[kind];chat.after[kind]=Assistant.copy[kind](draft);dirty=true}
+ chat.text='';
+ if(before.letter&&!before.cv)tab='letter';
+ else if(before.cv&&(!before.letter||tab==='contact'))tab='cv';
+ materials();
+ q('#notice').hidden=true; // an earlier error no longer applies
+ const log=q('.chatLog');log.scrollTop=log.scrollHeight;
+}
 async function action(a,id,update){
  if(a==='savedCV'||a==='savedLetter'){
    const job=state.jobs.find(j=>j.id===id);
@@ -1417,10 +1468,13 @@ async function action(a,id,update){
    [...q('#filters').querySelectorAll('button[data-act="toggleChoice"]')].find(x=>x.dataset.id===id)?.focus({preventScroll:true});return
  }
  if(mode===''&&finderActive()&&q('#filters'))return searchAction(a,id);
+ if(a.endsWith('Duplicates'))return duplicateAction(a,update);
+ if(a.startsWith('chat'))return chatAction(a,id);
  if(a==='draft'){
    if(!active().draft&&!ready(active()))throw Error('Please add the full posting first.');
    if(!active().draft){update('Preparing drafts…');await ui.paint()}
    draft=active().draft?structuredClone(active().draft):Desk.draft(active(),state.profile,'',state.evidence);
+   if(ai)chat=Assistant.newChat();
    mode='draft';tab='cv';return render();
  }
  if(a==='previewDraft'){
@@ -1428,13 +1482,14 @@ async function action(a,id,update){
    update('Preparing preview…');await ui.paint();
    const focus=draft.tailoring?.chosen?draft.focus:'';
    draft=Desk.draft(active(),state.profile,focus,state.evidence);
+   if(ai)chat.before={};
    dirty=true;materials();
    return notice('Preview only. Save or download to replace your previous drafts.');
  }
  if(a==='regenerate'){
    if(!confirm('Rebuild all three drafts for the selected focus? Saving will replace your previous drafts.'))return;
    update('Rebuilding…');await ui.paint();
-   draft=Desk.draft(active(),state.profile,val('focus'),state.evidence);dirty=true;return materials();
+   draft=Desk.draft(active(),state.profile,val('focus'),state.evidence);if(ai)chat.before={};dirty=true;return materials();
  }
  if(a==='tab'){capture();tab=id;materials();q('.tabs .chosen').focus({preventScroll:true});return}
  if(['copy','pdf','saveDraft'].includes(a)){
@@ -1466,7 +1521,8 @@ root.addEventListener('click',async ev=>{
  ev.preventDefault();
  const glide=ui.glideFrom(b),act=b.dataset.act;
  const labels={scan:'Starting search…',preview:'Evaluating…',reevaluate:'Checking…',ocr:'Reading…',
-   extract:'Reading text…',post:'Saving…',scheduleSave:'Saving…',saveDraft:'Saving…',anDownload:'Preparing…'};
+   extract:'Reading text…',post:'Saving…',scheduleSave:'Saving…',saveDraft:'Saving…',anDownload:'Preparing…',
+   chatSend:'Writing…',chatStart:'Writing…',chatAts:'Writing…',checkDuplicates:'Comparing…'};
  const update=label=>ui.working(trigger,label);
  busy=true;
  try{
@@ -1482,6 +1538,8 @@ root.addEventListener('click',async ev=>{
 root.addEventListener('input',ev=>{
  const id=ev.target.id;
  if(id==='proofFile'){pendingProof=null;q('#proofPreview').innerHTML='';return}
+ if(id==='chatText'){chat.text=ev.target.value;return}
+ if(ev.target.dataset.duplicate){ticked[ev.target.checked?'add':'delete'](ev.target.dataset.duplicate);return}
  if(mode==='draft'&&id!=='focus'){clearTimeout(reviewTimer);reviewTimer=setTimeout(refreshDraft,320)}
  if(analysis.inputChange(ev.target))return;
  if(q('#postingPreview')&&['role','company','location','description','url'].includes(id))q('#postingPreview').innerHTML='';
@@ -1505,7 +1563,7 @@ root.addEventListener('input',ev=>{
 window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue=''}});
 const destination=new URLSearchParams(location.search).get('view');
 root.innerHTML=ui.skeleton(destination==='analysis'?'analysis':'jobs','Opening your workspace…');
-try{const loaded=await api('load');ratings=loaded.ratings||{};state=loaded.state;if(!state)return intro();Desk.personalise(state.profile);
+try{const loaded=await api('load');ratings=loaded.ratings||{};state=loaded.state;ai=!!loaded.ai;if(!state)return intro();Desk.personalise(state.profile);
  if (['find','analysis'].includes(destination))view=destination;
  render();q('#canvas').classList.add('handoff')}
 catch(err){root.textContent='Could not open Career Desk. '+err.message}

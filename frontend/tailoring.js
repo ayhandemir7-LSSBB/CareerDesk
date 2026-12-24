@@ -400,7 +400,7 @@ const Tailoring = (() => {
   function body(j,d) {
     let text=d.letter||'';
     for(const raw of [j.company,j.title,display(j.title),display(j.company),roleName(j)].filter(Boolean).sort((a,b)=>b.length-a.length))text=text.replaceAll(raw,'');
-    return text.split(/\n\n+/).filter(v=>!/^Dear |^Best regards/i.test(v)).join(' ');
+    return text.split(/\n\n+/).filter(v=>!/^Dear |^Best regards|^Sincerely/i.test(v)).join(' ');
   }
   function nearest(job,d,history) {
     let letter=0,cv=0,letterRole='',cvRole='';
@@ -421,11 +421,49 @@ const Tailoring = (() => {
     return {rows,samples,required:count(rows.filter(t=>t.kind==='required')),
       core:count(rows.filter(t=>t.kind!=='optional')),optional:count(rows.filter(t=>t.kind==='optional'))};
   }
+  // For the assistant. It may reword the evidence, but it must not add to it.
+  const sourceText=x=>distinct([x.claim,x.detail,x.story,x.summary,x.skill]).filter(Boolean).join(' ');
+  // One highlight can combine up to three examples. Their IDs are joined with a plus sign.
+  function sourceOf(id,evidence){
+    const parts=String(id||'').split('+').map(k=>evidence.find(x=>x.id===k));
+    if(parts.includes(undefined))return;
+    return parts.length===1?parts[0]:{id,name:parts.map(x=>x.name).join(' + '),claim:parts.map(sourceText).join(' ')};
+  }
+  const counts='zero one two three four five six seven eight nine ten eleven twelve'.split(' ');
+  const countWord=new RegExp('\\b(?:'+counts.slice(2).join('|')+')\\b','gi');
+  const figures=text=>metrics(text.replace(/\s?per ?cent\b/gi,'%').replace(countWord,w=>counts.indexOf(w.toLowerCase())))
+    .map(n=>n.replace(/\+$/,''));
+  const tools=dictionary.filter(t=>!t.action);
+  // Figures and tools in a text that its source does not contain.
+  function missing(text,source){
+    const known=figures(source), plain=norm(text), base=norm(source);
+    return distinct([...figures(text).filter(n=>!known.includes(n)),
+      ...tools.filter(t=>t.re.test(plain)&&!t.re.test(base)).map(t=>t.name)]);
+  }
+  // Reworded text stays linked if nothing is new and at least half of its words come from the source.
+  function linked(text,x){
+    const source=sourceText(x), base=norm(source), words=[...tokenSet(stripLabel(text))];
+    return words.length>2&&!missing(text,source).length&&words.filter(w=>base.includes(w.slice(0,5))).length*2>=words.length;
+  }
+  // The skill lines, without certificates and languages.
+  function skillRows(sections){
+    let skills=false;
+    return sections.filter(([kind,text])=>{
+      if(kind==='section')skills=/skills|competenc/i.test(text);
+      return kind==='skill'&&skills;
+    });
+  }
+  // The assistant gets the closest examples, not the whole profile.
+  function closest(j,p,d,extra=[],limit=20){
+    const rows=sources(p,extra), lead=p.themes.find(t=>t.name===d.focus)||p.themes[0], used=(d.tailoring.refs||[]).flatMap(id=>id.split('+'));
+    rank(j,p,rows,analyse(j),{...lead,point:d.tailoring.point},d.tailoring.chosen);
+    return rows.sort((a,b)=>used.includes(b.id)-used.includes(a.id)||b.score-a.score).slice(0,limit);
+  }
   function review(j,p,d,extra=[],history=[]) {
     const front=[d.intro,...d.bullets].join(' ');
     const sections=d.tailoring?.sections||p.sections;
     const full=[d.tag,front,...sections.map(x=>x[1])].join(' ');
-    const evidence=sources(p,extra), byId=new Map(evidence.map(x=>[x.id,x]));
+    const evidence=sources(p,extra);
     const analysis=analyse(j);
     const current=coverage(j,full);
     // Compare manual edits with the current evidence, never a self-asserted approval flag.
@@ -433,9 +471,9 @@ const Tailoring = (() => {
     const original=d.tailoring&&lead?create(j,p,extra,{...lead,point:d.tailoring.point},d.tailoring.chosen):null;
     const edited=!!original&&(d.intro!==original.intro||d.tag!==original.tag||d.letter!==original.letter||JSON.stringify(d.bullets)!==JSON.stringify(original.bullets)||JSON.stringify(sections)!==JSON.stringify(original.tailoring.sections));
     const refs=d.bullets.map((claim,i)=>{
-      const ref=byId.get(d.tailoring?.refs?.[i])||evidence.find(x=>x.claim===claim);
+      const ref=sourceOf(d.tailoring?.refs?.[i],evidence)||evidence.find(x=>x.claim===claim);
       const generated=!!original&&original.tailoring.refs[i]===ref?.id&&original.bullets[i]===claim;
-      const verified=!!ref&&(ref.claim===claim||generated);
+      const verified=!!ref&&(ref.claim===claim||generated||!!d.tailoring?.ai&&linked(claim,ref));
       const matching=analysis.items.filter(t=>t.re.test(norm(claim))).map(t=>t.name);
       return {id:ref?.id,name:ref?.name||'Manual text',verified,matching};
     });
@@ -457,10 +495,13 @@ const Tailoring = (() => {
     if(refs.some(x=>!x.verified))flags.push('Review edited or unlinked highlights against the original evidence.');
     if(overlap.letter>=75)flags.push('Cover letter shares '+overlap.letter+'% of its phrasing with '+overlap.letterRole+'.');
     if(overlap.cv>=85)flags.push('Summary and highlights share '+overlap.cv+'% of their phrasing with '+overlap.cvRole+'.');
-    const matched=evidence.filter(x=>d.letter.includes(voice(x)));
+    // The assistant's letter has its own wording. Look for sentences that trace to the evidence. The PDF names the role in the subject line.
+    const own=!!d.tailoring?.aiLetter, sentences=own?d.letter.split(/(?<=[.!?])\s+/):[];
+    const matched=evidence.filter(x=>d.letter.includes(voice(x))||sentences.some(s=>linked(s,x)));
     const relevant=analysis.items.filter(t=>t.action&&t.kind!=='optional');
     const topics=relevant.filter(t=>t.re.test(norm(body(j,d))));
-    const checks=[d.letter.includes(display(j.company))&&d.letter.includes(roleName(j)),topics.length>0,matched.length>0,relevant.some(t=>d.letter.includes(t.action))];
+    const checks=[d.letter.includes(display(j.company))&&(own||d.letter.includes(roleName(j))),topics.length>0,matched.length>0,
+      relevant.some(t=>d.letter.includes(t.action))||own&&/\bI would (?!welcome|like)/.test(d.letter)];
     const fraction=({hits,total})=>total?hits/total:null;
     const dimensions=[
       ['Required skills',fraction(current.required),30],
@@ -472,6 +513,6 @@ const Tailoring = (() => {
     const score=current.core.total?Math.round(100*dimensions.reduce((n,x)=>n+x[1]*x[2],0)/dimensions.reduce((n,x)=>n+x[2],0)):null;
     return {score,dimensions,refs,overlap,flags,unknown,stale,edited,matched:matched.map(x=>x.name),...current};
   }
-  return {create,analyse,review,coverage,similarity,body,sources,pack,signature,display,roleName};
+  return {create,analyse,review,coverage,similarity,body,sources,pack,signature,display,roleName,norm,sourceText,sourceOf,missing,linked,skillRows,closest};
 })();
 if(typeof module!=='undefined')module.exports=Tailoring;

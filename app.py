@@ -18,7 +18,7 @@ from threading import RLock
 import gradio as gr
 import site_icons
 from backend.documents import render, log_export, named_role
-from backend import providers, requirements
+from backend import ai, providers, requirements
 from backend.jobs import read_board, import_posting
 from backend.schedule import Search
 from backend.discovery import rate, owner_facts, rejections, company_name, this_year
@@ -185,6 +185,23 @@ def change_record(action, job_id, expected):
         return {"state": data, "ratings": ratings}
 
 
+def trash_saved(ids, expected):
+    """Move the ticked saved roles to Trash in one step. An application can never be removed here."""
+    with LOCK:
+        data = read()
+        if not data or data["revision"] != expected:
+            raise ValueError("Your board changed. Reload before deleting roles.")
+        picked = [job for job in data["jobs"] if job["id"] in ids and job["stage"] in ai.SAVED]
+        if not picked or len(picked) != len(set(ids)):
+            raise ValueError("Tick saved roles only, then try again.")
+        data["jobs"] = [job for job in data["jobs"] if job not in picked]
+        data["trash"] = picked + data.get("trash", [])
+        validate(data)
+        ratings = board_ratings(data)
+        _write_validated(data, expected)
+        return {"state": data, "ratings": ratings}
+
+
 def board_rating(job, facts=None, rejected=0):
     """Compare the vacancy with the private career profile. Keep historical values intact."""
     current = {key: job.get(key, "") for key in
@@ -270,7 +287,14 @@ def command(payload):
             return save_facts(payload["facts"], payload["expected"])
         if action == "load":
             data=read()
-            return {"state":data, "ratings":board_ratings(data) if data else {}}
+            return {"state":data, "ratings":board_ratings(data) if data else {}, "ai":ai.enabled()}
+        if action == "chat":
+            return ai.chat(payload, read()["profile"]["head"][0])
+        if action == "check_duplicates":
+            data = read()
+            return ai.duplicates(data["jobs"], data["profile"]["head"][0])
+        if action == "trash_saved":
+            return trash_saved(payload["ids"], payload["expected"])
         if action == "save":
             revision=store(payload["state"], payload["expected"])
             return {"revision":revision, "ratings":board_ratings(payload["state"])}
@@ -324,7 +348,7 @@ def command(payload):
 
 def make_app():
     with gr.Blocks(title="Career Desk", analytics_enabled=False, fill_width=True) as ui:
-        script = "\n".join((ROOT / "frontend" / x).read_text() for x in ("tailoring.js", "engine.js", "interactions.js", "github.js", "desk.js"))
+        script = "\n".join((ROOT / "frontend" / x).read_text() for x in ("tailoring.js", "engine.js", "interactions.js", "github.js", "assistant.js", "desk.js"))
         gr.HTML(html_template='<div id="career-desk">Opening your workspace…</div>',
                 apply_default_css=False, js_on_load=script, server_functions=[command])
     return ui
