@@ -222,6 +222,9 @@ function checks(){
  A.ok(T.linked('Faster decisions: led a warehouse review that cut the wait for customers from 5 days to two.',source));
  A.ok(!T.linked('Global leadership: directed an international restructuring in new regions.',source));
  A.deepEqual(T.missing('Saved 40 percent with SAP in two days.',source.claim),['40%','SAP']);
+ // A label gets its capital letter. Names with their own spelling stay.
+ const capital=text=>{const d=structuredClone(draft);S.apply(d,{highlights:Array(4).fill({text,sources:['a']}),skills:[]});return d.bullets[0]};
+ for(const [from,to] of [['fewer calls: did it.','Fewer calls: did it.'],['a plan: did it.','A plan: did it.'],['übergabe: did it.','Übergabe: did it.'],['cross-team work: did it.','Cross-team work: did it.'],['n8n flows: did it.','n8n flows: did it.'],['iPhone returns: did it.','iPhone returns: did it.'],['SQL: did it.','SQL: did it.']])A.equal(capital(from),to);
  const old=structuredClone(draft);old.tailoring.version=1;
  A.match(S.panel(S.newChat(),old,'cv',{e:String,btn:String}),/older format/);
  A.ok(T.closest(job,profile,draft,evidence).length<=20);
