@@ -33,7 +33,7 @@ Written on 24 December 2026, after the assistant was added. They show where to s
 | Private use | [Art. 2(10)](https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-2) leaves out the duties of **deployers** who are natural persons and use AI in a purely personal, non-professional activity. Write down whether a private job search is one. The paragraph does not mention providers. |
 | Provider | I built the app and only I use it. Check whether that makes me a provider of the assistant. In [Art. 3](https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-3), "putting into service" includes supply for own use. The code is public, but the repository has no licence file, so look at Art. 2(12) on open source only if one is added. |
 | High risk | [Annex III, point 4](https://ai-act-service-desk.ec.europa.eu/en/ai-act/annex-3) is about recruitment and selection. The Commission's [page on employment](https://ai-act-service-desk.ec.europa.eu/en/employment-0) names two tools outside this point: one that helps candidates tailor their CV to a position, and one that helps them find positions. The candidate starts and controls them, and only the candidate gets the result. Compare this with Career Desk step by step. The only [guidelines](https://digital-strategy.ec.europa.eu/en/library/draft-commission-guidelines-classification-high-risk-ai-systems) I found are a draft of 19 May 2026. The final text was announced for the end of 2026, so use that one. |
-| Transparency | [Art. 50](https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50): (1) Does the user know that this is AI? The panel is called Assistant and names OpenAI. (2) Providers must mark generated text, with an exception for standard editing. A whole letter may go beyond editing. (4) The duty to disclose AI text is about texts that inform the public. |
+| Transparency | [Art. 50](https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50): (1) Does the user know that this is AI? The field is called "Ask the assistant" and the text below it names OpenAI. (2) Providers must mark generated text, with an exception for standard editing. A whole letter may go beyond editing. (4) The duty to disclose AI text is about texts that inform the public. |
 | AI literacy | [Art. 4](https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-4) is about staff and other people who use the system on someone's behalf. Check whether anything is left for a single user. |
 | Dates | Art. 50 has applied since 2 August 2026. The duties for high-risk systems in Annex III apply from 2 December 2027 ([Regulation (EU) 2026/1744](https://eur-lex.europa.eu/eli/reg/2026/1744/oj/eng)). Check the dates again before you publish. |
 
@@ -41,8 +41,8 @@ Written on 24 December 2026, after the assistant was added. They show where to s
 
 | Point | Where |
 | --- | --- |
-| Human control: Keep, Undo, Save drafts, tick before Trash | [assistant.js](../frontend/assistant.js), [desk.js](../frontend/desk.js) |
-| Checks for invented figures, tools and names | [assistant.js](../frontend/assistant.js), [interface test](../tests/test_ai_ui.js) |
+| Human control: edit, Undo, download by hand, tick before Trash | [assistant.js](../frontend/assistant.js), [desk.js](../frontend/desk.js) |
+| Checks for invented figures, tools and names, with one round of corrections | [assistant.js](../frontend/assistant.js), [interface test](../tests/test_ai_ui.js) |
 | Known limits, written down | [Application drafts](../docs/application_drafts.md#the-assistant) |
 | Instructions to the model are public and versioned | [assistant_prompt.md](../backend/assistant_prompt.md) |
 

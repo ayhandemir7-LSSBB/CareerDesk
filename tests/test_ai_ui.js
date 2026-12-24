@@ -10,14 +10,14 @@ const twin={...job,id:'t1',company:'Elm',title:'Leiter Operations',url:'https://
 const wait=()=>new Promise(r=>setImmediate(r));
 
 // One browser page with a fake server.
-async function open(ai,replies=[],proof=evidence){
+async function open(ai,replies=[],proof=evidence,limits={}){
  const dom=new JSDOM('<div id="component"><div id="career-desk"></div></div>',{runScripts:'outside-only',url:'https://example.test/'});
  const w=dom.window,d=w.document,sent=[];
  let state={version:1,profile:skilled,evidence:proof,jobs:[saved,applied,twin],trash:[],revision:0,boards:''};
- w.structuredClone=structuredClone;w.element=d.querySelector('#component');w.confirm=()=>true;
+ w.structuredClone=structuredClone;w.URL.createObjectURL=()=>'blob:test';w.URL.revokeObjectURL=()=>{};w.HTMLAnchorElement.prototype.click=()=>{};w.element=d.querySelector('#component');w.asked=[];w.answer=true;w.confirm=text=>{w.asked.push(text);return w.answer};
  w.server={command:async data=>{
   sent.push(structuredClone(data));
-  if(data.action==='load')return {state:structuredClone(state),ratings:{},ai};
+  if(data.action==='load')return {state:structuredClone(state),ratings:{},ai,limits};
   if(data.action==='save'){state=structuredClone(data.state);state.revision++;return {revision:state.revision}}
   if(data.action==='check_duplicates')return {marks:[{id:'t1',other:'z9',applied:true,reason:'Same <i>role</i>.'},{id:'gone',other:'z9',applied:true,reason:''}],checked:2,assistant:ai||null,warning:''};
   if(data.action==='trash_saved'){
@@ -33,18 +33,18 @@ async function open(ai,replies=[],proof=evidence){
  await wait();
  const q=s=>{const el=d.querySelector(s);A.ok(el,s+' missing. '+d.body.textContent.slice(-300));return el};
  return {w,d,q,sent,board:()=>state,
-  click:async(act,id)=>{q('main button[data-act="'+act+'"]'+(id?'[data-id="'+id+'"]':'')).click();await wait();await wait()},
+  click:async(act,id)=>{q('main button[data-act="'+act+'"]'+(id?'[data-id="'+id+'"]':'')).click();for(let i=0;i<6;i++)await wait()},
   type:(id,text)=>{const x=q('#'+id);x.value=text;x.dispatchEvent(new w.Event('input',{bubbles:true}))},
   tick:id=>{const x=q('[data-duplicate="'+id+'"]');x.checked=!x.checked;x.dispatchEvent(new w.Event('input',{bubbles:true}))}};
 }
 const editor=async page=>{page.q('nav [data-id="saved"]').click();await wait();await page.click('select','a1');await page.click('draft')};
-const nothing={reply:'',headline:'',summary:'',highlights:[],skills:[],letter:''};
+const nothing={reply:'',headline:'',summary:'',highlights:[],skills:[],letter:'',outreach:''};
 const highlights=[
  {text:'Fewer repeat contacts: designed a knowledge base for customer service.',sources:['a']},
  {text:'Survey analysis: used SQL and analytics to read customer experience scores.',sources:['b']},
  {text:'Quality on the line: introduced quality assurance and reduced rework in manufacturing.',sources:['c']},
  {text:'Improvement and control: led a Lean Six Sigma programme and removed a $2M control gap across five offices.',sources:['d','profile-1']}];
-const letter='Dear Cedar Hiring Team,\n\nI used SQL to analyse customer experience.\n\nSincerely,\nSample Applicant';
+const letter='Dear Cedar Hiring Team,\n\nI used SQL and analytics to analyse customer survey scores.\n\nSincerely,\nSample Applicant';
 const summary='Process improvement specialist with $5M in documented impact.';
 
 async function withoutKey(){
@@ -54,19 +54,25 @@ async function withoutKey(){
  A.match(page.q('#duplicates').textContent,/written rules only/);page.w.close();
 }
 async function chat(){
+ const invented=[{text:'Reporting: built Power BI reports for twelve teams at Contoso.',sources:['b']},{...highlights[1],sources:['nowhere']},...highlights.slice(2)];
  const page=await open(true,[
   {...nothing,reply:'Done <img src=x>',headline:'Lead · Service · Lean Six Sigma',summary,highlights,letter},
   {...nothing,reply:'Shorter.',letter:letter.replace('analyse','read')},
-  {...nothing,reply:'One.',highlights:highlights.slice(0,1)},
+  {...nothing,reply:'One.',highlights:highlights.slice(0,1)},{error:'OpenAI took too long.'}, // the correction fails, the reply stays
   {error:'OpenAI took too long.'},
-  {...nothing,reply:'Added.',highlights:[{text:'Reporting: built Power BI reports for twelve teams at Contoso.',sources:['b']},{...highlights[1],sources:['nowhere']},...highlights.slice(2)]}]);
+  {...nothing,reply:'Added.',highlights:invented},{...nothing,highlights:invented},
+  {...nothing,reply:'Changed.',highlights:invented},{...nothing,highlights},
+  {...nothing,reply:'Which project do you mean?'}]);
  await editor(page);
- const {q,d,click,type,sent}=page;
+ const {w,q,d,click,type,sent}=page;
+ // One card: the tabs, the chat for the open document, then its fields.
+ const card=[...q('.draftPanel').children];
+ A.equal(card.findIndex(x=>x.id==='draftChat'),card.findIndex(x=>x.classList.contains('tabs'))+1);A.equal(d.querySelectorAll('main section').length,2);
  A.equal(d.querySelectorAll('.source').length,4);
  await click('chatSend');A.match(q('#notice').textContent,/Write a comment/);
  await click('chatStart');
  const last=()=>sent.findLast(x=>x.action==='chat'), request=last();
- A.equal(request.messages[0].text,S.start);
+ A.equal(request.messages[0].text,S.start);A.equal(request.create,true);A.equal(request.open,'CV');
  A.match(request.posting,/Company: Cedar/);A.match(request.evidence,/\[a\] Care: Designed/);A.match(request.fixed,/must contain \$5M/);
  for(const personal of ['Sample Applicant','City','Site'])A.ok(!request.career.includes(personal));
  // Both documents changed, nothing is saved and the reply cannot add markup.
@@ -75,43 +81,88 @@ async function chat(){
  A.match(d.querySelectorAll('.source')[3].textContent,/Process \+ Profile highlight 2/);
  A.equal(d.querySelectorAll('.chatMessage li').length,0,q('#draftChat').textContent);
  A.match(q('#draftReview').textContent,/4 linked highlights/);
- // A change to the letter keeps the undo for the CV.
- type('chatText','Shorter please');page.w.whileWriting=()=>{q('#intro').value=summary+' Typed.'};await click('chatSend');
- A.ok(q('#letter').value.includes('read customer'));A.equal(last().messages.length,3);
- await click('chatUndo','letter');A.equal(q('#letter').value,letter);
- await click('tab','cv');A.ok(q('#intro').value.endsWith('Typed.'));type('intro',summary+' Mine.');
- page.w.confirm=()=>false;await click('chatUndo','cv');A.ok(q('#intro').value.endsWith('Mine.'));
- // One highlight instead of four must not remove the others.
+ // Each document offers its own PDF and downloads without a question.
+ const offers=()=>[...d.querySelectorAll('.chatChange')].map(x=>x.querySelector('p').textContent+[...x.querySelectorAll('button')].map(b=>' ['+b.textContent+']').join(''));
+ A.deepEqual(offers(),['Your CV is ready. Download it as a PDF? [Download CV PDF] [Undo]','Your cover letter is ready. Download it as a PDF? [Download letter PDF] [Undo]']);
+ for(const kind of ['letter','cv']){
+  await click('pdf',kind);A.equal(sent.findLast(x=>x.action==='pdf').kind,kind);A.match(q('#notice').textContent,/PDF downloaded/);
+  A.equal(page.board().jobs[0].draft.letter,letter);A.equal(offers().length,2);
+ }
+ A.deepEqual(w.asked,[]);
+ // A comment is about the open document. A change to the letter keeps the undo for the CV.
+ const mine=letter.replace('scores','results');
+ await click('tab','letter');type('chatText','Shorter please');
+ w.whileWriting=()=>{q('#letter').value=mine;type('chatText','My next idea')};await click('chatSend');
+ A.equal(last().open,'cover letter');A.equal(last().create,false);A.ok(q('#letter').value.includes('read customer'));A.equal(last().messages.length,3);
+ A.equal(q('#chatText').value,'My next idea');A.equal(q('.tabs .chosen').textContent,'Cover letter');
+ await click('chatUndo','letter');A.equal(q('#letter').value,mine);
+ await click('tab','cv');type('intro',summary+' Mine.');
+ w.answer=false;await click('chatUndo','cv');A.ok(q('#intro').value.endsWith('Mine.'));w.answer=true;
+ // One highlight instead of four must not remove the others. The app asks once for a correction.
  type('chatText','Only one');await click('chatSend');
+ A.ok(last().messages.at(-1).text.startsWith(S.fix+'Only 1 of 4'));
  A.equal(q('#b3').value,highlights[3].text);A.match(q('#draftChat').textContent,/Only 1 of 4/);A.match(last().draft,/Mine\./);
  // After an error the comment is still there.
  type('chatText','Try this');await click('chatSend');
  A.match(q('#notice').textContent,/too long/);A.equal(q('#chatText').value,'Try this');
- // Invented facts are named.
+ // Invented facts that survive the correction are named, and the PDF asks first.
  await click('chatSend');
  const notes=[...d.querySelectorAll('.chatMessage:last-child li')].map(x=>x.textContent).join('\n');
  A.match(notes,/Highlight 1 says 12, Power BI/);A.match(notes,/Contoso/);A.match(notes,/Highlight 2 has no source/);
+ A.match(offers()[0],/Your CV is changed\. Check the points above first/);
  await new Promise(r=>setTimeout(r,20));A.match(q('#draftReview').textContent,/2 linked highlights/);
+ w.asked.length=0;w.answer=false;await click('pdf','cv');A.match(w.asked[0],/no exact project link/);w.answer=true;
  // Undo goes back one reply and keeps the applicant's own edit.
- page.w.confirm=()=>true;await click('chatUndo','cv');
+ await click('chatUndo','cv');
  A.ok(q('#intro').value.endsWith('Mine.'));A.equal(q('#b0').value,highlights[0].text);
- await click('tab','letter');await click('saveDraft');A.equal(page.board().jobs[0].draft.letter,letter);
- await click('back');await click('draft');A.equal(d.querySelectorAll('.chatMessage').length,0);page.w.close();
+ // An invention that the second round corrects never reaches the applicant.
+ type('chatText','Again');await click('chatSend');
+ A.equal(q('#b0').value,highlights[0].text);A.doesNotMatch(d.querySelector('.chatMessage:last-child').textContent,/Contoso|no source/);
+ type('chatText','Add my project');await click('chatSend');A.match(d.querySelector('.chatMessage:last-child').textContent,/Which project.*No text changed/);
+ await click('tab','letter');await click('saveDraft');A.equal(page.board().jobs[0].draft.letter,mine);
+ await click('back');await click('draft');A.equal(d.querySelectorAll('.chatMessage').length,0);w.close();
+}
+// The word counts come from the format file. A new CV and letter that miss them are corrected once.
+async function format(){
+ const long=highlights.map((h,i)=>({...h,text:h.text.replace(/^[^:]+/,'A label with five words')})), limits={'Highlight label':[4,7],Letter:[5,40]};
+ const page=await open(true,[{...nothing,reply:'Ready.',summary,highlights,letter},{...nothing,reply:'Fixed.',highlights:long}],evidence,limits);
+ await editor(page);await page.click('chatStart');
+ const [first,second]=page.sent.filter(x=>x.action==='chat');
+ A.equal(first.create,true);A.equal(second.create,false);
+ A.equal(second.messages.at(-1).text,S.fix+'The label of highlight 1 has 3 words. The format asks for 4 to 7.\n- The label of highlight 2 has 2 words. The format asks for 4 to 7.\n- The label of highlight 4 has 3 words. The format asks for 4 to 7.');
+ A.equal(page.q('#b0').value,long[0].text);A.equal(page.d.querySelectorAll('.chatMessage').length,2);A.match(page.q('.chatMessage.assistant').textContent,/Ready\./);
+ // Undo removes both rounds.
+ await page.click('chatUndo','cv');A.notEqual(page.q('#b0').value,highlights[0].text);page.w.close();
+}
+// The outreach message uses the same chat. The first name and the recipient never leave the app.
+async function outreach(){
+ const text='Hi [recipient],\n\nI saw the role at Cedar and used SQL there.\n\nBest,\nSample Applicant';
+ const page=await open(true,[{...nothing,reply:'Short.',outreach:text},{...nothing,reply:'Shorter.',outreach:text.replace('there','before')}]);
+ await editor(page);await page.click('tab','contact');
+ const {q,click,type,sent,w}=page, last=()=>sent.findLast(x=>x.action==='chat');
+ A.deepEqual([...page.d.querySelectorAll('#draftChat .actions button')].map(b=>b.textContent),['Send','Write message']);
+ await click('chatOutreach');
+ A.equal(last().open,'outreach message');A.match(last().draft,/Hi \[recipient\],/);A.ok(last().draft.endsWith('Best,\n[name]'));
+ A.ok(q('#contact').value.startsWith('Hi [name],'));
+ type('contact',q('#contact').value.replace('[name]','Julia'));type('chatText','Shorter');await click('chatSend');
+ A.ok(!JSON.stringify(last()).includes('Julia'));A.ok(q('#contact').value.startsWith('Hi Julia,')&&q('#contact').value.includes('before'));
+ let copied='';w.navigator.clipboard={writeText:async t=>{copied=t}};await click('copy','contact');A.equal(copied,q('#contact').value);
+ await click('chatUndo','contact');A.ok(q('#contact').value.includes('there'));w.close();
 }
 // A better ATS match may change words, but never the structure of the CV.
 async function atsMatch(){
  const report=T.pack({format:'career-evidence-v1',projects:[{id:'h',name:'Reports',tags:[],claim:'Built a weekly Power BI report for five service teams.'}]});
  const better=['Service: knowledge base, contact centre','Analysis: SQL, Power BI'];
  const page=await open(true,[{...nothing,summary,highlights,letter},{...nothing,reply:'Added.',skills:better},
-  {...nothing,skills:[better.join(', ')]},{...nothing,skills:[better[0],'Tools: SQL, Power BI']},{...nothing,skills:[better[0],better[1]+', SQL'.repeat(40)]},
-  {...nothing,headline:'Too long'}],[...evidence,...report]);
+  ...[[better.join(', ')],[better[0],'Tools: SQL, Power BI'],[better[0],better[1]+', SQL'.repeat(40)]].flatMap(skills=>[{...nothing,skills},{...nothing,skills}]),
+  {...nothing,headline:'Too long'},{...nothing,headline:'Still too long'}],[...evidence,...report]);
  await editor(page);
  const {q,d,click,sent}=page, cv=()=>sent.findLast(x=>x.action==='pdf'&&x.kind==='cv').rows, note=()=>d.querySelector('.chatMessage:last-child').textContent;
  await click('chatStart');
  const old=cv(), missing=/Proven but still missing · Power BI \(required\)/;A.match(note(),missing);
  await click('chatAts');
  const ask=sent.findLast(x=>x.action==='chat');
- A.equal(ask.messages.at(-1).text,S.ats);A.match(ask.keywords,/Missing but proven: Power BI \(required\)/);
+ A.equal(ask.messages.at(-1).text,S.ats);A.equal(ask.create,false);A.match(ask.keywords,/Missing but proven: Power BI \(required\)/);
  const [,before,after]=note().match(/CV keywords (\d+) → (\d+) of/);A.ok(Number(after)>Number(before));
  A.match(note(),/Document readiness \d+ → \d+/);A.match(note(),/New skill line · Analysis: SQL, Power BI/);A.ok(!missing.test(note()));
  // Same rows in the same order. Only one skill line has new words.
@@ -140,15 +191,15 @@ function checks(){
  D.personalise(profile);
  // The app's own drafts must not raise a false alarm.
  const draft=D.draft(job,profile,'',evidence);
- A.deepEqual(S.checks(job,profile,draft,evidence),[]);
+ A.deepEqual([...S.checks(job,profile,draft,evidence),...S.mentions(job,profile,draft,evidence)],[]);
  const source={claim:'Led a review with warehouse teams. Customers got a decision in two days instead of five.'};
  A.ok(T.linked('Faster decisions: led a warehouse review that cut the wait for customers from 5 days to two.',source));
  A.ok(!T.linked('Global leadership: directed an international restructuring in new regions.',source));
  A.deepEqual(T.missing('Saved 40 percent with SAP in two days.',source.claim),['40%','SAP']);
  const old=structuredClone(draft);old.tailoring.version=1;
- A.match(S.panel(S.newChat(),old,{e:String,btn:String}),/older format/);
+ A.match(S.panel(S.newChat(),old,'cv',{e:String,btn:String}),/older format/);
  A.ok(T.closest(job,profile,draft,evidence).length<=20);
 }
-(async()=>{checks();await withoutKey();await chat();await atsMatch();await duplicates();
- console.log('Assistant passed. No key, both documents, undo, own edits, invented facts, ATS match, errors, saving and duplicates.');
-})().catch(err=>{console.error(err);process.exitCode=1});
+(async()=>{checks();await withoutKey();await chat();await format();await outreach();await atsMatch();await duplicates();
+ console.log('Assistant passed. No key, one card, separate PDFs, corrections, undo, own edits, invented facts, outreach, ATS match, errors and duplicates.');
+})().catch(err=>{console.error(err);process.exit(1)});

@@ -8,10 +8,10 @@ I built Career Desk to answer a question I kept asking during my job search in B
 | --- | --- |
 | Use case | One person's job search in Berlin, from the morning search to the interview |
 | Stack | Python, Gradio 6 and plain JavaScript, in Docker on Render |
-| AI | An optional assistant (OpenAI GPT-6 Luna) writes and changes the CV and letter in one chat, improves the ATS match and finds duplicate roles. Search, scores and checks follow rules you can read in the code. |
+| AI | An optional assistant (OpenAI GPT-6 Luna) writes and changes the CV, letter and outreach message in one chat, improves the ATS match and finds duplicate roles. Search, scores and checks follow rules you can read in the code. |
 | Who decides | The app recommends and drafts. I check the facts and submit every application myself. |
 | Data | My board stays in a private folder, never in this repository. |
-| Status on 24 December 2026 | Live for my own search. The assistant is new: tested with sample replies, not yet measured on real applications. ROI, EU AI Act and GDPR files hold notes, no results yet. See the [board](board.md). |
+| Status on 24 December 2026 | Live for my own search. The assistant is new: tested with sample replies and first real calls, not yet measured on real applications. ROI, EU AI Act and GDPR files hold notes, no results yet. See the [board](board.md). |
 
 ![Today shows Sam's next step, the Cedar Works role, with Match 87, Fit 92 and a high Win. Below it are one follow-up, two saved roles and one active application.](screenshots/01_today.png)
 
@@ -59,7 +59,7 @@ flowchart LR
 | 1 | Find jobs | Collects postings and skips duplicates and roles you already have | App |
 | 2 | Daily results | Scores each posting and quotes the sentence behind each finding | App |
 | 3 | Saved roles | **Check duplicates** marks roles you applied to before | App marks, you delete |
-| 4 | Application drafts | Drafts a CV, a letter and a message from your own evidence. One chat changes the CV and the letter. | App, then you |
+| 4 | Application drafts | Drafts a CV, a letter and a message from your own evidence. One chat changes all three and offers the PDFs. | App, then you |
 | 5 | Employer's website | Submits the application | You |
 | 6 | Follow-ups, Analysis | Reminds you after seven days and shows what works | App |
 
@@ -140,14 +140,14 @@ Cedar Works wants fewer repeat customer contacts, so the letter uses Sam's refun
 
 ### Change it in one chat
 
-With an OpenAI key, **Prepare application** has an assistant. It knows my CV and letter format from a [readable file](backend/assistant_prompt.md): a headline in three parts, a summary of two sentences, four highlights with proof, and a one-page letter that starts with the employer's problem.
+With an OpenAI key, a chat appears below the tabs CV, Cover letter and Outreach. It knows my CV and letter format from a [readable file](backend/assistant_prompt.md): a headline in three parts, a summary of two sentences, four highlights with proof, and a one-page letter that starts with the employer's problem.
 
 1. **Create CV and letter** writes both from the posting and the matching evidence.
-2. Comment in plain words, for example "make the letter shorter". The app shows which document changed.
+2. Comment in plain words, for example "make it shorter". The comment is about the open tab.
 3. **Improve ATS match** works missing terms of the posting into the CV when the evidence proves them. The structure and the layout stay the same.
-4. **Keep** or **Undo** each document. **Save drafts** stores them.
+4. Each finished document offers its own PDF, in black and white. **Undo** brings the previous version back.
 
-<img src="screenshots/08_assistant.png" width="620" alt="The assistant created both documents for Cedar Works. It reports 7 of 9 CV keywords, a readiness of 84 and Power BI as a gap without evidence. The first highlight shows its source below.">
+<img src="screenshots/08_assistant.png" width="620" alt="The chat sits below the tabs CV, Cover letter and Outreach. The assistant created both documents for Cedar Works and names Power BI as a gap without evidence. Below the reply, the CV and the letter each offer a PDF download.">
 
 *Sample reply, written for this picture. The real quality of the model is not measured yet.*
 
@@ -155,7 +155,8 @@ A language model can invent facts, so the app checks every reply:
 
 | Risk | What the app does |
 | --- | --- |
-| Invented figure, tool or name | Lists it below the reply. A figure without evidence also blocks the PDF. |
+| Invented figure, tool or name | Asks the assistant once for a correction and lists what is left. A number without evidence also blocks the PDF. |
+| Wrong length | Counts the words of a new CV and letter and asks once for a correction |
 | Claim without proof | Shows the evidence below each highlight |
 | Keywords without experience | Names them as gaps, and warns if one appears in the text |
 | Changed layout | Accepts only the same skill lines with the same labels, and tests the real PDF for two pages |

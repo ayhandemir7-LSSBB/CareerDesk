@@ -496,7 +496,7 @@ const Tailoring = (() => {
     if(overlap.letter>=75)flags.push('Cover letter shares '+overlap.letter+'% of its phrasing with '+overlap.letterRole+'.');
     if(overlap.cv>=85)flags.push('Summary and highlights share '+overlap.cv+'% of their phrasing with '+overlap.cvRole+'.');
     // The assistant's letter has its own wording. Look for sentences that trace to the evidence. The PDF names the role in the subject line.
-    const own=!!d.tailoring?.aiLetter, sentences=own?d.letter.split(/(?<=[.!?])\s+/):[];
+    const own=!!d.tailoring?.aiLetter, sentences=own?d.letter.split(/(?<=[.!?])\s+|\n\n+/):[];
     const matched=evidence.filter(x=>d.letter.includes(voice(x))||sentences.some(s=>linked(s,x)));
     const relevant=analysis.items.filter(t=>t.action&&t.kind!=='optional');
     const topics=relevant.filter(t=>t.re.test(norm(body(j,d))));

@@ -31,6 +31,8 @@ Written on 24 December 2026. Price of GPT-6 Luna on that day: 0.10 US dollars fo
 
 Assumptions, not measured: 11,300 input tokens for the first comment (rules 2,000, posting 1,500, CV 2,000, evidence 4,500, draft and keywords 1,300), 150 more for each later comment, 1,500 output tokens for each answer, no discount for repeated text. One duplicate check of 145 roles costs about 0.003 US dollars. Processing in Europe costs 10% more.
 
+The first five real calls on 24 December used 6,823 to 6,895 input tokens and 633 to 1,437 output tokens, about 0.0012 US dollars each. So the table is on the safe side, even with the extra call for corrections.
+
 **Time saved (assumed)**
 
 | Level | Minutes saved for each application | Hours saved a month | 3 hours of setup and testing are paid back after |

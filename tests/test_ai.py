@@ -12,7 +12,7 @@ import app
 from backend import ai
 
 NAME = "Sam Taylor"
-EMPTY = {"reply": "", "headline": None, "summary": None, "highlights": [], "skills": [], "letter": None}
+EMPTY = {"headline": None, "summary": None, "highlights": [], "skills": [], "letter": None, "outreach": None, "reply": ""}
 
 
 def reply(answer, status=200, **changes):
@@ -27,7 +27,7 @@ def reply(answer, status=200, **changes):
 
 
 def request(comment="Shorter, please."):
-    return {"posting": "Company: Cedar Works\nCall Mia on\n030 1234567 or write to jobs@cedar.example",
+    return {"open": "cover letter", "posting": "Company: Cedar Works\nCall Mia on\n030 1234567 or write to jobs@cedar.example",
             "career": "Service lead, 05/2021 - 06/2026, 10,000 cases, 0.75% rework", "evidence": "[returns] Faster returns",
             "fixed": "The summary must contain $5M.", "draft": "Letter:\nSincerely,\nSAM TAYLOR\nhttps://example.org/sam or sam-taylor.example",
             "keywords": "Missing but proven: SQL", "checks": "", "messages": [{"role": "user", "text": "Create both."}, {"role": "assistant", "text": "Done."},
@@ -68,10 +68,25 @@ class TestAssistant(unittest.TestCase):
     def test_answer_is_ready_for_the_editor(self):
         result, _ = self.ask(reply({**EMPTY, "headline": "Lead \u00b7 Returns", "skills": ["Analysis:  SQL \u2014 Excel"], "highlights": [
             {"text": "Faster **returns**: cut the wait \u2014 two days", "sources": ["returns"]}],
-            "letter": "Dear Cedar Works Hiring Team,\n\nIt works \u2014 well\u2011tested.\n\nSincerely,\n[Your name]"}))
+            "letter": "Dear Cedar Works Hiring Team,\n\nIt works \u2014 well\u2011tested.\n\nSincerely,\n[Your name]", "outreach": "Hi [recipient],\n\nBest,\n[name]"}))
         self.assertEqual(result["highlights"], [{"text": "Faster returns: cut the wait, two days", "sources": ["returns"]}])
         self.assertTrue(result["letter"].endswith("It works, well-tested.\n\nSincerely,\nSam Taylor"))
         self.assertEqual((result["headline"], result["summary"], result["skills"]), ("Lead \u00b7 Returns", "", ["Analysis: SQL, Excel"]))
+        self.assertEqual(result["outreach"], "Hi [recipient],\n\nBest,\nSam Taylor")
+
+    def test_create_cannot_leave_a_document_out(self):
+        def fields(**changes):
+            with patch.object(requests, "post", return_value=reply(EMPTY)) as post:
+                ai.chat({**request(), **changes}, NAME)
+            return post.call_args[1]["json"]["text"]["format"]["schema"]["properties"]
+        self.assertEqual(fields()["letter"], {"type": ["string", "null"]})
+        both = fields(create=True)
+        self.assertEqual((both["letter"], both["highlights"]["minItems"]), ({"type": "string"}, 4))
+        self.assertEqual(list(both)[-1], "reply")  # written last, so it cannot promise a missing letter
+
+    def test_word_counts_come_from_the_format_file(self):
+        self.assertEqual(set(ai.LIMITS), {"Summary", "Highlight label", "Highlight text", "Letter"})
+        self.assertTrue(all(0 < low < high for low, high in ai.LIMITS.values()))
 
     def test_every_problem_gets_a_short_message(self):
         refusal = [{"type": "message", "content": [{"type": "refusal", "refusal": "private detail"}]}]
