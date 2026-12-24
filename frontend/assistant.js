@@ -132,7 +132,8 @@ const Assistant=(()=>{
   };
   return '<section id="duplicates"><div class="between"><h3>'+(marks.length?marks.length+' role'+(marks.length===1?'':'s')+' marked':'No duplicates found')+'</h3>'+btn('closeDuplicates','Close','quiet')+'</div>'+
    '<p>'+(marks.length?'Tick what you want to remove. Trash can be restored under Your data.':'Compared '+found.checked+' saved roles with your whole board.')+'</p>'+
-   (found.warning?'<p class="check">'+e(found.warning)+' The written rules were used.</p>':found.assistant?'':
+   (found.warning?'<p class="check">'+e(found.warning)+' The written rules were used.</p>':found.assistant?
+    '<p class="hint">OpenAI compared company, title, city, date, status and the start of each posting. It received no CV and no notes.</p>':found.assistant===false?'':
     '<p class="hint">Checked with the written rules only. With an OpenAI key, translated titles, short forms and recruiter ads are found too.</p>')+
    (marks.length?'<ul>'+marks.map(line).join('')+'</ul><div class="actions">'+btn('trashDuplicates','Move selected to Trash','danger')+btn('tickDuplicates','Tick all','quiet')+'</div>':'')+'</section>';
  }

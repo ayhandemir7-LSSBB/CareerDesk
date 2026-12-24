@@ -19,13 +19,13 @@ async function open(ai,replies=[],proof=evidence){
   sent.push(structuredClone(data));
   if(data.action==='load')return {state:structuredClone(state),ratings:{},ai};
   if(data.action==='save'){state=structuredClone(data.state);state.revision++;return {revision:state.revision}}
-  if(data.action==='check_duplicates')return {marks:[{id:'t1',other:'z9',applied:true,reason:'Same <i>role</i>.'},{id:'gone',other:'z9',applied:true,reason:''}],checked:2,assistant:ai,warning:''};
+  if(data.action==='check_duplicates')return {marks:[{id:'t1',other:'z9',applied:true,reason:'Same <i>role</i>.'},{id:'gone',other:'z9',applied:true,reason:''}],checked:2,assistant:ai||null,warning:''};
   if(data.action==='trash_saved'){
    A.equal(data.expected,state.revision);
    state.trash=state.jobs.filter(j=>data.ids.includes(j.id));state.jobs=state.jobs.filter(j=>!data.ids.includes(j.id));state.revision++;
    return {state:structuredClone(state),ratings:{}};
   }
-  if(data.action==='chat')return replies.shift();
+  if(data.action==='chat'){w.whileWriting?.();w.whileWriting=null;return replies.shift()}
   if(data.action==='pdf')return w.pdfError?{error:w.pdfError}:{bytes:''};
   throw Error('Unexpected request '+data.action);
  }};
@@ -76,10 +76,10 @@ async function chat(){
  A.equal(d.querySelectorAll('.chatMessage li').length,0,q('#draftChat').textContent);
  A.match(q('#draftReview').textContent,/4 linked highlights/);
  // A change to the letter keeps the undo for the CV.
- type('chatText','Shorter please');await click('chatSend');
+ type('chatText','Shorter please');page.w.whileWriting=()=>{q('#intro').value=summary+' Typed.'};await click('chatSend');
  A.ok(q('#letter').value.includes('read customer'));A.equal(last().messages.length,3);
  await click('chatUndo','letter');A.equal(q('#letter').value,letter);
- await click('tab','cv');type('intro',summary+' Mine.');
+ await click('tab','cv');A.ok(q('#intro').value.endsWith('Typed.'));type('intro',summary+' Mine.');
  page.w.confirm=()=>false;await click('chatUndo','cv');A.ok(q('#intro').value.endsWith('Mine.'));
  // One highlight instead of four must not remove the others.
  type('chatText','Only one');await click('chatSend');

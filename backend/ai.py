@@ -160,7 +160,7 @@ def duplicates(jobs, name):
                 mark(job, other, "Same employer, title and city.")
 
     # 2. The model compares what is left. It gets no CV, notes, drafts or links.
-    warning = ""
+    warning, asked = "", False
     rest = sorted((job for job in jobs if job["id"] not in marks), key=lambda job: job["company"].casefold())
     if enabled() and any(job["stage"] in SAVED for job in rest):
         excerpt = 300 if len(rest) <= 300 else 0  # keeps a very large board inside one request
@@ -172,8 +172,10 @@ def duplicates(jobs, name):
             for pair in answer["pairs"]:
                 if 0 <= pair["saved"] < len(rest) and 0 <= pair["other"] < len(rest):
                     mark(rest[pair["saved"]], rest[pair["other"]], tidy(pair["reason"])[:200])
+            asked = True
         except ValueError as error:
             warning = str(error)  # what the rules found stays
     return {"marks": [{"id": key, "other": keep["id"], "applied": keep["stage"] in APPLIED, "reason": reason}
                       for key, (keep, reason) in marks.items()],
-            "checked": sum(job["stage"] in SAVED for job in jobs), "assistant": enabled() and not warning, "warning": warning}
+            "checked": sum(job["stage"] in SAVED for job in jobs),
+            "assistant": asked if enabled() else None, "warning": warning}

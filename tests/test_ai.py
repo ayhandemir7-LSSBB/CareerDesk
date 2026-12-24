@@ -75,7 +75,7 @@ class TestAssistant(unittest.TestCase):
 
     def test_every_problem_gets_a_short_message(self):
         refusal = [{"type": "message", "content": [{"type": "refusal", "refusal": "private detail"}]}]
-        cases = [(reply({}, 401, error={"code": "bad"}), "rejected the key"), (reply({}, 429, error={"code": "x"}), "limit"),
+        cases = [(reply({}, 401, error={"code": "bad", "message": "private detail"}), "rejected the key"), (reply({}, 429, error={"code": "x"}), "limit"),
                  (reply({}, 500, error={"code": None}), "not available"), (reply(EMPTY, status=200, output=refusal), "declined"),
                  (reply(EMPTY, output=[]), "not readable")]
         cut = reply(EMPTY)
@@ -137,16 +137,17 @@ class TestDuplicates(unittest.TestCase):
         result, marks = self.check(self.jobs)
         self.assertEqual(set(marks), {"link", "board", "legal"})
         self.assertTrue(all(m["other"] == "applied" and m["applied"] for m in marks.values()))
-        self.assertEqual((result["assistant"], result["checked"]), (False, 10))
+        self.assertEqual((result["assistant"], result["checked"]), (None, 10))
 
     def test_model_finds_other_wording(self):
         def pairs(rows):
             number = {r["title"] + r["company"]: n for n, r in rows.items()}
             base = next(n for n, r in rows.items() if r["status"] == "applied")
+            wrong = [(999, base), (base, base), (number["Quality LeadElm"], base)]  # no such row, itself, two applications
             return [{"saved": number[j["title"] + j["company"]], "other": base, "reason": "Same role \u2014 other wording."}
-                    for j in self.hard] + [{"saved": 999, "other": base, "reason": ""}, {"saved": base, "other": base, "reason": ""}]
+                    for j in self.hard] + [{"saved": a, "other": b, "reason": ""} for a, b in wrong]
         self.applied.update(note="Private note", draft={"letter": "Private letter"})
-        result, marks = self.check(self.jobs, pairs)
+        result, marks = self.check([*self.jobs, role("old", company="Elm", title="Quality Lead", stage="rejected")], pairs)
         self.assertEqual(set(marks), {j["id"] for j in self.easy + self.hard})
         self.assertEqual(marks["german"]["reason"], "Same role, other wording.")
         self.assertTrue(result["assistant"])
