@@ -2,7 +2,33 @@
 
 [Home](../README.md) · [Setup guide](setup_guide.md) · [Daily search](daily_search.md)
 
-Choose **Prepare application** on a saved role with the full description. The editor ranks supported achievements from project examples, employment history and profile statements. It selects up to four distinct highlights for the two-page CV. Short descriptions and missing evidence trigger review. Project names, category labels and tags alone cannot qualify as achievements. The cover letter uses the strongest examples and proposes first steps related to the role. The editor also creates an outreach message. All processing happens inside the private application. This feature uses local rules and sends nothing to a job board or a language model.
+Choose **Prepare application** on a saved role with the full description. The editor ranks supported achievements from project examples, employment history and profile statements. It selects up to four distinct highlights for the two-page CV. Short descriptions and missing evidence trigger review. Project names, category labels and tags alone cannot qualify as achievements. The cover letter uses the strongest examples and proposes first steps related to the role. The editor also creates an outreach message. This first draft uses local rules inside the private application and sends nothing to a job board or a language model.
+
+## The assistant
+
+The assistant is optional. It appears above the document tabs when the server has an OpenAI key ([setup](setup_guide.md#turn-on-the-assistant)). One chat covers the CV and the cover letter. The outreach message stays rule-based.
+
+| Button | What it does |
+| --- | --- |
+| **Create CV and letter** | Writes both documents from the posting and the matching evidence |
+| **Send** | Changes what your comment asks for |
+| **Improve ATS match** | Adds terms of the posting that are missing in the CV and proven by your evidence |
+| **Keep**, **Undo** | Decide for each document. Undo goes back one reply and asks first if you edited the text since then. |
+
+**What it can change.** The headline, the summary, the four highlights, the skill lines and the letter. Job history, education, certificates and awards are fixed. The skill lines must come back in the same number, with the same labels and a similar length. Otherwise the app keeps the old ones. After every change the app creates the real PDF once to test that the CV still has two pages and the letter one.
+
+**The format** is in [assistant_prompt.md](../backend/assistant_prompt.md), in plain text. Change that file to change how the documents are written. It contains one fictional example and no personal data.
+
+**What the app checks in every reply**
+
+1. Each highlight names one to three pieces of evidence. Its source is shown below the text.
+2. Figures and tools that the source does not contain are listed. So are names that appear neither in your evidence nor in the posting.
+3. The locked figures, the em dash rule and the other export rules apply as before.
+4. The app counts the CV keywords before and after the change, not the model.
+
+The checks compare words. They cannot see an exaggerated sentence or a wrong connection between two true facts. Only the applicant can confirm the text.
+
+**What is sent.** The posting, the CV text without name and contact details, up to 20 matching examples, the current draft, the open checks and the chat. Email addresses, phone numbers and links are removed, also from the posting. The chat stays in the browser tab. It ends when you leave the drafts and after 30 comments.
 
 ## Private evidence
 
@@ -16,7 +42,7 @@ Reopening a saved draft preserves edits. Choose **Preview updated drafts** on an
 
 The score is a local editorial checklist. It cannot predict an employer's ATS outcome. The app extracts recognised skills, tools, responsibilities and stated preferences using an English and German vocabulary. Inspect the excerpts and verify the full advertisement, especially credentials, seniority and skill levels. Related phrases share a category. A category match does not establish experience with each tool, nor does it mean an exact keyword appeared.
 
-The score weighs required term coverage at 30%, core CV coverage at 25%, linked highlights with relevant skills at 15%, letter specificity at 15% and exact evidence links at 15%. Core coverage includes required terms. Optional terms are omitted from coverage denominators. A missing category is omitted and the remaining weights are normalised. Without recognised core terms the result is unrated. Letter checks look for the employer and role, a role topic, a traceable example and a concrete proposed action. No point is awarded for simply adding the company to the CV.
+The score weighs required term coverage at 30%, core CV coverage at 25%, linked highlights with relevant skills at 15%, letter specificity at 15% and exact evidence links at 15%. Core coverage includes required terms. Optional terms are omitted from coverage denominators. A missing category is omitted and the remaining weights are normalised. Without recognised core terms the result is unrated. Letter checks look for the employer and role, a role topic, a traceable example and a concrete proposed action. Text from the assistant has its own wording. A highlight counts as linked when its sources exist, no figure or tool is new and at least half of its words come from them. A letter needs one sentence that passes the same test. No point is awarded for simply adding the company to the CV.
 
 A similarity warning compares four-word phrases with other saved drafts. The CV check uses the summary and sorted highlights. The letter check omits the salutation, signature, title and employer. Warnings begin at 85% for CVs and 75% for letters. They are prompts for review. A verified outcome may be worth reusing across applications.
 
@@ -24,4 +50,4 @@ Unrecognised numeric claims in new drafts must be checked before PDF export. The
 
 ## Tests
 
-Run `node tests/test_tailoring.js`, `node tests/test_tailoring_ui.js` and `TEST_OLD_DRAFT=1 node tests/test_tailoring_ui.js` from the repository root with Node 22+ and jsdom. These tests use fictional data. Run `python3 -m unittest discover -s tests -t .` for server tests. The original snapshot regression additionally needs its matching private workspace and generated fixtures.
+Run `node tests/test_tailoring.js`, `node tests/test_tailoring_ui.js`, `TEST_OLD_DRAFT=1 node tests/test_tailoring_ui.js` and `node tests/test_ai_ui.js` from the repository root with Node 22+ and jsdom. These tests use fictional data. The assistant tests use fake replies and need no key. Run `python3 -m unittest discover -s tests -t .` for server tests. The original snapshot regression additionally needs its matching private workspace and generated fixtures.

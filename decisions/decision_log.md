@@ -16,3 +16,9 @@ Collected on 23 December 2026 from the commit messages, pull requests and guides
 | D10 | 23 Dec 2026 | Win appears as low, medium or high until ten interviews are recorded. (#10) |
 | D11 | 23 Dec 2026 | GitHub runs all tests on every push and pull request. (#10) |
 | D12 | 23 Dec 2026 | The folder structure and file names follow the Spreekorb repository. (#14) |
+| D13 | 24 Dec 2026 | An optional language model (OpenAI GPT-6 Luna) writes and changes the CV and letter in one chat. The written rules stay the default. Without a key nothing changes. (#16) |
+| D14 | 24 Dec 2026 | The model only suggests. Code checks figures, tools and names against the evidence, and a person keeps, saves and sends. (#16) |
+| D15 | 24 Dec 2026 | Name, email addresses, phone numbers and links are removed before anything goes to OpenAI. Notes and backups are never sent. (#16) |
+| D16 | 24 Dec 2026 | A better ATS match may change words but not the structure or the layout. Terms without evidence are named as gaps and not added. (#16) |
+| D17 | 24 Dec 2026 | The CV and letter format is a readable file, `backend/assistant_prompt.md`. It comes from Ayhan's application materials. The real documents stay out of this repository. (#16) |
+| D18 | 24 Dec 2026 | Check duplicates runs the written rules first and asks the model about the rest. It only marks. Applications cannot be removed there. (#16) |
