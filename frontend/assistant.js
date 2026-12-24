@@ -100,22 +100,23 @@ const Assistant=(()=>{
   while(end<Math.min(a.length,b.length)-start&&a.at(-1-end)===b.at(-1-end))end++;
   return start>0&&end>0&&Math.max(a.length,b.length)-start-end===1;
  };
+ // Every note names its document, or the assistant corrects just one of them.
+ const texts=d=>({cv:[d.tag,d.intro,...d.bullets].join('\n'),letter:d.letter,contact:d.contact});
  function misspelled(j,text,facts){
   const words=t=>[...new Set(t.match(/[\p{L}\p{N}]{4,}/gu))], own=words(facts.toLowerCase()), usual=[...own,...words([j.company,j.title,j.description].join(' ').toLowerCase())];
   // Ordinary words in a company name, such as "Contact" or "Services", are not compared.
   return words(j.company).filter(name=>name.length>4&&!own.includes(name.toLowerCase())).flatMap(name=>words(text)
    .filter(w=>/^\p{Lu}/u.test(w)&&!usual.includes(w.toLowerCase())&&slip(w.toLowerCase(),name.toLowerCase()))
-   .map(w=>'The text says “'+w+'”. The employer is “'+name+'”.'));
+   .map(w=>'“'+w+'”. The employer is “'+name+'”.'));
  }
  // Internal names: a project title from the evidence that reads like a name, such as "ReturnsBot" or "Care in a Box".
- // Only the changed documents count. "allowed" holds the applicant's comments and public projects.
+ // Only the changed documents count.
  // shortcut: a name inside a longer title is not found, because ordinary words would raise a false alarm.
- function internal(j,p,d,extra,kinds,allowed){
-  const texts={cv:[d.tag,d.intro,...d.bullets],letter:[d.letter],contact:[d.contact]}, text=kinds.flatMap(kind=>texts[kind]).join('\n');
-  const known=[allowed,j.company,j.title,j.description,...skills(d)].join('\n');
-  const titles=new Set(writer().sources(p,extra).map(x=>x.name.split(/ · | \(/)[0]));
-  return [...titles].filter(name=>/\p{Ll}/u.test(name)&&/.\p{Lu}/u.test(name)&&text.includes(name)&&!known.includes(name))
-   .map(name=>'The text says “'+name+'”. This is an internal project name. Say what it is or does instead.');
+ function internal(j,p,d,extra,kinds,open){
+  const known=[open,j.company,j.title,j.description,...skills(d)].join('\n');
+  const titles=[...new Set(writer().sources(p,extra).map(x=>x.name.split(/ · | \(/)[0]))].filter(name=>/\p{Ll}/u.test(name)&&/.\p{Lu}/u.test(name)&&!known.includes(name));
+  return kinds.flatMap(kind=>titles.filter(name=>texts(d)[kind].includes(name))
+   .map(name=>({name,note:'The '+names[kind]+' says “'+name+'”. This is an internal project name. Say what it is or does instead.'})));
  }
  const letterOf=(j,d)=>writer().body(j,d)+'\n'+writer().body(j,{letter:d.contact.replace(/^Hi .+?,/,'')});
  // Problems that the assistant can correct. Most of them also block the PDF.
@@ -130,10 +131,10 @@ const Assistant=(()=>{
   const figures=T.missing([d.tag,d.intro,...skills(d),letterOf(j,d)].join('\n'),factsOf(p,extra)).filter(x=>/\d/.test(x));
   if(figures.length)notes.push('Not in your evidence · '+figures.join(', ')+'.');
   if(!d.letter.includes(p.head[0]))notes.push('The letter does not end with your name.');
-  const text=[d.tag,d.intro,...d.bullets,d.letter,d.contact].join('\n');
-  notes.push(...misspelled(j,text,factsOf(p,extra)));
-  const own=text.match(/\bmy evidence\b|\bevidence does(?: not|n['’]t)\b/i);
-  if(own)notes.push('The text says “'+own[0]+'”. The employer does not know this app. Say directly what you have or have not done.');
+  for(const [kind,text] of Object.entries(texts(d))){
+   const own=text.match(/\bmy evidence\b|\bevidence does(?: not|n['’]t)\b/i);
+   notes.push(...[...misspelled(j,text,factsOf(p,extra)),...(own?['“'+own[0]+'”. The employer does not know this app. Say directly what you have or have not done.']:[])].map(x=>'The '+names[kind]+' says '+x));
+  }
   return [...notes,...engine().validate(d)];
  }
  // Tools and names that the evidence does not contain. A letter may name one as an honest gap, so only the applicant can judge this.
