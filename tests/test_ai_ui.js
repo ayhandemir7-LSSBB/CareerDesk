@@ -94,6 +94,7 @@ async function chat(){
  await click('tab','letter');type('chatText','Shorter please');
  w.whileWriting=()=>{q('#letter').value=mine;type('chatText','My next idea')};await click('chatSend');
  A.equal(last().open,'cover letter');A.equal(last().create,false);A.ok(q('#letter').value.includes('read customer'));A.equal(last().messages.length,3);
+  A.match(offers().join(),/^Your cover letter[^,]*$/); // only the open document, not the CV again
  A.equal(q('#chatText').value,'My next idea');A.equal(q('.tabs .chosen').textContent,'Cover letter');
  await click('chatUndo','letter');A.equal(q('#letter').value,mine);
  await click('tab','cv');type('intro',summary+' Mine.');
@@ -168,8 +169,11 @@ async function atsMatch(){
  // Same rows in the same order. Only one skill line has new words.
  A.deepEqual(cv().map(r=>r.kind),old.map(r=>r.kind));
  A.deepEqual(cv().filter((r,i)=>r.text!==old[i].text).map(r=>r.text),[better[1]]);
+ // Without a term to add, the button changes nothing and asks nobody.
+ const asked=sent.length, text=q('#intro').value;await click('chatAts');
+ A.equal(sent.length,asked);A.equal(q('#intro').value,text);A.match(note(),/already in your CV: (\d+) of \d+\. I changed nothing/);
  // One line, another label or a far longer line would change the layout.
- for(let i=0;i<3;i++){await click('chatAts');A.match(note(),/another structure/)}
+ for(let i=0;i<3;i++){q('#chatText').value='Other skills';await click('chatSend');A.match(note(),/another structure/)}
  // The real PDF decides whether the pages still fit.
  page.w.pdfError='Page 2 overflows near skill.';
  q('#chatText').value='Longer';await click('chatSend');A.match(note(),/Page 2 overflows/);page.w.pdfError='';
@@ -199,7 +203,17 @@ function checks(){
  const old=structuredClone(draft);old.tailoring.version=1;
  A.match(S.panel(S.newChat(),old,'cv',{e:String,btn:String}),/older format/);
  A.ok(T.closest(job,profile,draft,evidence).length<=20);
+ // One wrong letter in the employer's name, also in the first word of a sentence, and words that only this app uses.
+ const says=(company,text)=>S.checks({...job,company},profile,{...draft,letter:draft.letter+'\n\n'+text},evidence).filter(n=>n.startsWith('The text says'));
+ for(const wrong of ['Birchwoood','Birchwod','Birchwoud'])A.deepEqual(says('Birchwood GmbH',wrong+' needs one owner.'),['The text says “'+wrong+'”. The employer is “Birchwood”.']);
+ A.deepEqual(says('Birchwood Services',"Birchwood needs one owner. BIRCHWOOD's team, Birchwoods, Birchweld, birchwod and Service design are fine."),[]);
+ A.deepEqual(says('Quality Contact','Contract terms and Quality.'),['The text says “Contract”. The employer is “Contact”.']);
+ A.deepEqual(S.misspelled({company:'Quality Contact',title:'',description:''},'Contract terms','a contact centre'),[]); // an ordinary word in the name
+ A.deepEqual(S.misspelled({company:'Quality Contact',title:'',description:'Contract work'},'Contract terms',''),[]); // a word of the posting
+ A.match(says('Cedar','My evidence does not show SAP.')[0],/says “My evidence”.*Say directly/);A.match(says('Cedar','The evidence doesn’t show SAP.')[0],/says “evidence doesn’t”/);
+ A.ok(!S.complete({total:0,possible:[],gaps:[]})&&!S.complete({total:2,possible:['SAP'],gaps:[]})); // without known terms only the model can help
+ A.deepEqual(says('Cedar','I have not worked with it. I use evidence.'),[]);
 }
 (async()=>{checks();await withoutKey();await chat();await format();await outreach();await atsMatch();await duplicates();
- console.log('Assistant passed. No key, one card, separate PDFs, corrections, undo, own edits, invented facts, outreach, ATS match, errors and duplicates.');
+ console.log("Assistant passed. No key, one card, separate PDFs, corrections, undo, own edits, invented facts, employer's name, outreach, ATS match, errors and duplicates.");
 })().catch(err=>{console.error(err);process.exit(1)});

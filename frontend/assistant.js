@@ -8,7 +8,7 @@ const Assistant=(()=>{
  const outreach='Write the outreach message for this posting.';
  const fix='The app checked your text. Correct only these points and keep everything else:\n- ';
  const names={cv:'CV',letter:'cover letter',contact:'outreach message'};
- const newChat=()=>({messages:[],before:{},after:{},text:'',problems:0});
+ const newChat=()=>({messages:[],before:{},after:{},text:'',problems:0,last:[]});
 
  // What the assistant can change. In the CV: headline, summary, highlights and skill lines. Everything else stays as it is.
  const copy={
@@ -92,6 +92,21 @@ const Assistant=(()=>{
  // Capitalised words inside a sentence. The first word of a sentence or label does not count.
  const capitals=text=>text.split(/[.!?:;\n"“”()]+/).flatMap(s=>s.trim().split(/\s+/).slice(1))
   .map(w=>w.replace(/['’]s$|[^\p{L}\p{N}]+$/gu,'')).filter(w=>/^\p{Lu}[\p{L}\p{N}]/u.test(w));
+ // The employer's name with one letter too many, missing or wrong, as in "Ceddar" for "Cedar".
+ // shortcut: a slip in the first or last letter is not found, because every plural would raise a false alarm.
+ const slip=(a,b)=>{
+  let start=0, end=0;
+  while(start<a.length&&a[start]===b[start])start++;
+  while(end<Math.min(a.length,b.length)-start&&a.at(-1-end)===b.at(-1-end))end++;
+  return start>0&&end>0&&Math.max(a.length,b.length)-start-end===1;
+ };
+ function misspelled(j,text,facts){
+  const words=t=>[...new Set(t.match(/[\p{L}\p{N}]{4,}/gu))], own=words(facts.toLowerCase()), usual=[...own,...words([j.company,j.title,j.description].join(' ').toLowerCase())];
+  // Ordinary words in a company name, such as "Contact" or "Services", are not compared.
+  return words(j.company).filter(name=>name.length>4&&!own.includes(name.toLowerCase())).flatMap(name=>words(text)
+   .filter(w=>/^\p{Lu}/u.test(w)&&!usual.includes(w.toLowerCase())&&slip(w.toLowerCase(),name.toLowerCase()))
+   .map(w=>'The text says “'+w+'”. The employer is “'+name+'”.'));
+ }
  const letterOf=(j,d)=>writer().body(j,d)+'\n'+writer().body(j,{letter:d.contact.replace(/^Hi .+?,/,'')});
  // Problems that the assistant can correct. Most of them also block the PDF.
  function checks(j,p,d,extra){
@@ -105,6 +120,10 @@ const Assistant=(()=>{
   const figures=T.missing([d.tag,d.intro,...skills(d),letterOf(j,d)].join('\n'),factsOf(p,extra)).filter(x=>/\d/.test(x));
   if(figures.length)notes.push('Not in your evidence · '+figures.join(', ')+'.');
   if(!d.letter.includes(p.head[0]))notes.push('The letter does not end with your name.');
+  const text=[d.tag,d.intro,...d.bullets,d.letter,d.contact].join('\n');
+  notes.push(...misspelled(j,text,factsOf(p,extra)));
+  const own=text.match(/\bmy evidence\b|\bevidence does(?: not|n['’]t)\b/i);
+  if(own)notes.push('The text says “'+own[0]+'”. The employer does not know this app. Say directly what you have or have not done.');
   return [...notes,...engine().validate(d)];
  }
  // Tools and names that the evidence does not contain. A letter may name one as an honest gap, so only the applicant can judge this.
@@ -135,6 +154,10 @@ const Assistant=(()=>{
    ...skills(d).filter((text,i)=>text!==was[i]).map(text=>'New skill line · '+text)];
  }
 
+ // The answer of the ATS button when no proven term is missing. A model would only reword the CV.
+ const complete=k=>k.total&&!k.possible.length&&({role:'assistant',text:'Every term that your evidence proves is already in your CV: '+k.hits+' of '+k.total+'. I changed nothing.',
+  info:k.gaps.length?['Missing without evidence, so not added · '+k.gaps.join(', '),'Do you have this experience? Describe it in a comment.']:[],notes:[]});
+
  // 4. How it looks: one chat below the tabs, for the document that is open.
  const finish={cv:['pdf','Download CV PDF'],letter:['pdf','Download letter PDF'],contact:['copy','Copy message']};
  const example={cv:'focus more on AI projects',letter:'make the letter shorter',contact:'ask for a short call'};
@@ -143,8 +166,8 @@ const Assistant=(()=>{
   const old=(kind,v)=>kind==='letter'?v.letter:kind==='contact'?v.contact:[v.tag,v.intro,...v.bullets,...writer().skillRows(v.sections).map(r=>r[1])].join('\n\n');
   const log=chat.messages.map(m=>'<div class="chatMessage '+m.role+'"><p>'+e(m.text)+'</p>'+(m.info?.length?'<p class="chatInfo">'+m.info.map(e).join('<br>')+'</p>':'')+
    (m.notes?.length?'<ul>'+m.notes.map(n=>'<li>'+e(n)+'</li>').join('')+'</ul>':'')+'</div>').join('');
-  // Each finished document offers its own PDF.
-  const ready=Object.keys(finish).filter(kind=>chat.before[kind]).map(kind=>'<div class="chatChange"><p><b>Your '+names[kind]+' is '+(chat.problems?'changed':'ready')+'.</b> '+
+  // Each finished document offers its own PDF: the ones of the last reply and the open one.
+  const ready=Object.keys(finish).filter(kind=>chat.before[kind]&&(kind===tab||chat.last.includes(kind))).map(kind=>'<div class="chatChange"><p><b>Your '+names[kind]+' is '+(chat.problems?'changed':'ready')+'.</b> '+
    (chat.problems?'Check the points above first.':kind==='contact'?'Copy it and add the name.':'Download it as a PDF?')+'</p>'+
    btn(...finish[kind],'primary',kind)+btn('chatUndo','Undo','outline',kind)+
    '<details><summary>Previous version</summary><p>'+e(old(kind,chat.before[kind]))+'</p></details></div>').join('');
@@ -171,6 +194,6 @@ const Assistant=(()=>{
     '<p class="hint">Checked with the written rules only. With an OpenAI key, translated titles, short forms and recruiter ads are found too.</p>')+
    (marks.length?'<ul>'+marks.map(line).join('')+'</ul><div class="actions">'+btn('trashDuplicates','Move selected to Trash','danger')+btn('tickDuplicates','Tick all','quiet')+'</div>':'')+'</section>';
  }
- return {start,ats,outreach,fix,newChat,copy,versions,same,restore,keywords,request,apply,checks,mentions,format,progress,panel,duplicates};
+ return {start,ats,outreach,fix,newChat,copy,versions,same,restore,keywords,request,apply,misspelled,checks,mentions,format,progress,complete,panel,duplicates};
 })();
 if(typeof module!=='undefined')module.exports=Assistant;

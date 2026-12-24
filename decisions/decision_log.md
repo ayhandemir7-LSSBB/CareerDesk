@@ -25,3 +25,4 @@ Collected on 23 December 2026 from the commit messages, pull requests and guides
 | D19 | 24 Dec 2026 | The chat sits below the tabs CV, Cover letter and Outreach, not in its own section. Each finished document offers its own PDF. (#17) |
 | D20 | 24 Dec 2026 | The CV and letter PDFs are always black and white. (#17) |
 | D21 | 24 Dec 2026 | The first tests with the real model showed short labels and, once, a missing letter. Create now requires both documents, and the app asks once for a correction. (#17) |
+| D22 | 24 Dec 2026 | The first test with a real posting showed a misspelled employer, "my evidence" in the letter, and a CV that was reworded although no proven term was missing. The app now finds the first two. The ATS button asks the model only if there is a proven term to add. (#18) |

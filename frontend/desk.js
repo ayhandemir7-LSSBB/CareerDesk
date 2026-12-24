@@ -1323,11 +1323,17 @@ async function chatAction(a,id,update){
  }
  const text={chatStart:Assistant.start,chatAts:Assistant.ats,chatOutreach:Assistant.outreach}[a]||val('chatText');
  if(!text)throw Error('Write a comment first.');
- const messages=[...chat.messages,{role:'user',text}], create=a==='chatStart';
+ const messages=[...chat.messages,{role:'user',text}], create=a==='chatStart', score=()=>Assistant.keywords(j,p,draft,evidence);
+ const show=()=>{
+   materials();q('#notice').hidden=true; // an earlier error no longer applies
+   const log=q('.chatLog');log.scrollTop=log.scrollHeight;return log;
+ };
+ const full=a==='chatAts'&&Assistant.complete(score());
+ if(full){chat.messages=[...messages,full];chat.last=[];return show()}
  const ask=(list,all)=>api('chat',Assistant.request(j,p,draft,evidence,list,tab,all));
  const reply=await ask(messages,create);
  capture(); // keeps what was typed while the assistant was writing
- const score=()=>Assistant.keywords(j,p,draft,evidence), old=score(), before=Assistant.versions(draft);
+ const old=score(), before=Assistant.versions(draft);
  const changed=()=>Object.keys(before).filter(kind=>!Assistant.same(before[kind],Assistant.copy[kind](draft)));
  const use=async answer=>{
    const open=[...Assistant.apply(draft,answer),...Assistant.checks(j,p,draft,evidence)];
@@ -1345,12 +1351,10 @@ async function chatAction(a,id,update){
  const kinds=changed(), info=kinds.includes('cv')?Assistant.progress(old,score(),before.cv,draft):kinds.length?[]:['No text changed.'];
  chat.messages=[...messages,{role:'assistant',text:reply.reply||'Done.',info,notes:[...problems,...Assistant.mentions(j,p,draft,evidence)]}];
  for(const kind of kinds){chat.before[kind]=before[kind];chat.after[kind]=Assistant.copy[kind](draft);dirty=true}
- chat.problems=problems.length;
+ chat.problems=problems.length;chat.last=kinds;
  if(chat.text.trim()===text)chat.text='';
  if(kinds.length&&!kinds.includes(tab))tab=kinds[0];
- materials();
- q('#notice').hidden=true; // an earlier error no longer applies
- const log=q('.chatLog');log.scrollTop=log.scrollHeight;
+ const log=show();
  ([...root.querySelectorAll('.chatChange')].at(-1)||log).scrollIntoView?.({block:'nearest'}); // shows the PDF buttons
 }
 async function action(a,id,update){

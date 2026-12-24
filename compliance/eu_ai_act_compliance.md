@@ -46,7 +46,7 @@ Written on 24 December 2026, after the assistant was added. They show where to s
 | Known limits, written down | [Application drafts](../docs/application_drafts.md#the-assistant) |
 | Instructions to the model are public and versioned | [assistant_prompt.md](../backend/assistant_prompt.md) |
 
-**Still missing:** a test with the real model and real postings (card AI-03), and a record of wrong answers.
+**Still missing:** the test with five real applications (card AI-03) and a record of wrong answers. The first findings are D21 and D22 in the [decision log](../decisions/decision_log.md).
 
 ## Sections to fill
 

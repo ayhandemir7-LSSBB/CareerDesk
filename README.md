@@ -144,7 +144,7 @@ With an OpenAI key, a chat appears below the tabs CV, Cover letter and Outreach.
 
 1. **Create CV and letter** writes both from the posting and the matching evidence.
 2. Comment in plain words, for example "make it shorter". The comment is about the open tab.
-3. **Improve ATS match** works missing terms of the posting into the CV when the evidence proves them. The structure and the layout stay the same.
+3. **Improve ATS match** works missing terms of the posting into the CV when the evidence proves them. If there are none, it changes nothing and names the gaps. The structure and the layout stay the same.
 4. Each finished document offers its own PDF, in black and white. **Undo** brings the previous version back.
 
 <img src="screenshots/08_assistant.png" width="620" alt="The chat sits below the tabs CV, Cover letter and Outreach. The assistant created both documents for Cedar Works and names Power BI as a gap without evidence. Below the reply, the CV and the letter each offer a PDF download.">
@@ -156,6 +156,7 @@ A language model can invent facts, so the app checks every reply:
 | Risk | What the app does |
 | --- | --- |
 | Invented figure, tool or name | Asks the assistant once for a correction and lists what is left. A number without evidence also blocks the PDF. |
+| Misspelled employer | Compares the company name with the posting and asks once for a correction |
 | Wrong length | Counts the words of a new CV and letter and asks once for a correction |
 | Claim without proof | Shows the evidence below each highlight |
 | Keywords without experience | Names them as gaps, and warns if one appears in the text |
