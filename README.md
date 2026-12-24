@@ -8,10 +8,10 @@ I built Career Desk to answer a question I kept asking during my job search in B
 | --- | --- |
 | Use case | One person's job search in Berlin, from the morning search to the interview |
 | Stack | Python, Gradio 6 and plain JavaScript, in Docker on Render |
-| AI | No language model. Search, scores and drafts follow rules you can read in the code. |
+| AI | An optional assistant (OpenAI GPT-6 Luna) writes and changes the CV and letter in one chat, improves the ATS match and finds duplicate roles. Search, scores and checks follow rules you can read in the code. |
 | Who decides | The app recommends and drafts. I check the facts and submit every application myself. |
 | Data | My board stays in a private folder, never in this repository. |
-| Status on 23 December 2026 | Live for my own search. ROI, EU AI Act and GDPR files are planned. See the [board](board.md). |
+| Status on 24 December 2026 | Live for my own search. The assistant is new: tested with sample replies, not yet measured on real applications. ROI, EU AI Act and GDPR files hold notes, no results yet. See the [board](board.md). |
 
 ![Today shows Sam's next step, the Cedar Works role, with Match 87, Fit 92 and a high Win. Below it are one follow-up, two saved roles and one active application.](screenshots/01_today.png)
 
@@ -20,24 +20,25 @@ I built Career Desk to answer a question I kept asking during my job search in B
 ## Start here in 3 steps
 
 1. **Watch it.** [Download the narrated video](demo/career-desk-usage-video-720p.mp4?raw=true) (2 min 30 sec, English subtitles, 9 MB). It follows my own search on 20 December 2026, from 18,489 job posts to seven new matches. Narration by [elevenlabs.io](https://elevenlabs.io).
-2. **Try it.** [Run the demo](#6-run-it) on your computer. It needs no API key and no email connection.
+2. **Try it.** [Run the demo](#6-run-it) on your computer. It needs no API key and no email connection. The assistant is the only part that needs a key.
 3. **Question it.** See how [one changed sentence](#3-what-changes-a-score) turns a strong match into an excluded role.
 
 <a href="demo/career-desk-usage-video-720p.mp4?raw=true"><img src="demo/preview.gif" width="260" alt="Animated preview. 18,489 job posts checked, 7 new matches, the Match and Fit scores of one role, the suggested next step on Today, and the line: It's made to apply well."></a>
 
-*The video was recorded before the scoring update of 23 December. The table in section 3 shows how scores work today.*
+*The video is from 20 December, before the scoring update and the assistant. Sections 3 and 4 show how both work today.*
 
 ## What is in this repository
 
 | # | Part | Where | Status |
 | --- | --- | --- | --- |
 | 1 | The app | [app.py](app.py), [backend](backend), [frontend](frontend) | Live |
-| 2 | Guides | [Setup](docs/setup_guide.md), [daily search](docs/daily_search.md), [application drafts](docs/application_drafts.md) | Done |
-| 3 | Demo board and video | [data](data/demo_board.json), [demo](demo/README.md) | Done |
-| 4 | Automated tests | [tests](tests), [how to run them](docs/setup_guide.md#run-the-checks) | Run on every push |
-| 5 | Board and decisions | [board.md](board.md), [decision log](decisions/decision_log.md) | Current |
-| 6 | ROI and risks | [strategy](strategy/roi_risk_assessment.md) | Planned |
-| 7 | EU AI Act and GDPR | [EU AI Act](compliance/eu_ai_act_compliance.md), [GDPR](compliance/gdpr_documentation.md) | Planned |
+| 2 | Assistant, optional | [Format and writing rules](backend/assistant_prompt.md), [connection](backend/ai.py), [checks](frontend/assistant.js) | New |
+| 3 | Guides | [Setup](docs/setup_guide.md), [daily search](docs/daily_search.md), [application drafts](docs/application_drafts.md) | Done |
+| 4 | Demo board and video | [data](data/demo_board.json), [demo](demo/README.md) | Done |
+| 5 | Automated tests | [tests](tests), [how to run them](docs/setup_guide.md#run-the-checks) | Run on every push |
+| 6 | Board and decisions | [board.md](board.md), [decision log](decisions/decision_log.md) | Current |
+| 7 | ROI and risks | [strategy](strategy/roi_risk_assessment.md) | Planned, with notes |
+| 8 | EU AI Act and GDPR | [EU AI Act](compliance/eu_ai_act_compliance.md), [GDPR](compliance/gdpr_documentation.md) | Planned, with notes |
 
 **Contents:** [1 How it works](#1-how-it-works) · [2 Where jobs come from](#2-where-jobs-come-from) · [3 What changes a score](#3-what-changes-a-score) · [4 Write for the job](#4-write-for-the-job) · [5 Follow up and learn](#5-follow-up-and-learn) · [6 Run it](#6-run-it) · [7 Data and privacy](#7-data-and-privacy) · [8 Repository map](#8-repository-map) · [9 Limits](#9-limits-and-next-steps)
 
@@ -48,7 +49,7 @@ flowchart LR
   A["Daily search<br/>118 boards, 5 feeds"] --> B{"Berlin and<br/>English?"}
   B -- no --> X["Excluded,<br/>with reason"]
   B -- yes --> C["Match, Fit,<br/>Win"]
-  C --> D["Drafts"]
+  C --> D["Drafts and<br/>one chat"]
   D --> E["You check<br/>and apply"]
   E --> F["Follow-up"]
 ```
@@ -57,9 +58,10 @@ flowchart LR
 | --- | --- | --- | --- |
 | 1 | Find jobs | Collects postings and skips duplicates and roles you already have | App |
 | 2 | Daily results | Scores each posting and quotes the sentence behind each finding | App |
-| 3 | Application drafts | Drafts a CV, a letter and a message from your own evidence | App, then you |
-| 4 | Employer's website | Submits the application | You |
-| 5 | Follow-ups, Analysis | Reminds you after seven days and shows what works | App |
+| 3 | Saved roles | **Check duplicates** marks roles you applied to before | App marks, you delete |
+| 4 | Application drafts | Drafts a CV, a letter and a message from your own evidence. One chat changes the CV and the letter. | App, then you |
+| 5 | Employer's website | Submits the application | You |
+| 6 | Follow-ups, Analysis | Reminds you after seven days and shows what works | App |
 
 ## 2. Where jobs come from
 
@@ -72,6 +74,17 @@ flowchart LR
 | **A vacancy you found yourself** | **Add posting** reads an employer link, pasted text or a screenshot |
 
 **Search details** shows which sources returned nothing and which ones failed. An optional [morning email](docs/daily_search.md#schedule-and-email) lists up to ten new roles.
+
+**Check duplicates** in Saved roles compares the whole board. It marks roles you applied to before and roles that are saved twice. The written rules catch the same link, employer and title. With an OpenAI key, the assistant also finds translated titles, short forms and recruiter ads. You tick what goes to Trash, and Trash can be restored.
+
+<details>
+<summary><strong>See the duplicate check</strong></summary>
+
+*Fictional board with sample replies.*
+
+![Four saved roles are marked. Three match an application at Elm Dispatch, one of them with a German title and one from a recruiter. One is a second entry for Cedar Works.](screenshots/09_duplicates.png)
+
+</details>
 
 <details>
 <summary><strong>See the filters, a daily result and the morning email</strong></summary>
@@ -125,6 +138,31 @@ Cedar Works wants fewer repeat customer contacts, so the letter uses Sam's refun
 
 </details>
 
+### Change it in one chat
+
+With an OpenAI key, **Prepare application** has an assistant. It knows my CV and letter format from a [readable file](backend/assistant_prompt.md): a headline in three parts, a summary of two sentences, four highlights with proof, and a one-page letter that starts with the employer's problem.
+
+1. **Create CV and letter** writes both from the posting and the matching evidence.
+2. Comment in plain words, for example "make the letter shorter". The app shows which document changed.
+3. **Improve ATS match** works missing terms of the posting into the CV when the evidence proves them. The structure and the layout stay the same.
+4. **Keep** or **Undo** each document. **Save drafts** stores them.
+
+<img src="screenshots/08_assistant.png" width="620" alt="The assistant created both documents for Cedar Works. It reports 7 of 9 CV keywords, a readiness of 84 and Power BI as a gap without evidence. The first highlight shows its source below.">
+
+*Sample reply, written for this picture. The real quality of the model is not measured yet.*
+
+A language model can invent facts, so the app checks every reply:
+
+| Risk | What the app does |
+| --- | --- |
+| Invented figure, tool or name | Lists it below the reply. A figure without evidence also blocks the PDF. |
+| Claim without proof | Shows the evidence below each highlight |
+| Keywords without experience | Names them as gaps, and warns if one appears in the text |
+| Changed layout | Accepts only the same skill lines with the same labels, and tests the real PDF for two pages |
+| Personal data | Removes your name, email addresses, phone numbers and links before sending |
+
+The ATS match is the app's own keyword check. Every employer's system has its own rules, and the app does not know them.
+
 ## 5. Follow up and learn
 
 Set the stage to **Applied**. **Follow-ups** brings the role back after seven days. **Analysis** compares volume, scores and outcomes by period and employer.
@@ -165,19 +203,20 @@ Never submit the sample documents. Their jobs and achievements are invented.
 ## 7. Data and privacy
 
 - **Your board** (CV, applications, notes, drafts) stays in your own data folder. On Render, that is a private disk in Frankfurt.
-- **Matching and drafting** run inside the app. Your CV is not sent to a language model.
+- **Search, scores and first drafts** run inside the app.
+- **The assistant, optional,** sends text to OpenAI only when you use it. The chat sends the posting, your CV text and matching evidence, without your name and contact details. The duplicate check sends company, title, city, date, status and the start of each posting. OpenAI does [not train on API data by default](https://developers.openai.com/api/docs/guides/your-data) and can keep logs for up to 30 days.
 - **Search requests** go to the job sites in section 2.
 - **The optional morning email** goes to your own Google account. The connection cannot read your inbox.
 - **Backups** are readable files. Keep them out of GitHub.
 
-The [GDPR](compliance/gdpr_documentation.md) and [EU AI Act](compliance/eu_ai_act_compliance.md) reviews have not started. This page makes no compliance claim.
+The [GDPR](compliance/gdpr_documentation.md) and [EU AI Act](compliance/eu_ai_act_compliance.md) reviews have not started. Both files hold notes for them. This page makes no compliance claim.
 
 ## 8. Repository map
 
 ```text
 CareerDesk/
 ├── app.py, site_icons.py     the server, the login and the icons
-├── backend/                  search, screening, scoring, PDFs, email
+├── backend/                  search, screening, scoring, PDFs, email, assistant
 ├── frontend/                 screens, drafting and the portfolio gallery
 ├── tests/                    Python and interface tests
 ├── data/                     the fictional demo board
@@ -200,4 +239,5 @@ CareerDesk/
 - **Rules can misread unusual wording.** Read the original posting before you apply.
 - **Job sources can change or fail** without notice.
 - **Scores are unproven.** Win stays a level, not a number, until ten interviews are recorded.
-- **Next:** ROI and risks, EU AI Act and GDPR. The [board](board.md) has the cards.
+- **The assistant can be wrong.** The checks find new figures, tools and names. They cannot see an exaggerated sentence. Read every text before you send it.
+- **Next:** test the assistant on five real applications, then ROI and risks, EU AI Act and GDPR. The [board](board.md) has the cards.

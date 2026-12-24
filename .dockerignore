@@ -34,3 +34,6 @@ frontend/github/plus/**
 !backend/alerts.py
 !backend/german_boards.py
 !backend/requirements.py
+!backend/ai.py
+!backend/assistant_prompt.md
+!frontend/assistant.js

@@ -6,14 +6,16 @@ Status: To do > In progress > Review > Approved > Done. Only Ayhan sets Approved
 
 | ID | Card | Where | Status | Next step |
 | --- | --- | --- | --- | --- |
+| AI-03 | Test the assistant with real applications | [docs/application_drafts.md](docs/application_drafts.md#the-assistant) | To do | Write five applications, note minutes, comments and wrong facts, then keep it, limit it or remove the key |
 | ROI-01 | ROI and risk assessment | [strategy/roi_risk_assessment.md](strategy/roi_risk_assessment.md) | To do | Collect the costs, measure the time per application |
-| AIA-01 | EU AI Act | [compliance/eu_ai_act_compliance.md](compliance/eu_ai_act_compliance.md) | To do | Answer the five open questions |
-| GDPR-01 | GDPR documentation | [compliance/gdpr_documentation.md](compliance/gdpr_documentation.md) | To do | Answer the five open questions |
+| AIA-01 | EU AI Act | [compliance/eu_ai_act_compliance.md](compliance/eu_ai_act_compliance.md) | To do | Answer the open questions, start with the notes of 24 December |
+| GDPR-01 | GDPR documentation | [compliance/gdpr_documentation.md](compliance/gdpr_documentation.md) | To do | Answer the open questions, start with the notes of 24 December |
 
 ## Done
 
 | Merged | Pull request | Card |
 | --- | --- | --- |
+| 24 Dec 2026 | #16 | Optional assistant for the CV and letter with ATS match (AI-01, AI-02), Check duplicates (DUP-01) |
 | 23 Dec 2026 | #15 | Current Career Desk images in the portfolio gallery, all job feeds in the Find jobs hint |
 | 23 Dec 2026 | #14 | Folder structure, README, guides and new screenshots (DOC-01) |
 | 23 Dec 2026 | #10 to #13 | Score roles by what they require and what the profile proves |

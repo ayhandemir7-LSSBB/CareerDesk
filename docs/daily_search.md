@@ -32,7 +32,7 @@ The tracker recalculates Match, Fit and Win on load and save, including historic
 
 ### Recommendations and feedback
 
-A strong recommendation requires Match ≥ 60, Fit ≥ 65 and Win ≥ 15. Results are sorted by Fit, then Win and Match. Eligibility and seniority screens still apply. The digest shows up to ten new strong matches. Up to three review candidates with Match and Fit of at least 60 can take unfilled slots. It groups duplicates by employer, title and workplace. A role counts as known when employer and title agree, whatever the company form, gender tag or job site. Two listings on one employer site with different numbers stay separate. Numerical scores cannot establish eligibility or predict an interview.
+A strong recommendation requires Match ≥ 60, Fit ≥ 65 and Win ≥ 15. Results are sorted by Fit, then Win and Match. Eligibility and seniority screens still apply. The digest shows up to ten new strong matches. Up to three review candidates with Match and Fit of at least 60 can take unfilled slots. It groups duplicates by employer, title and workplace. A role counts as known when employer and title agree, whatever the company form, gender tag or job site. Two listings on one employer site with different numbers stay separate. For roles that are already saved, use **Saved roles → Check duplicates**. Numerical scores cannot establish eligibility or predict an interview.
 
 Feedback on a role can hide it. Positive and negative votes adjust scores for shared focus areas by two points per vote, up to eight either way. Language and location feedback affects the individual role only. Undo from the same role, including in Excluded. Votes do not override location or German requirements.
 

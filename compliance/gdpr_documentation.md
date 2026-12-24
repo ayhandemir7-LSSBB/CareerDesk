@@ -2,13 +2,15 @@
 
 [Home](../README.md) · [EU AI Act](eu_ai_act_compliance.md) · [Board, card GDPR-01](../board.md)
 
-**Status on 23 December 2026: planned, not started.** This page is an outline. No legal basis has been assessed and no compliance is claimed. Not legal advice.
+**Status on 24 December 2026: planned, not started.** This page is an outline with notes. No legal basis has been assessed and no compliance is claimed. Not legal advice.
 
 ## What is already known
 
 | Data | Where it is | Leaves the app? |
 | --- | --- | --- |
-| CV, applications, notes, drafts | `desk.json` in the data folder. On Render, a disk in Frankfurt. | Only when you download a backup or a report |
+| CV, applications, notes, drafts | `desk.json` in the data folder. On Render, a disk in Frankfurt. | When you download a backup or a report. The assistant sends the parts listed below. |
+| Assistant, optional | Nothing is stored in the app. The chat stays in the browser tab. | Each comment sends the posting, the CV text without name and contact details, up to 20 matching examples, the draft and the chat to OpenAI |
+| Duplicate check with a key | Nothing is stored in the app | Each click sends company, title, city, date, status and the first 300 characters of each posting to OpenAI. No CV, notes, drafts or links. |
 | Login | A salted hash in the local data folder, or private Render settings | No |
 | Search words | Saved daily settings | Requests go to the job sites |
 | Stepstone search, optional | Fixed search words and public posting numbers | Goes to Firecrawl, no board or CV data |
@@ -24,9 +26,27 @@ The demo board and screenshots in this public repository are fictional. The [usa
 | --- | --- | --- | --- |
 | 1 | Does the household exemption cover private use, also on a rented server? | Art. 2(2)(c) | Open |
 | 2 | Notes can name recruiters and interviewers. What applies to their data? | Art. 5, 6 and 14 | Open |
-| 3 | Which contracts and transfer rules apply to Render, Google and Firecrawl? | Art. 28 and Chapter V | Open |
+| 3 | Which contracts and transfer rules apply to Render, Google, Firecrawl and OpenAI? | Art. 28 and Chapter V | Open |
 | 4 | How long should applications, notes and backups be kept? | Art. 5(1)(e) | Open |
 | 5 | What changes if other people use the app? | All of the above | Open |
+| 6 | A CV without a name can still point to one person. What does that mean for the text sent to OpenAI? | Art. 4(1), 4(5) and recital 26 | Open |
+| 7 | Postings can name a contact person. The app removes email addresses and phone numbers, but not names. Is that enough? | Art. 5(1)(c) | Open |
+
+## Notes for the review
+
+Written on 24 December 2026, after the assistant was added. They show where to start. They are not answers.
+
+| Topic | Note |
+| --- | --- |
+| Data kept by OpenAI | OpenAI states that API data is not used for training by default and that abuse monitoring logs are kept for up to 30 days ([data controls](https://developers.openai.com/api/docs/guides/your-data)). The app asks OpenAI not to store the conversation (`store: false`). |
+| Place of processing | Processing in Europe needs an approval from OpenAI's sales team ([data residency](https://developers.openai.com/api/docs/guides/data-residency)). Without it, assume that data is processed outside the EU and work through Chapter V. |
+| Contract | Read OpenAI's data processing addendum and note the date and version you accepted |
+| Data minimisation | Name, email addresses, phone numbers and links are removed on the server before sending. Notes, contact messages, interview history and backups are never sent. [test_ai.py](../tests/test_ai.py) checks the removal at every push. |
+| Employers' secrets | Evidence can hold internal figures from former employers. This is a contract question, not only a GDPR question. Review the evidence list once before the first use. |
+| Information | The chat panel says what goes to OpenAI. **Your data → Privacy** says it too. |
+| Logs | The Render log gets two token numbers for each call and an error code. No text. |
+
+**Decide before regular use:** Is the standard OpenAI service without EU processing acceptable for my own CV? Write the answer and the date in the [decision log](../decisions/decision_log.md).
 
 ## Sections to fill
 

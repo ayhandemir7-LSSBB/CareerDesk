@@ -2,7 +2,7 @@
 
 Start with the [local demo](../README.md#6-run-it). It uses a fictional applicant. The [search guide](daily_search.md) covers sources, scheduling and email. The [drafting guide](application_drafts.md) explains evidence selection and editing.
 
-**On this page:** [Start your own board](#start-your-own-board) · [Prepare a personal board](#prepare-a-personal-board) · [Change the search and scoring](#change-the-search-and-scoring) · [Storage and hosting](#storage-and-hosting) · [Reading the reports](#reading-the-reports) · [Run the checks](#run-the-checks)
+**On this page:** [Start your own board](#start-your-own-board) · [Prepare a personal board](#prepare-a-personal-board) · [Change the search and scoring](#change-the-search-and-scoring) · [Storage and hosting](#storage-and-hosting) · [Turn on the assistant](#turn-on-the-assistant) · [Reading the reports](#reading-the-reports) · [Run the checks](#run-the-checks)
 
 ## Start your own board
 
@@ -67,6 +67,7 @@ For a different career path or home city, adjust these parts together in your ow
 | Must-haves and career facts | [Requirements](../backend/requirements.py) names the work areas, degrees, licences and wording it can recognise. Add your own field there. [Scoring tests](../tests/test_scoring.py) show the expected result for invented postings. |
 | Schedule and digest | [Schedule](../backend/schedule.py) sets the timezone and email text. Update Berlin-specific labels, dates, links and score explanations in the [interface](../frontend/desk.js). |
 | Profile format and locked claims | Keep [import validation](../app.py), [draft validation](../frontend/engine.js), [evidence selection](../frontend/tailoring.js) and [PDF checks](../backend/documents.py) consistent. If you change a theme name, update both the profile and the code that uses it. |
+| Format of the CV and letter | [assistant_prompt.md](../backend/assistant_prompt.md) tells the assistant how to write. Change the format, the length or the example there. No code change is needed. |
 | Portfolio | Start with your own career cases. The original Ironhack and GitHub walkthroughs use specific project IDs, [gallery content](../frontend/github.js) and [card definitions](../frontend/desk.js). Replace those before showcasing your projects. |
 
 A useful comparison is to run the same posting with one changed requirement. Check the [five expected results](../README.md#3-what-changes-a-score) before adapting the defaults. Then try two unrelated roles and verify that the CV highlights and proposed first steps respond to each posting.
@@ -87,6 +88,25 @@ The original account's collection includes Email Thread Mapper, Career Desk, El 
 
 The [El Oído Plus cover](../frontend/github/plus/cover.webp) combines the dancer logo and the player's instrument lanes. It is the only packaged Plus image. The full walkthrough loads the two signed-in views from `DESK_PLUS_MAP_WEBP` and `DESK_PLUS_PLAYER_WEBP` on demand. The cover and process map work independently of those settings.
 
+## Turn on the assistant
+
+The assistant writes and changes the CV and letter and finds duplicate roles with other wording. Without a key, the chat stays hidden and **Check duplicates** uses the written rules only.
+
+1. Create a project on the [OpenAI platform](https://platform.openai.com) and add a payment method. The model GPT-6 Luna has no free tier.
+2. In the project settings under **Limits**, set a monthly spend limit and turn on [Enforce a hard limit](https://developers.openai.com/api/docs/guides/spend-limits). Without that switch, OpenAI only sends an alert and keeps charging. The [cost estimate](../strategy/roi_risk_assessment.md#notes-on-the-assistant) is below 3 US dollars a month, even at high use.
+3. Create an API key and add it in Render under **Environment** as `OPENAI_API_KEY`. For a local start, use `export OPENAI_API_KEY=...` in the same terminal. Never put the key in a file of this repository or in a chat.
+4. Deploy again. **Prepare application** now shows the assistant.
+
+| Setting | Default | When to change it |
+| --- | --- | --- |
+| `OPENAI_API_KEY` | none | Required for the assistant |
+| `OPENAI_MODEL` | `gpt-6-luna` | To test another OpenAI model |
+| `OPENAI_BASE_URL` | `https://api.openai.com/v1` | Only if OpenAI has approved your project for [processing in Europe](https://developers.openai.com/api/docs/guides/data-residency): `https://eu.api.openai.com/v1` |
+
+The Render log shows two numbers for each call, for example `AI drafts: 11300 tokens in, 900 tokens out`. It never contains text. Use them for the cost check. To turn the assistant off, delete the key and deploy again.
+
+[What is sent and what is checked](application_drafts.md#the-assistant).
+
 ## Reading the reports
 
 Analysis groups submissions by Berlin date. Weeks start on Monday. Activity averages include quiet and partial periods. Score averages retain zeroes and omit missing values. By default, charts show current scores for complete postings grouped by submission date. Select **Include provisional scores** to include estimates. The funnel uses the furthest recorded stage. Unknown interview histories are excluded from conversation and offer rate denominators.
@@ -104,6 +124,7 @@ node tests/test_scoring_ui.js
 node tests/test_search_ui.js
 node tests/test_tailoring.js
 node tests/test_tailoring_ui.js
+node tests/test_ai_ui.js
 TEST_OLD_DRAFT=1 node tests/test_tailoring_ui.js
 ```
 
@@ -113,4 +134,4 @@ The original board regressions in `tests/test.js` and `tests/test_ui.js` need a 
 
 ## Planned documentation
 
-[ROI and risks](../strategy/roi_risk_assessment.md), [EU AI Act](../compliance/eu_ai_act_compliance.md) and [GDPR](../compliance/gdpr_documentation.md) are outlines. No assessment is complete yet. The [board](../board.md) has the cards. Use fictional or anonymised examples in public documentation.
+[ROI and risks](../strategy/roi_risk_assessment.md), [EU AI Act](../compliance/eu_ai_act_compliance.md) and [GDPR](../compliance/gdpr_documentation.md) are outlines with notes. No assessment is complete yet. The [board](../board.md) has the cards. Use fictional or anonymised examples in public documentation.

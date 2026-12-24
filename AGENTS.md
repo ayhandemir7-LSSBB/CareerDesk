@@ -4,10 +4,10 @@
 Ayhan's private job search workspace. One user, one board, live on Render. It finds roles, scores them, drafts applications and tracks interviews. Start with README.md.
 
 ## Stack
-Python 3.11, Gradio 6, plain JavaScript (no build step), Docker on Render (Frankfurt). No language model in the app.
+Python 3.11, Gradio 6, plain JavaScript (no build step), Docker on Render (Frankfurt). Optional assistant: OpenAI GPT-6 Luna through backend/ai.py. Without OPENAI_API_KEY the app runs on its written rules.
 
 ## Repo map
-app.py (server, login) | backend (search, screening, scoring, PDFs, email) | frontend (screens, drafting, gallery) | tests | data (fictional demo board) | screenshots | demo (video) | docs (guides) | strategy | compliance | decisions | brand
+app.py (server, login) | backend (search, screening, scoring, PDFs, email, assistant) | frontend (screens, drafting, gallery) | tests | data (fictional demo board) | screenshots | demo (video) | docs (guides) | strategy | compliance | decisions | brand
 
 ## Card flow
 1. Ayhan names the card. Read its row in board.md first.
@@ -27,7 +27,9 @@ All checks pass on GitHub, README and guides match the app, board.md is updated,
 
 ## Never
 - Never commit a real board, CV, backup, PDF, password or key. Use the fictional demo data.
-- Never write a claim into a draft that the profile does not support.
+- Never write a claim into a draft that the profile does not support. This also applies to the assistant.
+- Never send the name, contact details, notes or a backup to a language model.
+- Never let the assistant save, delete or submit anything by itself.
 - Never make the app contact an employer or submit an application.
 - Never invent numbers or claim compliance. The planned files say "not started" until Ayhan fills them.
 - Never deploy. Ayhan deploys on Render by hand.
