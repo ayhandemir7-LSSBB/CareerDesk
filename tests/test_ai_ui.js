@@ -3,7 +3,7 @@ const {JSDOM}=require('jsdom'),fs=require('node:fs'),A=require('node:assert/stri
 const {profile,pack,job}=require('./test_tailoring');
 const D=require('../frontend/engine'),T=require('../frontend/tailoring'),S=require('../frontend/assistant');
 const evidence=T.pack(pack);
-const skilled={...profile,sections:[...profile.sections,['section','CORE SKILLS'],['skill','Service: knowledge base, contact centre'],['skill','Analysis: SQL'],['section','CERTIFICATES'],['skill','Training: Controls']]};
+const skilled={...profile,builds:[{id:'B1',name:'OpenDesk',tags:[],process:'',result:''}],sections:[...profile.sections,['section','CORE SKILLS'],['skill','Service: knowledge base, contact centre'],['skill','Analysis: SQL'],['section','CERTIFICATES'],['skill','Training: Controls']]};
 const saved={...job,description:job.description+'\nJobs at <img src=x> are fun.'};
 const applied={...job,id:'z9',company:'Elm <b>Works</b>',stage:'applied',date:'2026-12-03',title:'Operations Head'};
 const twin={...job,id:'t1',company:'Elm',title:'Leiter Operations',url:'https://example.org/t1'};
@@ -135,6 +135,26 @@ async function format(){
  // Undo removes both rounds.
  await page.click('chatUndo','cv');A.notEqual(page.q('#b0').value,highlights[0].text);page.w.close();
 }
+// An internal project name in the evidence is replaced, in the changed document only. Create stays until it was used.
+async function internalNames(){
+ const bot=T.pack({format:'career-evidence-v1',projects:[{id:'r',name:'ReturnsBot · pilot in two offices',tags:[],claim:'Built ReturnsBot to sort customer service emails with written rules.'},
+  {id:'o',name:'OpenDesk · public project',tags:[],claim:'Built OpenDesk to plan the work of a service team.'}]});
+ const named=[{text:'Sorting emails: built ReturnsBot to sort customer service emails with written rules.',sources:['r']},{text:'Planning: built OpenDesk to plan the work of a service team.',sources:['o']},...highlights.slice(2)];
+ const clean=[{text:'Sorting emails: built a system to sort customer service emails with written rules.',sources:['r']},...named.slice(1)];
+ const page=await open(true,[{...nothing,reply:'Ready.',summary,highlights:named,letter},{...nothing,reply:'Fixed.',highlights:clean},
+  {...nothing,reply:'Shorter.',letter:letter.replace('analyse','read')},{...nothing,reply:'Named.',summary:summary+' More.',highlights:named}],[...evidence,...bot]);
+ await editor(page);
+ const {q,d,click,type,sent}=page, create=()=>!!d.querySelector('[data-act="chatStart"]'), asked=()=>sent.filter(x=>x.action==='chat').length;
+ await click('chatAts');A.match(q('.chatLog').textContent,/I changed nothing/);A.equal(asked(),0);A.ok(create());
+ await click('chatStart');A.ok(!create());A.equal(asked(),2);
+ // Only the internal name is sent back. OpenDesk is a public project.
+ A.equal(sent.findLast(x=>x.action==='chat').messages.at(-1).text,S.fix+'The text says “ReturnsBot”. This is an internal project name. Say what it is or does instead.');
+ A.equal(q('#b0').value,clean[0].text);A.doesNotMatch(q('.chatMessage:last-child').textContent,/internal/);
+ // The applicant types the name into the CV. A change to the letter leaves the CV alone.
+ type('b0',named[0].text);await click('tab','letter');type('chatText','Shorter');await click('chatSend');A.equal(asked(),3);
+ // The applicant asks for the name.
+ await click('tab','cv');type('chatText','Name ReturnsBot in the CV');await click('chatSend');A.equal(asked(),4);A.equal(q('#b0').value,named[0].text);page.w.close();
+}
 // The outreach message uses the same chat. The first name and the recipient never leave the app.
 async function outreach(){
  const text='Hi [recipient],\n\nI saw the role at Cedar and used SQL there.\n\nBest,\nSample Applicant';
@@ -211,9 +231,17 @@ function checks(){
  A.deepEqual(S.misspelled({company:'Quality Contact',title:'',description:''},'Contract terms','a contact centre'),[]); // an ordinary word in the name
  A.deepEqual(S.misspelled({company:'Quality Contact',title:'',description:'Contract work'},'Contract terms',''),[]); // a word of the posting
  A.match(says('Cedar','My evidence does not show SAP.')[0],/says “My evidence”.*Say directly/);A.match(says('Cedar','The evidence doesn’t show SAP.')[0],/says “evidence doesn’t”/);
+ // Titles that read like a name. Ordinary titles, short forms and names that the posting, a comment or a public project uses are fine.
+ const row=(id,name)=>({id,name,tags:[],claim:'Built a tool for customer service team '+id+' with written rules.'});
+ const pack2=T.pack({format:'career-evidence-v1',projects:[row('q1','ReturnsBot · pilot'),row('q2','Care in a Box (EU) toolkit'),row('q3','Operating model · rollout'),row('q4','SOP · template'),row('q5','OpenDesk · public')]});
+ const inText=(text,kinds=['letter'],allowed='OpenDesk',role=job)=>S.internal(role,profile,{...draft,letter:text},pack2,kinds,allowed).map(n=>n.match(/“(.+?)”/)[1]);
+ A.deepEqual(inText('ReturnsBot and Care in a Box. Operating model, SOP and OpenDesk.'),['ReturnsBot','Care in a Box']);
+ A.deepEqual(inText('ReturnsBot',['cv','contact']),[]);A.deepEqual(inText('ReturnsBot',['letter'],'Use ReturnsBot'),[]);
+ A.deepEqual(inText('ReturnsBot',['letter'],'',{...job,description:'You know ReturnsBot.'}),[]);
+ for(const [kind,field] of [['cv',{tag:'ReturnsBot'}],['cv',{intro:'ReturnsBot'}],['cv',{bullets:['ReturnsBot']}],['contact',{contact:'ReturnsBot'}]])A.equal(S.internal(job,profile,{...draft,...field},pack2,[kind],'').length,1);
  A.ok(!S.complete({total:0,possible:[],gaps:[]})&&!S.complete({total:2,possible:['SAP'],gaps:[]})); // without known terms only the model can help
  A.deepEqual(says('Cedar','I have not worked with it. I use evidence.'),[]);
 }
-(async()=>{checks();await withoutKey();await chat();await format();await outreach();await atsMatch();await duplicates();
- console.log("Assistant passed. No key, one card, separate PDFs, corrections, undo, own edits, invented facts, employer's name, outreach, ATS match, errors and duplicates.");
+(async()=>{checks();await withoutKey();await chat();await format();await internalNames();await outreach();await atsMatch();await duplicates();
+ console.log("Assistant passed. No key, one card, separate PDFs, corrections, undo, own edits, invented facts, employer's name, internal names, outreach, ATS match, errors and duplicates.");
 })().catch(err=>{console.error(err);process.exit(1)});

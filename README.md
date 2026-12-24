@@ -157,6 +157,7 @@ A language model can invent facts, so the app checks every reply:
 | --- | --- |
 | Invented figure, tool or name | Asks the assistant once for a correction and lists what is left. A number without evidence also blocks the PDF. |
 | Misspelled employer | Compares the company name with the posting and asks once for a correction |
+| Internal project name | Finds project titles from the evidence and asks once to describe the project instead |
 | Wrong length | Counts the words of a new CV and letter and asks once for a correction |
 | Claim without proof | Shows the evidence below each highlight |
 | Keywords without experience | Names them as gaps, and warns if one appears in the text |

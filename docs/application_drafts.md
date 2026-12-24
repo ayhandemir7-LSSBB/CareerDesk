@@ -30,6 +30,7 @@ The assistant is optional. It appears right below the tabs CV, Cover letter and 
 5. After **Create CV and letter**, the app counts the words of the summary, the highlights and the letter. The limits are in the table "Word counts" of the format file.
 6. The employer's name must be written as in the posting. One wrong letter is found, except at the beginning or the end of the name, because every plural would raise a false alarm.
 7. "My evidence" is an expression of this app. An employer does not know it, so it must not appear in a document.
+8. A project title from your evidence that reads like a name, such as "ReturnsBot", is replaced by a description. It may stay if the posting, your comment, a skill line or one of your public projects uses it. Names inside a longer title are not found. The fixed job history of the CV is never changed, so check the names there yourself.
 
 If something is wrong, the app sends the list back once and the assistant corrects it. What is still wrong after that appears below the reply. A tool or name without evidence stays your decision, because a letter may name it as an honest gap.
 

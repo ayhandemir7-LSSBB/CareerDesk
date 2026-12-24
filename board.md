@@ -15,6 +15,7 @@ Status: To do > In progress > Review > Approved > Done. Only Ayhan sets Approved
 
 | Merged | Pull request | Card |
 | --- | --- | --- |
+| 24 Dec 2026 | #19 | Internal project names are replaced, Create CV and letter stays visible until it was used (AI-06) |
 | 24 Dec 2026 | #18 | Findings of the first test with a real posting: misspelled employer, app words in a letter, ATS button without a term to add (AI-05) |
 | 24 Dec 2026 | #17 | Chat below the document tabs, separate PDF downloads, outreach message, one round of corrections (AI-04) |
 | 24 Dec 2026 | #16 | Optional assistant for the CV and letter with ATS match (AI-01, AI-02), Check duplicates (DUP-01) |

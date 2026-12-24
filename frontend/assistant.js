@@ -107,6 +107,16 @@ const Assistant=(()=>{
    .filter(w=>/^\p{Lu}/u.test(w)&&!usual.includes(w.toLowerCase())&&slip(w.toLowerCase(),name.toLowerCase()))
    .map(w=>'The text says “'+w+'”. The employer is “'+name+'”.'));
  }
+ // Internal names: a project title from the evidence that reads like a name, such as "ReturnsBot" or "Care in a Box".
+ // Only the changed documents count. "allowed" holds the applicant's comments and public projects.
+ // shortcut: a name inside a longer title is not found, because ordinary words would raise a false alarm.
+ function internal(j,p,d,extra,kinds,allowed){
+  const texts={cv:[d.tag,d.intro,...d.bullets],letter:[d.letter],contact:[d.contact]}, text=kinds.flatMap(kind=>texts[kind]).join('\n');
+  const known=[allowed,j.company,j.title,j.description,...skills(d)].join('\n');
+  const titles=new Set(writer().sources(p,extra).map(x=>x.name.split(/ · | \(/)[0]));
+  return [...titles].filter(name=>/\p{Ll}/u.test(name)&&/.\p{Lu}/u.test(name)&&text.includes(name)&&!known.includes(name))
+   .map(name=>'The text says “'+name+'”. This is an internal project name. Say what it is or does instead.');
+ }
  const letterOf=(j,d)=>writer().body(j,d)+'\n'+writer().body(j,{letter:d.contact.replace(/^Hi .+?,/,'')});
  // Problems that the assistant can correct. Most of them also block the PDF.
  function checks(j,p,d,extra){
@@ -174,7 +184,7 @@ const Assistant=(()=>{
   return '<div id="draftChat">'+(log?'<div class="chatLog" role="log" aria-label="Chat with the assistant">'+log+'</div>':'')+ready+
    '<label>Ask the assistant<textarea id="chatText" rows="2" maxlength="2000" placeholder="For example: '+example[tab]+'">'+e(chat.text)+'</textarea></label>'+
    '<div class="actions">'+btn('chatSend','Send',ready?'outline':'primary')+
-   (tab==='contact'?btn('chatOutreach','Write message','outline'):log?'':btn('chatStart','Create CV and letter','outline'))+
+   (tab==='contact'?btn('chatOutreach','Write message','outline'):chat.messages.some(m=>m.text===start)?'':btn('chatStart','Create CV and letter','outline'))+
    (tab==='cv'?btn('chatAts','Improve ATS match','outline'):'')+'</div>'+
    '<p class="hint">Sends the posting, your CV text and matching evidence to OpenAI. Your name and contact details stay here.</p></div>';
  }
@@ -194,6 +204,6 @@ const Assistant=(()=>{
     '<p class="hint">Checked with the written rules only. With an OpenAI key, translated titles, short forms and recruiter ads are found too.</p>')+
    (marks.length?'<ul>'+marks.map(line).join('')+'</ul><div class="actions">'+btn('trashDuplicates','Move selected to Trash','danger')+btn('tickDuplicates','Tick all','quiet')+'</div>':'')+'</section>';
  }
- return {start,ats,outreach,fix,newChat,copy,versions,same,restore,keywords,request,apply,misspelled,checks,mentions,format,progress,complete,panel,duplicates};
+ return {start,ats,outreach,fix,newChat,copy,versions,same,restore,keywords,request,apply,misspelled,internal,checks,mentions,format,progress,complete,panel,duplicates};
 })();
 if(typeof module!=='undefined')module.exports=Assistant;
