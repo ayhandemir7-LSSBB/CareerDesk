@@ -15,6 +15,7 @@ Status: To do > In progress > Review > Approved > Done. Only Ayhan sets Approved
 
 | Merged | Pull request | Card |
 | --- | --- | --- |
+| 24 Dec 2026 | #22 | README shows the state after the first real test (DOC-02) |
 | 24 Dec 2026 | #21 | Each highlight from the assistant starts with a capital letter (AI-06) |
 | 24 Dec 2026 | #20 | Each correction names the document it is about (AI-06) |
 | 24 Dec 2026 | #19 | Internal project names are replaced, Create CV and letter stays visible until it was used (AI-06) |
