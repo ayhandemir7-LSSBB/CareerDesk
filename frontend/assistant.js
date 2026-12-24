@@ -76,7 +76,8 @@ const Assistant=(()=>{
   if(reply.letter)d.letter=reply.letter;
   if(reply.outreach)d.contact=reply.outreach.replace('[recipient]',recipient(d));
   if(list.length&&list.length<d.bullets.length)notes.push('Only '+list.length+' of '+d.bullets.length+' highlights came back, so the highlights stay as they were.');
-  else if(list.length){d.bullets=list.map(h=>h.text);d.tailoring.refs=list.map(h=>h.sources.slice(0,3).join('+'))}
+  // A highlight starts with a capital letter. Names such as "n8n" or "iPhone" keep their spelling.
+  else if(list.length){d.bullets=list.map(h=>h.text.replace(/^\p{Ll}(?=\p{Ll}*(?:[\s:,-]|$))/u,c=>c.toUpperCase()));d.tailoring.refs=list.map(h=>h.sources.slice(0,3).join('+'))}
   // The same number of lines, the same labels and a similar length, or nothing changes. This keeps the layout.
   const fits=reply.skills.length===old.length&&old.every((text,i)=>label(text)===label(reply.skills[i])&&reply.skills[i].length<=text.length+90);
   if(reply.skills.length&&!fits)notes.push('The skill lines came back in another structure, so they stay as they were.');

@@ -17,7 +17,7 @@ The assistant is optional. It appears right below the tabs CV, Cover letter and 
 | **Download CV PDF**, **Download letter PDF** | Appear in the chat after a change, for the open document and for every document of the last reply. The download also saves the drafts. |
 | **Undo** | Brings back the version before the last reply. It asks first if you edited the text since then. |
 
-**What it can change.** The headline, the summary, the four highlights, the skill lines, the letter and the outreach message. Job history, education, certificates and awards are fixed. The skill lines must come back in the same number, with the same labels and a similar length. Otherwise the app keeps the old ones. After every change the app creates the real PDF once to test that the CV still has two pages and the letter one.
+**What it can change.** The headline, the summary, the four highlights, the skill lines, the letter and the outreach message. Job history, education, certificates and awards are fixed. The skill lines must come back in the same number, with the same labels and a similar length. Otherwise the app keeps the old ones. Each highlight gets a capital letter at the start. After every change the app creates the real PDF once to test that the CV still has two pages and the letter one.
 
 **The format** is in [assistant_prompt.md](../backend/assistant_prompt.md), in plain text. Change that file to change how the documents are written. It contains one fictional example and no personal data. The PDFs keep the app's own layout and are always black and white.
 
