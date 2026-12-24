@@ -11,7 +11,7 @@ I built Career Desk to answer a question I kept asking during my job search in B
 | AI | An optional assistant (OpenAI GPT-6 Luna) writes and changes the CV, letter and outreach message in one chat, improves the ATS match and finds duplicate roles. Search, scores and checks follow rules you can read in the code. |
 | Who decides | The app recommends and drafts. I check the facts and submit every application myself. |
 | Data | My board stays in a private folder, never in this repository. |
-| Status on 24 December 2026 | Live for my own search. The assistant is new: tested with sample replies and first real calls, not yet measured on real applications. ROI, EU AI Act and GDPR files hold notes, no results yet. See the [board](board.md). |
+| Status on 24 December 2026 | Live for my own search. The assistant was tested with the real model on one posting, and [what went wrong is fixed](#what-the-first-real-test-changed). The test with five real applications is still open. ROI, EU AI Act and GDPR files hold notes, no results yet. See the [board](board.md). |
 
 ![Today shows Sam's next step, the Cedar Works role, with Match 87, Fit 92 and a high Win. Below it are one follow-up, two saved roles and one active application.](screenshots/01_today.png)
 
@@ -32,13 +32,26 @@ I built Career Desk to answer a question I kept asking during my job search in B
 | # | Part | Where | Status |
 | --- | --- | --- | --- |
 | 1 | The app | [app.py](app.py), [backend](backend), [frontend](frontend) | Live |
-| 2 | Assistant, optional | [Format and writing rules](backend/assistant_prompt.md), [connection](backend/ai.py), [checks](frontend/assistant.js) | New |
+| 2 | Assistant, optional | [Format and writing rules](backend/assistant_prompt.md), [connection](backend/ai.py), [checks](frontend/assistant.js) | Live, in testing |
 | 3 | Guides | [Setup](docs/setup_guide.md), [daily search](docs/daily_search.md), [application drafts](docs/application_drafts.md) | Done |
 | 4 | Demo board and video | [data](data/demo_board.json), [demo](demo/README.md) | Done |
 | 5 | Automated tests | [tests](tests), [how to run them](docs/setup_guide.md#run-the-checks) | Run on every push |
 | 6 | Board and decisions | [board.md](board.md), [decision log](decisions/decision_log.md) | Current |
 | 7 | ROI and risks | [strategy](strategy/roi_risk_assessment.md) | Planned, with notes |
 | 8 | EU AI Act and GDPR | [EU AI Act](compliance/eu_ai_act_compliance.md), [GDPR](compliance/gdpr_documentation.md) | Planned, with notes |
+
+<details>
+<summary><strong>What changed since 22 December 2026</strong></summary>
+
+| Date | Change |
+| --- | --- |
+| 22 December | Portfolio with eight GitHub projects, new icons, the usage video |
+| 23 December | Arbeitsagentur and optional Stepstone search. Fit now compares each requirement with the profile. New folder structure and guides. |
+| 24 December | The assistant: one chat for the CV, letter and message, ATS match, separate PDFs, duplicate check. Then the fixes after the first real test. |
+
+The [board](board.md) lists every pull request, and the [decision log](decisions/decision_log.md) gives the reasons.
+
+</details>
 
 **Contents:** [1 How it works](#1-how-it-works) · [2 Where jobs come from](#2-where-jobs-come-from) · [3 What changes a score](#3-what-changes-a-score) · [4 Write for the job](#4-write-for-the-job) · [5 Follow up and learn](#5-follow-up-and-learn) · [6 Run it](#6-run-it) · [7 Data and privacy](#7-data-and-privacy) · [8 Repository map](#8-repository-map) · [9 Limits](#9-limits-and-next-steps)
 
@@ -142,14 +155,15 @@ Cedar Works wants fewer repeat customer contacts, so the letter uses Sam's refun
 
 With an OpenAI key, a chat appears below the tabs CV, Cover letter and Outreach. It knows my CV and letter format from a [readable file](backend/assistant_prompt.md): a headline in three parts, a summary of two sentences, four highlights with proof, and a one-page letter that starts with the employer's problem.
 
-1. **Create CV and letter** writes both from the posting and the matching evidence.
-2. Comment in plain words, for example "make it shorter". The comment is about the open tab.
-3. **Improve ATS match** works missing terms of the posting into the CV when the evidence proves them. If there are none, it changes nothing and names the gaps. The structure and the layout stay the same.
-4. Each finished document offers its own PDF, in black and white. **Undo** brings the previous version back.
+1. **Create CV and letter** writes both from the posting and the matching evidence. **Write message** does the same for the outreach message.
+2. The app checks the text and sends problems back once. What is left appears below the reply.
+3. Comment in plain words, for example "make it shorter". The comment is about the open tab.
+4. **Improve ATS match** works missing terms of the posting into the CV when the evidence proves them. If there are none, it changes nothing and names the gaps. The structure and the layout stay the same.
+5. Each finished document offers its own PDF, in black and white. **Undo** brings the previous version back.
 
 <img src="screenshots/08_assistant.png" width="620" alt="The chat sits below the tabs CV, Cover letter and Outreach. The assistant created both documents for Cedar Works and names Power BI as a gap without evidence. Below the reply, the CV and the letter each offer a PDF download.">
 
-*Sample reply, written for this picture. The real quality of the model is not measured yet.*
+*Sample reply, written for this picture.*
 
 A language model can invent facts, so the app checks every reply:
 
@@ -157,6 +171,7 @@ A language model can invent facts, so the app checks every reply:
 | --- | --- |
 | Invented figure, tool or name | Asks the assistant once for a correction and lists what is left. A number without evidence also blocks the PDF. |
 | Misspelled employer | Compares the company name with the posting and asks once for a correction |
+| Wording only this app knows | Finds "my evidence" and asks once for a direct sentence, such as "I have not worked with SAP" |
 | Internal project name | Finds project titles from the evidence and asks once to describe the project instead |
 | Wrong length | Counts the words of a new CV and letter and asks once for a correction |
 | Claim without proof | Shows the evidence below each highlight |
@@ -166,7 +181,27 @@ A language model can invent facts, so the app checks every reply:
 
 The ATS match is the app's own keyword check. Every employer's system has its own rules, and the app does not know them.
 
+One request costs about 0.1 US cents. Creating both documents takes one or two requests ([cost notes](strategy/roi_risk_assessment.md#notes-on-the-assistant)).
+
+#### What the first real test changed
+
+On 24 December the assistant wrote several versions for one real posting. Each round showed something the tests with sample replies had missed.
+
+| Found with the real model | What changed |
+| --- | --- |
+| The letter misspelled the employer by one letter | The app compares the name with the posting |
+| The letter said "my evidence does not show" | The app finds it and asks for a direct sentence |
+| **Improve ATS match** reworded a CV that had no term left to add | The button now answers by itself, names the gaps and sends nothing |
+| The text named an internal project | The app finds the name and asks for a description |
+| The model corrected the CV and forgot the letter | Every correction names its document |
+| One highlight started with a small letter | The app sets the capital letter |
+| One summary spread the years at one employer over two | A new writing rule. **No check can see this**, so read every text before you send it. |
+
+One posting is not a measurement. Five real applications come next, with minutes and wrong facts noted.
+
 ## 5. Follow up and learn
+
+**Portfolio** keeps career projects and GitHub repositories next to the applications, with screenshots and process maps. Use it to choose examples for a letter or an interview.
 
 Set the stage to **Applied**. **Follow-ups** brings the role back after seven days. **Analysis** compares volume, scores and outcomes by period and employer.
 
@@ -242,5 +277,5 @@ CareerDesk/
 - **Rules can misread unusual wording.** Read the original posting before you apply.
 - **Job sources can change or fail** without notice.
 - **Scores are unproven.** Win stays a level, not a number, until ten interviews are recorded.
-- **The assistant can be wrong.** The checks find new figures, tools and names. They cannot see an exaggerated sentence. Read every text before you send it.
+- **The assistant can be wrong.** The checks find new figures, tools and names, a misspelled employer and internal project names. They cannot see an exaggerated sentence or two true facts joined the wrong way. Read every text before you send it.
 - **Next:** test the assistant on five real applications, then ROI and risks, EU AI Act and GDPR. The [board](board.md) has the cards.
