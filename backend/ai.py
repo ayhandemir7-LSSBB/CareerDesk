@@ -10,6 +10,8 @@ from backend.discovery import identities, index_roles, known_role, role_key
 
 # The writing rules and the CV and letter format. Edit that file, not this code.
 WRITING_RULES = (Path(__file__).parent / "assistant_prompt.md").read_text(encoding="utf-8")
+# The table "Word counts" in that file. The app checks new documents against it.
+LIMITS = {name: [int(low), int(high)] for name, low, high in re.findall(r"^\| ([\w ]+) \| (\d+) \| (\d+) \|$", WRITING_RULES, re.M)}
 DUPLICATE_RULES = """You compare the entries of one applicant's job board. Find saved entries that are the same vacancy as another entry, although the text differs.
 
 The same vacancy: a translated title, a short form such as OpEx, another word order, a city or gender tag in the title, another legal form or unit of the same employer, or a recruiter advertising the employer's vacancy.
@@ -35,9 +37,13 @@ def _fields(**fields):
 
 
 TEXT, NUMBER, MAYBE = {"type": "string"}, {"type": "integer"}, {"type": ["string", "null"]}
-DRAFTS = _fields(reply=TEXT, headline=MAYBE, summary=MAYBE, letter=MAYBE,
-                 skills={"type": "array", "items": TEXT},
-                 highlights={"type": "array", "items": _fields(text=TEXT, sources={"type": "array", "items": TEXT})})
+HIGHLIGHTS = {"type": "array", "items": _fields(text=TEXT, sources={"type": "array", "items": TEXT})}
+SKILLS = {"type": "array", "items": TEXT}
+# The model writes the fields in this order. The reply comes last, so it describes what was really written.
+DRAFTS = _fields(headline=MAYBE, summary=MAYBE, highlights=HIGHLIGHTS, skills=SKILLS, letter=MAYBE, outreach=MAYBE, reply=TEXT)
+# For "Create CV and letter": none of the parts can be left out.
+BOTH = _fields(headline=TEXT, summary=TEXT, highlights={**HIGHLIGHTS, "minItems": 4, "maxItems": 4}, skills=SKILLS,
+               letter=TEXT, outreach=MAYBE, reply=TEXT)
 PAIRS = _fields(pairs={"type": "array", "items": _fields(saved=NUMBER, other=NUMBER, reason=TEXT)})
 
 
@@ -102,7 +108,7 @@ def tidy(text):
 
 
 def chat(request, name):
-    """One comment in the shared chat for the CV and the cover letter."""
+    """One comment in the shared chat for the CV, the cover letter and the outreach message."""
     messages = [{"role": "assistant" if m["role"] == "assistant" else "user", "content": private(m["text"], name)}
                 for m in request["messages"]]
     if sum(m["role"] == "user" for m in messages) > 30:
@@ -112,9 +118,9 @@ def chat(request, name):
         return json.dumps({key: private(request[key], name) for key in keys}, ensure_ascii=False)
 
     # The facts come first and stay the same, so OpenAI can reuse them at a lower price.
-    messages[-1]["content"] = block("draft", "keywords", "checks") + "\n\nMy comment: " + messages[-1]["content"]
+    messages[-1]["content"] = block("open", "draft", "keywords", "checks") + "\n\nMy comment: " + messages[-1]["content"]
     messages.insert(0, {"role": "user", "content": block("posting", "career", "evidence", "fixed")})
-    answer = _ask("drafts", WRITING_RULES, messages, DRAFTS)
+    answer = _ask("drafts", WRITING_RULES, messages, BOTH if request.get("create") else DRAFTS)
 
     def signed(text):
         return re.sub(r"\[(?:your )?name\]", lambda _: name, tidy(text), flags=re.I)
@@ -125,7 +131,7 @@ def chat(request, name):
     return {"reply": line(answer["reply"]), "headline": line(answer["headline"]), "summary": line(answer["summary"]),
             "highlights": [{"text": line(h["text"]), "sources": h["sources"]} for h in answer["highlights"]],
             "skills": [line(text) for text in answer["skills"]],
-            "letter": signed(answer["letter"])}
+            "letter": signed(answer["letter"]), "outreach": signed(answer["outreach"])}
 
 
 def _worth(job):

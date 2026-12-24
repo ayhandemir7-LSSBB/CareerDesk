@@ -287,7 +287,7 @@ def command(payload):
             return save_facts(payload["facts"], payload["expected"])
         if action == "load":
             data=read()
-            return {"state":data, "ratings":board_ratings(data) if data else {}, "ai":ai.enabled()}
+            return {"state":data, "ratings":board_ratings(data) if data else {}, "ai":ai.enabled(), "limits":ai.LIMITS}
         if action == "chat":
             return ai.chat(payload, read()["profile"]["head"][0])
         if action == "check_duplicates":

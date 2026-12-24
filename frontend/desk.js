@@ -26,7 +26,7 @@ const profileLink=j=>Desk.safe(j.url)?'<a class="button" href="'+e(Desk.safe(j.u
 const val=id=>q('#'+id).value.trim();
 let ratings={}, state, view='today',collection='iron',origin='', selected='', term='', filter='', hits=[],busy=false, dirty=false, edit=null, draft=null,mode='',tab='cv';
 // For the assistant. This stays in the browser tab and is never saved.
-let ai=false, chat=null, found=null, ticked=new Set();
+let ai=false, limits={}, chat=null, found=null, ticked=new Set();
 const active=()=>state.jobs.find(j=>j.id===selected);
 async function api(action,values={}){
  const res=await server.command({action,...values});
@@ -808,7 +808,8 @@ function materials(){
  // With the assistant on, each highlight shows the evidence behind it.
  const evidence=ai?Tailoring.sources(state.profile,state.evidence):[];
  const source=i=>{const x=Tailoring.sourceOf(draft.tailoring?.refs?.[i],evidence);return x?'<details class="source"><summary>Source · '+e(x.name)+'</summary><p>'+e(Tailoring.sourceText(x))+'</p></details>':''};
- q('#canvas').innerHTML='<div class="editor">'+goBack('Back to role')+'<h1>Application drafts</h1><p>'+e(j.company)+' · '+e(j.title)+'</p><section id="draftReview">'+draftingReport()+'</section>'+(ai?Assistant.panel(chat,draft,{e,btn}):'')+'<section class="draftPanel"><details class="regenerate"><summary>Change evidence focus · ' +e(draft.focus)+'</summary><p>Rebuilding replaces all three drafts. Save any edits you want to keep first.</p><div class="inline"><label>Evidence focus<select id="focus">'+opts(focus,draft.tailoring?.chosen?draft.focus:'')+'</select></label>'+btn('regenerate','Rebuild drafts')+'</div></details><div class="tabs"'+glide('drafts','Application documents')+'>'+Object.entries(tabs).map(([id,t])=>choice('tab',t,id,id===tab)).join('')+'</div>'+
+ q('#canvas').innerHTML='<div class="editor">'+goBack('Back to role')+'<h1>Application drafts</h1><p>'+e(j.company)+' · '+e(j.title)+'</p><section id="draftReview">'+draftingReport()+'</section><section class="draftPanel"><details class="regenerate"><summary>Change evidence focus · ' +e(draft.focus)+'</summary><p>Rebuilding replaces all three drafts. Save any edits you want to keep first.</p><div class="inline"><label>Evidence focus<select id="focus">'+opts(focus,draft.tailoring?.chosen?draft.focus:'')+'</select></label>'+btn('regenerate','Rebuild drafts')+'</div></details><div class="tabs"'+glide('drafts','Application documents')+'>'+Object.entries(tabs).map(([id,t])=>choice('tab',t,id,id===tab)).join('')+'</div>'+
+ (ai?Assistant.panel(chat,draft,tab,{e,btn}):'')+
  (tab==='cv'?input('tag','Headline',draft.tag)+input('intro','Executive summary',draft.intro,'',4)+draft.bullets.map((t,i)=>input('b'+i,'Highlight '+(i+1),t,'',3)+source(i)).join('')+'<details><summary>Review remaining CV sections</summary>'+Desk.pages(j,state.profile,draft).cv.slice(6+draft.bullets.length).map(r=>r.kind==='page'?'<hr>':'<p class="'+(r.kind==='section'?'eyebrow':'')+'">'+e(r.text)+'</p>').join('')+'</details>':input(tab,tabs[tab],draft[tab],'',tab==='letter'?18:10))+
  '<p>'+(tab==='contact'?'Personalise the message before sending it yourself.':'Check the facts before downloading. After you apply, return to the role and set its stage to Applied.')+'</p><div class="actions draftActions">'+btn('saveDraft','Save drafts','outline')+(tab==='contact'?btn('copy','Copy message','primary'):btn('pdf','Download '+(tab==='cv'?'CV':'letter')+' PDF','primary'))+'</div></section><details><summary>Original posting</summary><p class="posting">'+e(j.description)+'</p></details></div>';
 }
@@ -1282,7 +1283,10 @@ async function exportPdf(job,kind,saveFirst,update){
  const audit=Tailoring.review(job,state.profile,material,state.evidence);
  if(material.tailoring&&audit.unknown.length)throw Error('Check unsupported figures before export: '+audit.unknown.join(', '));
  if(audit.stale&&!confirm('This posting changed after drafting. Export the saved wording anyway?'))return;
- if((audit.edited||audit.refs.some(x=>!x.verified)||!audit.matched.length)&&!confirm('Some wording has no exact project link. Have you checked the claims against your records?'))return;
+ // Text from the assistant always differs from the first draft. It downloads directly when it traces to the evidence.
+ const edited=audit.edited&&!material.tailoring?.ai&&!material.tailoring?.aiLetter;
+ const unlinked=kind==='cv'?audit.refs.some(x=>!x.verified):!audit.matched.length;
+ if((edited||unlinked)&&!confirm('Some wording has no exact project link. Have you checked the claims against your records?'))return;
  const errors=Desk.validate(material);
  if(errors.length)throw Error(errors.join(' '));
  update('Creating PDF…');
@@ -1307,36 +1311,47 @@ async function duplicateAction(a,update){
  state=reply.state;ratings=reply.ratings;Desk.personalise(state.profile);ticked.clear();tracker();
  notice('Moved '+label+' to Trash. You can restore them under Your data.');
 }
-// One chat for the CV and the cover letter. Changes appear in the fields. Save drafts stores them.
-async function chatAction(a,id){
+// One chat for all three documents. Changes appear in the fields. A PDF download or Save drafts stores them.
+async function chatAction(a,id,update){
  capture();
- if(a==='chatKeep'||a==='chatUndo'){
-   if(a==='chatUndo'){
-     if(!Assistant.same(Assistant.copy[id](draft),chat.after[id])&&!confirm('This also removes your own edits since the last reply. Continue?'))return;
-     Assistant.restore(draft,id,chat.before[id]);tab=id;dirty=true;
-   }
+ const j=active(), p=state.profile, evidence=state.evidence;
+ if(a==='chatUndo'){
+   if(!Assistant.same(Assistant.copy[id](draft),chat.after[id])&&!confirm('This also removes your own edits since the last reply. Continue?'))return;
+   Assistant.restore(draft,id,chat.before[id]);tab=id;dirty=true;
    delete chat.before[id];materials();
-   return notice(a==='chatKeep'?'Kept. Choose Save drafts to store it.':'Previous version restored.');
+   return notice('Previous version restored.');
  }
- const text={chatStart:Assistant.start,chatAts:Assistant.ats}[a]||val('chatText');
+ const text={chatStart:Assistant.start,chatAts:Assistant.ats,chatOutreach:Assistant.outreach}[a]||val('chatText');
  if(!text)throw Error('Write a comment first.');
- const messages=[...chat.messages,{role:'user',text}];
- const reply=await api('chat',Assistant.request(active(),state.profile,draft,state.evidence,messages));
+ const messages=[...chat.messages,{role:'user',text}], create=a==='chatStart';
+ const ask=(list,all)=>api('chat',Assistant.request(j,p,draft,evidence,list,tab,all));
+ const reply=await ask(messages,create);
  capture(); // keeps what was typed while the assistant was writing
- const score=()=>Assistant.keywords(active(),state.profile,draft,state.evidence), old=score();
- const {before,notes}=Assistant.apply(draft,reply);
- notes.push(...Assistant.checks(active(),state.profile,draft,state.evidence));
- // The real PDF shows whether the CV still has two pages and the letter one.
- for(const kind in before)try{await api('pdf',{kind,rows:Desk.pages(active(),state.profile,draft)[kind]})}catch(err){notes.push(err.message)}
- const info=before.cv?Assistant.progress(old,score(),before.cv,draft):[];
- chat.messages=[...messages,{role:'assistant',text:reply.reply||'Done.',info,notes}];
- for(const kind in before){chat.before[kind]=before[kind];chat.after[kind]=Assistant.copy[kind](draft);dirty=true}
- chat.text='';
- if(before.letter&&!before.cv)tab='letter';
- else if(before.cv&&(!before.letter||tab==='contact'))tab='cv';
+ const score=()=>Assistant.keywords(j,p,draft,evidence), old=score(), before=Assistant.versions(draft);
+ const changed=()=>Object.keys(before).filter(kind=>!Assistant.same(before[kind],Assistant.copy[kind](draft)));
+ const use=async answer=>{
+   const open=[...Assistant.apply(draft,answer),...Assistant.checks(j,p,draft,evidence)];
+   // The real PDF shows whether the CV still has two pages and the letter one.
+   for(const kind of changed())if(kind!=='contact')try{await api('pdf',{kind,rows:Desk.pages(j,p,draft)[kind]})}catch(err){open.push(err.message)}
+   return open;
+ };
+ let problems=await use(reply);
+ const wrong=[...problems,...(create?Assistant.format(draft,limits):[])];
+ if(wrong.length){
+   update('Checking…');
+   // One round of corrections. If it fails, the first version stays.
+   try{problems=await use(await ask([...messages,{role:'assistant',text:reply.reply},{role:'user',text:Assistant.fix+wrong.join('\n- ')}]))}catch{}
+ }
+ const kinds=changed(), info=kinds.includes('cv')?Assistant.progress(old,score(),before.cv,draft):kinds.length?[]:['No text changed.'];
+ chat.messages=[...messages,{role:'assistant',text:reply.reply||'Done.',info,notes:[...problems,...Assistant.mentions(j,p,draft,evidence)]}];
+ for(const kind of kinds){chat.before[kind]=before[kind];chat.after[kind]=Assistant.copy[kind](draft);dirty=true}
+ chat.problems=problems.length;
+ if(chat.text.trim()===text)chat.text='';
+ if(kinds.length&&!kinds.includes(tab))tab=kinds[0];
  materials();
  q('#notice').hidden=true; // an earlier error no longer applies
  const log=q('.chatLog');log.scrollTop=log.scrollHeight;
+ ([...root.querySelectorAll('.chatChange')].at(-1)||log).scrollIntoView?.({block:'nearest'}); // shows the PDF buttons
 }
 async function action(a,id,update){
  if(a==='savedCV'||a==='savedLetter'){
@@ -1469,7 +1484,7 @@ async function action(a,id,update){
  }
  if(mode===''&&finderActive()&&q('#filters'))return searchAction(a,id);
  if(a.endsWith('Duplicates'))return duplicateAction(a,update);
- if(a.startsWith('chat'))return chatAction(a,id);
+ if(a.startsWith('chat'))return chatAction(a,id,update);
  if(a==='draft'){
    if(!active().draft&&!ready(active()))throw Error('Please add the full posting first.');
    if(!active().draft){update('Preparing drafts…');await ui.paint()}
@@ -1496,7 +1511,7 @@ async function action(a,id,update){
    capture();
    if(a==='copy'){await navigator.clipboard.writeText(draft.contact);return notice('Message copied. Replace the name before sending.')}
    const j={...active(),draft:structuredClone(draft)};
-   if(a==='pdf')return exportPdf(j,tab,true,update);
+   if(a==='pdf')return exportPdf(j,id||tab,true,update);
    await saveJob(j);return notice('Drafts saved.');
  }
 }
@@ -1522,7 +1537,7 @@ root.addEventListener('click',async ev=>{
  const glide=ui.glideFrom(b),act=b.dataset.act;
  const labels={scan:'Starting search…',preview:'Evaluating…',reevaluate:'Checking…',ocr:'Reading…',
    extract:'Reading text…',post:'Saving…',scheduleSave:'Saving…',saveDraft:'Saving…',anDownload:'Preparing…',
-   chatSend:'Writing…',chatStart:'Writing…',chatAts:'Writing…',checkDuplicates:'Comparing…'};
+   chatSend:'Writing…',chatStart:'Writing…',chatAts:'Writing…',chatOutreach:'Writing…',checkDuplicates:'Comparing…'};
  const update=label=>ui.working(trigger,label);
  busy=true;
  try{
@@ -1563,7 +1578,7 @@ root.addEventListener('input',ev=>{
 window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue=''}});
 const destination=new URLSearchParams(location.search).get('view');
 root.innerHTML=ui.skeleton(destination==='analysis'?'analysis':'jobs','Opening your workspace…');
-try{const loaded=await api('load');ratings=loaded.ratings||{};state=loaded.state;ai=!!loaded.ai;if(!state)return intro();Desk.personalise(state.profile);
+try{const loaded=await api('load');ratings=loaded.ratings||{};state=loaded.state;ai=!!loaded.ai;limits=loaded.limits||{};if(!state)return intro();Desk.personalise(state.profile);
  if (['find','analysis'].includes(destination))view=destination;
  render();q('#canvas').classList.add('handoff')}
 catch(err){root.textContent='Could not open Career Desk. '+err.message}

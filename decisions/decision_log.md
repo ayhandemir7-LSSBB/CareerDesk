@@ -22,3 +22,6 @@ Collected on 23 December 2026 from the commit messages, pull requests and guides
 | D16 | 24 Dec 2026 | A better ATS match may change words but not the structure or the layout. Terms without evidence are named as gaps and not added. (#16) |
 | D17 | 24 Dec 2026 | The CV and letter format is a readable file, `backend/assistant_prompt.md`. It comes from Ayhan's application materials. The real documents stay out of this repository. (#16) |
 | D18 | 24 Dec 2026 | Check duplicates runs the written rules first and asks the model about the rest. It only marks. Applications cannot be removed there. (#16) |
+| D19 | 24 Dec 2026 | The chat sits below the tabs CV, Cover letter and Outreach, not in its own section. Each finished document offers its own PDF. (#17) |
+| D20 | 24 Dec 2026 | The CV and letter PDFs are always black and white. (#17) |
+| D21 | 24 Dec 2026 | The first tests with the real model showed short labels and, once, a missing letter. Create now requires both documents, and the app asks once for a correction. (#17) |

@@ -3,6 +3,7 @@ import base64
 import io
 import json
 import os
+import re
 from pathlib import Path
 import tempfile
 import unittest
@@ -175,6 +176,17 @@ class TestCareerDesk(unittest.TestCase):
                     self.assertNotIn("Machine Learning Specialty", text)
         with self.assertRaises(ValueError):
             app.render([dict(kind="letter", text="overflow " * 480)] * 8, 1, rules)
+
+    def test_pdfs_are_black_and_white(self):
+        rules = dict(total="$9M", control="$3M", opportunity="$8M")
+        kinds = ("name", "tag", "contact", "links", "subject", "section", "firm", "role", "italic", "lead", "bullet", "skill", "letter", "foot")
+        text = "Label: CAREER TRAJECTORY $9M $3M, $8M opportunity, synthetic test with 45% "
+        rows = [dict(kind=kind, text=text * 2, balanced=True) for kind in kinds]
+        for pages, extra in ((1, []), (2, [dict(kind="page", text=""), rows[9]])):
+            for page in PdfReader(io.BytesIO(app.render(rows + extra, pages, rules))).pages:
+                colours = re.findall(rb"([\d.]+) ([\d.]+) ([\d.]+) (?:rg|RG)\b", page.get_contents().get_data())
+                self.assertTrue(colours)
+                self.assertTrue(all(red == green == blue for red, green, blue in colours))
 
     def test_document_spacing_and_overflow(self):
         rules = dict(total="$9M", control="$3M", opportunity="$8M")

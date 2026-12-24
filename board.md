@@ -15,6 +15,7 @@ Status: To do > In progress > Review > Approved > Done. Only Ayhan sets Approved
 
 | Merged | Pull request | Card |
 | --- | --- | --- |
+| 24 Dec 2026 | #17 | Chat below the document tabs, separate PDF downloads, outreach message, one round of corrections (AI-04) |
 | 24 Dec 2026 | #16 | Optional assistant for the CV and letter with ATS match (AI-01, AI-02), Check duplicates (DUP-01) |
 | 23 Dec 2026 | #15 | Current Career Desk images in the portfolio gallery, all job feeds in the Find jobs hint |
 | 23 Dec 2026 | #14 | Folder structure, README, guides and new screenshots (DOC-01) |

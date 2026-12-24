@@ -873,18 +873,19 @@ body:has(#career-desk .ghDialog[open]) { overflow:hidden }
 
 /* The assistant's chat, the source below each highlight and the duplicate list. */
 #career-desk header>.actions {flex:none;margin-top:0}
-#career-desk .chatLog {display:flex;flex-direction:column;gap:10px;max-height:340px;overflow-y:auto;margin:14px 0;overflow-wrap:anywhere}
+#career-desk #draftChat {border-bottom:1px solid var(--line);margin:2px 0 18px;padding-bottom:14px}
+#career-desk #draftChat .hint {margin:10px 0 0;line-height:1.45}
+#career-desk .chatLog {display:flex;flex-direction:column;gap:10px;max-height:300px;overflow-y:auto;margin:14px 0;overflow-wrap:anywhere}
 #career-desk .chatMessage {max-width:88%;padding:11px 15px;border-radius:14px}
 #career-desk .chatMessage p {margin:0;color:inherit;white-space:pre-line}
 #career-desk .chatMessage.user {align-self:flex-end;background:#e4f4ed}
 #career-desk .chatMessage.assistant {align-self:flex-start;background:#f3f6f5}
 #career-desk .chatMessage .chatInfo {margin-top:9px;font-size:14px;color:var(--sea)}
 #career-desk .chatMessage ul {margin:9px 0 0;padding-left:18px;color:#814f20;font-size:14px}
-#career-desk .chatChange {display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding:10px 0;margin-bottom:6px}
-#career-desk .chatChange b {margin-right:auto}
+#career-desk .chatChange {display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding:14px 0 10px}
+#career-desk .chatChange>p {flex-basis:100%;margin:0}
 #career-desk .chatChange details {flex-basis:100%;border:0;margin:0;padding:0}
 #career-desk .chatChange details p {white-space:pre-line;font-size:14px;max-height:260px;overflow-y:auto}
-#career-desk #draftChat .hint {flex:1 1 230px;line-height:1.45}
 #career-desk .source {border:0;margin:-6px 0 12px;padding:0}
 #career-desk .source summary {font-size:13px;font-weight:450}
 #career-desk .source p {font-size:14px;margin:6px 0}
