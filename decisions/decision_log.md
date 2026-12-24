@@ -26,3 +26,4 @@ Collected on 23 December 2026 from the commit messages, pull requests and guides
 | D20 | 24 Dec 2026 | The CV and letter PDFs are always black and white. (#17) |
 | D21 | 24 Dec 2026 | The first tests with the real model showed short labels and, once, a missing letter. Create now requires both documents, and the app asks once for a correction. (#17) |
 | D22 | 24 Dec 2026 | The first test with a real posting showed a misspelled employer, "my evidence" in the letter, and a CV that was reworded although no proven term was missing. The app now finds the first two. The ATS button asks the model only if there is a proven term to add. (#18) |
+| D23 | 24 Dec 2026 | The model kept an internal project name although the format file forbids it, because the evidence uses it. The app now finds such names in the text that the assistant changed. The applicant can still ask for a name. (#19) |
