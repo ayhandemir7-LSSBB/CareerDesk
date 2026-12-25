@@ -16,6 +16,7 @@ const job={company:'Test Studio',title:'Head of Process Excellence',location:'Be
 w.server={command: async data=>{
  switch(data.action){
  case 'portfolio_images':return {images:{}};
+ case 'career_projects':return {projects:{}};
  case 'load':return {state:structuredClone(stored),ratings:{}};
  case 'fetch':return {job};
  case 'preview_posting':return {scores:{match:65,fit:81,win:60,recorded:[],checks:[]}};
@@ -71,20 +72,13 @@ const field=(id,text)=>{let x=query('#'+id);x.value=text;x.dispatchEvent(new w.E
  assert.equal(d.querySelectorAll('button[data-act="keep"]').length,1);await click('keep');assert.equal(stored.jobs.length,104);
  await click('go','stories');
  if(stored.profile.builds){
-  assert.equal(d.querySelectorAll('.ghCard .ghExplore').length,6);
-  assert.equal(d.querySelectorAll('.ghCard img,.ghCard .ghFlow').length,0);
+  assert.equal(d.querySelectorAll('.ghCard .ghExplore').length,9);
   assert.equal(d.querySelectorAll('.gh-plus').length,1);
-  await click('portfolio','side');assert.equal(d.querySelectorAll('.case').length,5);
-  const card=[...d.querySelectorAll('.case')].find(x=>x.querySelector('h3').textContent==='Career Desk');
-  assert(card.querySelector('a').href.endsWith('/CareerDesk'));assert(!d.querySelector('a[href*="score-apply-bot"]'));
-  card.querySelector('.flip').click();assert.equal(card.querySelector('.caseFront').hidden,true);
-  assert(!card.querySelector('.caseBack').hidden);assert(card.querySelector('svg[aria-label]').getAttribute('aria-label').includes('Match'));
-  card.querySelector('.flip').click();assert.equal(card.querySelector('.caseBack').hidden,true);
+  assert(!d.querySelector('a[href*="score-apply-bot"]'));
   field('caseSearch','Career Desk');assert(query('#cases').textContent.includes('Career Desk'));
-  await click('portfolio','github');assert.equal(d.querySelectorAll('.ghCard').length,8);
  }
- await click('portfolio','career');assert.equal(d.querySelectorAll('.case').length,58);
- field('caseSearch','AuditAI');assert.ok(query('#cases').textContent.includes('AuditAI'));
+ await click('portfolio','career');assert.equal(d.querySelectorAll('.ghCard').length,58);
+ field('caseSearch','CS01');assert.equal(d.querySelectorAll('.ghCard').length,1);
  await click('go','backup');await click('backup');assert.ok(downloaded.endsWith('.json'));
  await click('go','follow');assert.ok(query('#rows').textContent.includes('Review due'));
  const firstCount=d.querySelectorAll('#rows button.row').length;

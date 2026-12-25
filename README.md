@@ -48,6 +48,7 @@ I built Career Desk to answer a question I kept asking during my job search in B
 | 22 December | Portfolio with eight GitHub projects, new icons, the usage video |
 | 23 December | Arbeitsagentur and optional Stepstone search. Fit now compares each requirement with the profile. New folder structure and guides. |
 | 24 December | The assistant: one chat for the CV, letter and message, ATS match, separate PDFs, duplicate check. Then the fixes after the first real test. |
+| 25 December | Portfolio with two tabs. GitHub shows nine projects, now with the Net Worth Tracker. Career projects get covers, one-page summaries and process maps from a private file. |
 
 The [board](board.md) lists every pull request, and the [decision log](decisions/decision_log.md) gives the reasons.
 
@@ -201,7 +202,10 @@ One posting is not a measurement. Five real applications come next, with minutes
 
 ## 5. Follow up and learn
 
-**Portfolio** keeps career projects and GitHub repositories next to the applications, with screenshots and process maps. Use it to choose examples for a letter or an interview.
+**Portfolio** helps you choose examples for a letter or an interview. It has two tabs.
+
+- **GitHub** shows nine projects with screenshots, process maps and links to the repositories.
+- **Career projects** shows the cases from your work. Their pictures and details come from one private file that you add under **Your data**. This repository does not contain it.
 
 Set the stage to **Applied**. **Follow-ups** brings the role back after seven days. **Analysis** compares volume, scores and outcomes by period and employer.
 
@@ -246,6 +250,7 @@ Never submit the sample documents. Their jobs and achievements are invented.
 - **Search requests** go to the job sites in section 2.
 - **The optional morning email** goes to your own Google account. The connection cannot read your inbox.
 - **Backups** are readable files. Keep them out of GitHub.
+- **Pictures of your career projects** are in a second private file on the same disk. No draft and no model uses them.
 
 The [GDPR](compliance/gdpr_documentation.md) and [EU AI Act](compliance/eu_ai_act_compliance.md) reviews have not started. Both files hold notes for them. This page makes no compliance claim.
 

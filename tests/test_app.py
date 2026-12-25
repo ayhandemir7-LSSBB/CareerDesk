@@ -69,7 +69,7 @@ class TestCareerDesk(unittest.TestCase):
             jobs.read_board("../invalid")
 
     def test_portfolio_albums(self):
-        names = {"spreekorb", "fix", "canyon", "podcast", "silver", "desk", "mapper"}
+        names = {"spreekorb", "fix", "canyon", "podcast", "silver", "desk", "mapper", "worth"}
         self.assertEqual(set(app.PACKAGED_ALBUMS), names)
         covers = app.command({"action": "portfolio_covers"})["images"]
         self.assertEqual(set(covers), names | {"plus"})
@@ -77,7 +77,7 @@ class TestCareerDesk(unittest.TestCase):
                          (app.ROOT / "frontend/github/plus/cover.webp").read_bytes())
         self.assertEqual(set((app.ROOT / "frontend/github/plus").glob("*.webp")),
                          {app.ROOT / "frontend/github/plus/cover.webp"})
-        self.assertLess(sum(map(len, covers.values())), 300_000)
+        self.assertLess(sum(map(len, covers.values())), 330_000)
         for name in names:
             frames = app.command({"action": "portfolio_images", "album": name})["images"]
             self.assertEqual(set(frames), {"1", "2", "3"})
@@ -100,6 +100,27 @@ class TestCareerDesk(unittest.TestCase):
             self.assertIn("error", app.command(payload))
             os.environ["DESK_PLUS_PLAYER_WEBP"] = views["2"]
             self.assertEqual(app.command(payload)["images"], {"1": views["1"], "2": views["2"]})
+
+    def test_career_projects_stay_in_one_private_file(self):
+        picture = app.portfolio_covers()["podcast"]
+        project = dict(title="Faster depot", field="Logistics", summary="Less walking.", part="I led it.", source="Example",
+                       accent="#123456", wash="#abcdef", screens=[["Result", "The proof"]], cover=picture, images=[picture], demo=["javascript:x"])
+        send = lambda **values: app.command({"action": "save_career_projects", "projects": {"T1": {**project, **values}}})
+        with tempfile.TemporaryDirectory() as folder, patch.object(app, "DATA", Path(folder)), \
+                patch.object(app, "CAREER", Path(folder) / "career_projects.json"), \
+                patch.object(app, "read", return_value={"profile": {"cases": [{"id": "T1"}]}}):
+            self.assertEqual(app.command({"action": "career_projects"}), {"projects": {}})
+            for bad in (dict(title=""), dict(part=None), dict(accent="red;x"), dict(images=[]), dict(cover=picture[:-8]),
+                        dict(images=["<svg/>"]), dict(images=[7])):
+                self.assertIn("error", send(**bad), bad)
+            self.assertIn("error", app.command({"action": "save_career_projects", "projects": {"T9": project}}))
+            self.assertIn("error", app.command({"action": "save_career_projects", "projects": {}}))
+            self.assertEqual(list(Path(folder).iterdir()), [], "A refused file leaves nothing behind")
+            self.assertEqual(send(), {"count": 1})
+            shown = app.command({"action": "career_projects"})["projects"]["T1"]
+            self.assertEqual((shown["title"], "images" in shown, "demo" in shown), ("Faster depot", False, False))
+            self.assertEqual(app.command({"action": "career_images", "id": "T1"}), {"images": {"1": picture}})
+            self.assertIn("error", app.command({"action": "career_images", "id": "../desk"}))
 
     def test_session_and_import(self):
         ui = app.make_app()
@@ -138,6 +159,7 @@ class TestCareerDesk(unittest.TestCase):
         self.assertIn(send(action="portfolio_images", album="desk").status_code, [401, 403])
         self.assertIn(send(action="portfolio_images", album="plus").status_code, [401, 403])
         self.assertIn(send(action="portfolio_covers").status_code, [401, 403])
+        self.assertIn(send(action="career_projects").status_code, [401, 403])
         login = client.post("/login", data={"username": "test-user", "password": "only-for-local-tests"})
         self.assertEqual(login.status_code, 200)
         check_icons()

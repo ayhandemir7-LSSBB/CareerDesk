@@ -68,7 +68,7 @@ For a different career path or home city, adjust these parts together in your ow
 | Schedule and digest | [Schedule](../backend/schedule.py) sets the timezone and email text. Update Berlin-specific labels, dates, links and score explanations in the [interface](../frontend/desk.js). |
 | Profile format and locked claims | Keep [import validation](../app.py), [draft validation](../frontend/engine.js), [evidence selection](../frontend/tailoring.js) and [PDF checks](../backend/documents.py) consistent. If you change a theme name, update both the profile and the code that uses it. |
 | Format of the CV and letter | [assistant_prompt.md](../backend/assistant_prompt.md) tells the assistant how to write. Change the format, the word counts or the example there. The app checks new documents against the table "Word counts". No code change is needed. |
-| Portfolio | Start with your own career cases. The original Ironhack and GitHub walkthroughs use specific project IDs, [gallery content](../frontend/github.js) and [card definitions](../frontend/desk.js). Replace those before showcasing your projects. |
+| Portfolio | Start with your own career cases and add their [pictures](#pictures-for-career-projects). The original GitHub walkthroughs use specific project IDs, [gallery content](../frontend/github.js) and [card definitions](../frontend/desk.js). Replace those before showcasing your projects. |
 
 A useful comparison is to run the same posting with one changed requirement. Check the [five expected results](../README.md#3-what-changes-a-score) before adapting the defaults. Then try two unrelated roles and verify that the CV highlights and proposed first steps respond to each posting.
 
@@ -77,16 +77,31 @@ A useful comparison is to run the same posting with one changed requirement. Che
 The local server listens on `127.0.0.1`. Use the URL printed in the terminal if the browser doesn't open. On macOS, the included [launcher](../Start_Career_Desk.command) starts at port 7863. Without `DESK_DATA`, the default workspace is `private/workspace`. Use the same folder every time you want to open a particular board.
 
 - The board lives in `desk.json`. An optional `portfolio.json` can supplement an older profile. **Your data → Download backup** exports the board, including drafts, evidence and Trash.
+- Pictures of career projects live in `career_projects.json` next to the board. The backup does not contain them, so keep your copy of the file.
 - Keep the data folder, backups, PDFs, passwords and email setup script private. The backup is unencrypted. Login verification, search history, feedback and delivery settings are separate from the board export.
 - Local and hosted copies do not sync. Back up the board before changing installations. Stop the app before moving any workspace files.
 
 The [Render blueprint](../render.yaml) specifies one paid Docker service in Frankfurt, manual deployment and a 1 GB disk at `/var/data`. Keep one writer per disk. Set `DESK_DATA` to the mounted directory. Set `DESK_USER` and a unique `DESK_PASSWORD` through the hosting environment. Sign in over HTTPS, import a private board and verify that the board survives a restart. The [Docker build](../Dockerfile) includes only runtime files, so choose the JSON from your computer when importing.
 
-The signed-in GitHub gallery loads small covers in a single request. Full screenshots load on opening a project and are reused in Ironhack. Use the thumbnails or swipe to browse. An enlarged image also has arrow controls and keyboard navigation. Zoom in to pan.
+The signed-in GitHub gallery loads small covers in a single request. Full screenshots load on opening a project. Use the thumbnails or swipe to browse. An enlarged image also has arrow controls and keyboard navigation. Zoom in to pan.
 
-The original account's collection includes Email Thread Mapper, Career Desk, El Oído Plus and five Ironhack projects. The portfolio resolves older repository names for display. It leaves the imported evidence and saved drafts intact. To add a public walkthrough, register its folder in `PACKAGED_ALBUMS`, include `cover.webp` and `1.webp` through `3.webp`, and match its repository name in `frontend/github.js`. The Mapper images come from [fictional email cases](https://github.com/ayhandemir7-LSSBB/email-thread-mapper/tree/main/docs/screenshots) and Career Desk uses [the demo board screenshots](../screenshots).
+The original account's collection includes Net Worth Tracker, Career Desk, Email Thread Mapper, El Oído Plus and five Ironhack projects. The portfolio resolves older repository names for display. It leaves the imported evidence and saved drafts intact. To add a public walkthrough, register its folder in `PACKAGED_ALBUMS`, include `cover.webp` and `1.webp` through `3.webp`, and match its repository name in `frontend/github.js`. The Mapper images come from [fictional email cases](https://github.com/ayhandemir7-LSSBB/email-thread-mapper/tree/main/docs/screenshots). Career Desk uses [the demo board screenshots](../screenshots) and Net Worth Tracker the pictures of [its public demo](https://github.com/ayhandemir7-LSSBB/net-worth-tracker/tree/main/screenshots).
 
 The [El Oído Plus cover](../frontend/github/plus/cover.webp) combines the dancer logo and the player's instrument lanes. It is the only packaged Plus image. The full walkthrough loads the two signed-in views from `DESK_PLUS_MAP_WEBP` and `DESK_PLUS_PLAYER_WEBP` on demand. The cover and process map work independently of those settings.
+
+### Pictures for career projects
+
+Without a file, **Career projects** shows the facts from your profile. To add pictures and details, open **Your data → Project pictures** and choose one JSON file under 12 MB. A new file replaces the old one. The server checks every text, colour and picture first.
+
+The file has one object, `projects`. Its keys are the IDs of the career projects on your board.
+
+| Field | Content |
+| --- | --- |
+| `title`, `field`, `summary`, `part`, `source` | Texts. The title replaces the internal name on the card. The internal name stays in the details. |
+| `accent`, `wash` | Two colours such as `#123456` |
+| `cover` | One WebP picture as base64, about 1080 × 480 |
+| `screens`, `images` | Pairs of label and caption, and one WebP picture for each pair. Use empty lists for a small project. |
+| `flow`, `from`, `to`, `tags` | Optional. A project with `flow` gets a process map and appears under Signature projects. |
 
 ## Turn on the assistant
 

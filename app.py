@@ -9,6 +9,7 @@ import secrets
 import json
 from datetime import date
 from pathlib import Path
+import re
 import sys
 import tempfile
 from time import monotonic
@@ -35,13 +36,16 @@ LOGIN_MESSAGE = (
 )
 DATA = Path(os.environ.get("DESK_DATA", ROOT / "private" / "workspace")).resolve()
 STATE = DATA / "desk.json"
+CAREER = DATA / "career_projects.json"
+CAREER_FIELDS = ("title", "field", "summary", "part", "source", "from", "to", "accent", "wash",
+                 "tags", "screens", "flow", "cover", "images")
 LOCK = RLock()
 CLOUD = any(os.getenv(k) for k in ("DESK_CLOUD", "RENDER", "RENDER_SERVICE_ID"))
 STAGES = {"new", "shortlisted", "applied", "interview", "offer", "withdrawn", "rejected", "dismissed"}
 
 # Only these demo folders can be fetched from the signed-in portfolio.
 _GALLERY = ROOT / "frontend" / "github"
-PACKAGED_ALBUMS = ("spreekorb", "fix", "canyon", "podcast", "silver", "desk", "mapper")
+PACKAGED_ALBUMS = ("spreekorb", "fix", "canyon", "podcast", "silver", "desk", "mapper", "worth")
 PACKAGED_COVERS = (*PACKAGED_ALBUMS, "plus")
 
 
@@ -52,7 +56,14 @@ def portfolio_covers():
             for name in PACKAGED_COVERS}
 
 
-@lru_cache(maxsize=8)
+def check_webp(view):
+    """A picture that does not come from the repository must be a complete WebP file."""
+    raw = base64.b64decode(view, validate=True)
+    if raw[:4] != b"RIFF" or raw[8:12] != b"WEBP" or int.from_bytes(raw[4:8], "little") + 8 != len(raw):
+        raise ValueError("A private picture is missing or damaged.")
+
+
+@lru_cache(maxsize=9)
 def portfolio_images(album):
     if album == "plus":
         # The Plus repository is private. Keep its two demo views out of the
@@ -60,14 +71,44 @@ def portfolio_images(album):
         views = (os.environ.get("DESK_PLUS_MAP_WEBP", ""),
                  os.environ.get("DESK_PLUS_PLAYER_WEBP", ""))
         for view in views:
-            raw = base64.b64decode(view, validate=True)
-            if raw[:4] != b"RIFF" or raw[8:12] != b"WEBP" or int.from_bytes(raw[4:8], "little") + 8 != len(raw):
-                raise ValueError("The private demo images are unavailable.")
+            check_webp(view)
         return {str(i): view for i, view in enumerate(views, 1)}
     if album not in PACKAGED_ALBUMS:
         raise ValueError("This project has no screenshots available.")
     return {str(i): base64.b64encode((_GALLERY / album / f"{i}.webp").read_bytes()).decode("ascii")
             for i in range(1, 4)}
+
+
+def career_projects(case=None):
+    """Pictures and texts of the career projects. One private file next to the board, never in the repository."""
+    projects = json.loads(CAREER.read_text(encoding="utf-8"))["projects"] if CAREER.exists() else {}
+    if case is not None:
+        return {str(i): view for i, view in enumerate(projects[case]["images"], 1)}
+    return {key: {k: v for k, v in t.items() if k != "images"} for key, t in projects.items()}
+
+
+def save_career_projects(projects):
+    """Replace the private file after a check. The board, the evidence and saved drafts stay as they are."""
+    with LOCK:
+        known = {c["id"] for c in read()["profile"].get("cases", [])}
+        if not projects or not set(projects) <= known:
+            raise ValueError("This file does not match the career projects on your board.")
+        for t in projects.values():
+            texts = [t[k] for k in ("title", "field", "summary", "part", "source")]
+            if not all(isinstance(x, str) and x and len(x) < 1000 for x in texts):
+                raise ValueError("A project in this file has no complete text.")
+            if not all(re.fullmatch("#[0-9a-f]{6}", t[k]) for k in ("accent", "wash")):
+                raise ValueError("A project in this file has an unknown colour.")
+            if len(t["images"]) != len(t["screens"]):
+                raise ValueError("A project in this file has a missing picture.")
+            for view in (t["cover"], *t["images"]):
+                check_webp(view)
+        known = {key: {k: t[k] for k in CAREER_FIELDS if k in t} for key, t in projects.items()}
+        raw = json.dumps({"projects": known}, ensure_ascii=False).encode("utf-8")
+        if len(raw) > 12_000_000:
+            raise ValueError("Project pictures exceed 12 MB.")
+        _replace(CAREER, raw)
+    return len(projects)
 
 
 def remove_legacy_method(job):
@@ -152,13 +193,17 @@ def _write_validated(data, expected):
     raw = json.dumps(data, ensure_ascii=False).encode("utf-8")
     if len(raw) > 24_000_000:
         raise ValueError("Board exceeds 24 MB. Shorten the new posting.")
+    _replace(STATE, raw)
+    return data["revision"]
+
+
+def _replace(path, raw):
     DATA.mkdir(mode=0o700, parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=DATA, delete=False) as f:
         f.write(raw)
         f.flush()
         os.fsync(f.fileno())
-    os.replace(f.name, STATE)
-    return data["revision"]
+    os.replace(f.name, path)
 
 
 def change_record(action, job_id, expected):
@@ -279,6 +324,12 @@ def command(payload):
             return {"images": portfolio_covers()}
         if action == "portfolio_images":
             return {"images": portfolio_images(payload.get("album"))}
+        if action == "career_projects":
+            return {"projects": career_projects()}
+        if action == "career_images":
+            return {"images": career_projects(payload["id"])}
+        if action == "save_career_projects":
+            return {"count": save_career_projects(payload["projects"])}
         if action in ("trash", "restore", "purge"):
             return change_record(action, payload["id"], payload["expected"])
         if action == "facts":

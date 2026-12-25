@@ -26,7 +26,7 @@ app.py (server, login) | backend (search, screening, scoring, PDFs, email, assis
 All checks pass on GitHub, README and guides match the app, board.md is updated, Ayhan has merged.
 
 ## Never
-- Never commit a real board, CV, backup, PDF, password or key. Use the fictional demo data.
+- Never commit a real board, CV, backup, project picture file, PDF, password or key. Use the fictional demo data.
 - Never write a claim into a draft that the profile does not support. This also applies to the assistant.
 - Never send the name, contact details, notes or a backup to a language model.
 - Never let the assistant save, delete or submit anything by itself.

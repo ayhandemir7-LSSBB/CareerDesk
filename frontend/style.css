@@ -112,7 +112,6 @@ body:has(#career-desk),.gradio-container:has(#career-desk) { background:#f6f7f5!
 #career-desk .draftPanel textarea { scroll-margin-bottom:100px }
 #career-desk .regenerate { padding-top:0; border-top:none; margin:0 }
 #career-desk .searchBand { margin:0 0 20px }
-#career-desk .searchBand p { margin:0 }
 #career-desk .searchBand input { max-width:310px }
 #career-desk .cases { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px }
 #career-desk .summary { grid-column:1/-1; margin:0 }
@@ -173,15 +172,6 @@ body:has(#career-desk),.gradio-container:has(#career-desk) { background:#f6f7f5!
  #career-desk .description strong { font-size:15px }
  #career-desk .description>span { font-size:13px }
 }
-#career-desk .caseFront,#career-desk .caseBack {width:100%;margin-bottom:18px}
-#career-desk .case [hidden] {display:none!important}
-#career-desk .case .flip {margin-top:auto;color:var(--sea);background:#f1f7f4;border-color:#dbeae3;min-height:40px;padding:8px 13px;font-size:13px}
-#career-desk .case .flip:hover {background:#dcefe7}
-#career-desk .case .diagram {margin:16px 0;padding:16px 6px 6px;overflow:hidden;border-radius:14px;background:radial-gradient(circle at 88% 0%,#ffffff19,transparent 65%),var(--diagram);color:var(--wash)}
-#career-desk .diagram>div {text-transform:uppercase;letter-spacing:1.6px;font-size:11px;font-weight:650;padding-left:17px}
-#career-desk .diagram svg {display:block;width:100%;height:auto;max-height:220px}
-#career-desk .caseBack h4 {font-size:16px;font-weight:650;margin:10px 0}
-@media (prefers-reduced-motion:no-preference){#career-desk .caseBack:not([hidden]){animation:show-visual .2s ease-out}@keyframes show-visual{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}}
 
 /* Search workspace */
 #career-desk .jobSearch {max-width:945px;margin:auto}
@@ -681,7 +671,7 @@ body:has(#career-desk),.gradio-container:has(#career-desk) { background:#f6f7f5!
   #career-desk .jobRow .status {max-width:84px}
 }
 
-/* Portfolio → Ironhack and GitHub. All colours and layout are local to the demo cards and dialogs. */
+/* Portfolio. All colours and layout are local to the project cards and dialogs. */
 #career-desk .gh-spreekorb { --accent:#096a67; --wash:#d3eee7 }
 #career-desk .gh-fix { --accent:#405f1f; --wash:#e8f0d7 }
 #career-desk .gh-canyon { --accent:#204fb4; --wash:#dbe7fd }
@@ -689,8 +679,10 @@ body:has(#career-desk),.gradio-container:has(#career-desk) { background:#f6f7f5!
 #career-desk .gh-silver { --accent:#253f75; --wash:#dae2f0 }
 #career-desk .gh-plus { --accent:#155b42; --wash:#e1f1e7 }
 #career-desk .gh-desk { --accent:#175951; --wash:#d5e9e2 }
+#career-desk .gh-worth { --accent:#2b3f5c; --wash:#dfe6ef }
 #career-desk .ghCard { position:relative; border:1px solid var(--line); border-radius:15px; background:white; padding:17px 62px 17px 20px; min-width:0; transition:border-color .15s,box-shadow .15s }
-#career-desk .ghCard .ghKicker { flex-wrap:wrap; gap:3px 10px; font-size:10px }
+#career-desk :is(.ghCard,.ghHead) .ghKicker { flex-wrap:wrap; gap:3px 10px }
+#career-desk .ghCard .ghKicker { font-size:10px }
 #career-desk .ghRole { color:#53666a; font-weight:500; text-transform:none; letter-spacing:0; font-size:12px }
 #career-desk .ghCard h3 { margin:5px 0 0; font-size:20px; line-height:1.2; letter-spacing:-.55px }
 #career-desk .ghCard p { margin:6px 0 0; color:#4e6267; font-size:14px; line-height:1.42 }
@@ -728,6 +720,8 @@ body:has(#career-desk .ghDialog[open]) { overflow:hidden }
 #career-desk .ghWork { margin:15px 0 0; padding:12px 0 0; border-top:1px solid var(--line); font-size:14px }
 #career-desk .ghWork summary { list-style-position:inside; padding-left:3px; cursor:pointer; font-weight:630; color:var(--accent) }
 #career-desk .ghWork p { font-size:14px }
+#career-desk .ghWork h4 { margin:0; font-size:15px; font-weight:650; color:var(--accent) }
+#career-desk .ghWork .ghSource { margin:12px 0 0; font-size:12px }
 #career-desk .ghFlow h3 { display:flex; align-items:center; gap:9px; margin:0 0 20px; font-size:19px }
 #career-desk .ghFlow h3 svg { color:var(--accent) }
 #career-desk .ghFlow ol { list-style:none; margin:0; padding:0 }
@@ -812,7 +806,6 @@ body:has(#career-desk .ghDialog[open]) { overflow:hidden }
  #career-desk #portfolioTabs:has(button:nth-child(2)) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; margin-bottom:14px; border-radius:19px }
  #career-desk #portfolioTabs button { min-width:0; padding:8px 4px; white-space:normal; min-height:40px; gap:4px }
  #career-desk #portfolioTabs+.searchBand { margin-bottom:14px; gap:8px }
- #career-desk #portfolioTabs+.searchBand p { font-size:13px }
  #career-desk #portfolioTabs~.cases { gap:11px }
 }
 
@@ -834,8 +827,16 @@ body:has(#career-desk .ghDialog[open]) { overflow:hidden }
 #career-desk .gh-mapper .ghCover img { object-position:50% 37% }
 #career-desk .gh-desk .ghCover img { object-position:50% 20% }
 #career-desk .gh-podcast .ghCover img { top:20%; height:60%; object-fit:contain; background:white; border-radius:8px }
-#career-desk .gh-plus .ghCover img { width:100%; top:0; border-radius:0; object-fit:contain; object-position:center; box-shadow:none }
-#career-desk .ghGrid h3 { margin:4px 0 0; font-size:20px }
+#career-desk :is(.gh-plus .ghCover,.ghFull) img { width:100%; top:0; border-radius:0; object-fit:contain; object-position:center; box-shadow:none }
+/* Career projects. Signature cases two in a row, then the smaller cards. */
+#career-desk .ghGroup { grid-column:1/-1; margin:4px 0 -4px; font-size:19px }
+#career-desk .ghCard~.ghGroup { margin-top:20px }
+#career-desk .ghGrid:has(.ghGroup) { grid-template-columns:repeat(6,minmax(0,1fr)) }
+#career-desk .ghGrid:has(.ghGroup) .ghCard { grid-column:span 2 }
+#career-desk .ghGrid:has(.ghGroup) .ghCard:has(.ghFoot) { grid-column:span 3 }
+#career-desk .ghBody>.ghCover { margin:0; border-radius:12px }
+#career-desk .ghLead { margin:0; font-size:16px; line-height:1.5; color:var(--ink) }
+#career-desk .ghGrid .ghCard h3 { margin:4px 0 0; font-size:20px }
 #career-desk .ghGrid .ghExplore { width:100%; display:flex; align-items:center; justify-content:space-between }
 #career-desk .ghGrid .ghExplore span { position:static; flex:none; width:22px; height:24px; background:none }
 #career-desk .ghGrid .ghCard p { margin:8px 0 17px; line-height:1.48 }
@@ -853,16 +854,18 @@ body:has(#career-desk .ghDialog[open]) { overflow:hidden }
 #career-desk .ghMedia { min-width:0 }
 #career-desk .ghLightbox:has(.ghActual) .ghPan { touch-action:pan-x pan-y pinch-zoom }
 @media (hover:hover) and (prefers-reduced-motion:no-preference) {
- #career-desk .ghGrid .ghCard:not(.gh-plus):hover .ghCover img { transform:translateY(-3%) }
+ #career-desk .ghGrid .ghCard:not(.gh-plus):hover .ghCover:not(.ghFull) img { transform:translateY(-3%) }
 }
 @media (min-width:821px) and (min-height:840px) {
  #career-desk .ghMedia { position:sticky; top:100px }
 }
 @media (max-width:1180px) {
  #career-desk .ghGrid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+ #career-desk .ghGrid:has(.ghGroup) .ghCard { grid-column:span 3 }
 }
 @media (max-width:680px) {
  #career-desk .ghGrid { grid-template-columns:minmax(0,1fr) }
+ #career-desk .ghGrid:has(.ghGroup) .ghCard.ghCard { grid-column:1/-1 }
  #career-desk .searchBand:has(.ghSwitch) input { max-width:none; flex-basis:100% }
  #career-desk .ghSwitch button { min-height:40px }
  #career-desk .ghHead>:first-child { min-width:0 }

@@ -24,7 +24,7 @@ const due=j=>!closed.includes(j.stage)&&(j.next?j.next<=today():older(j));
 const initial=s=>s.replace(/[^\p{L}\p{N} ]/gu,'').split(/ +/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
 const profileLink=j=>Desk.safe(j.url)?'<a class="button" href="'+e(Desk.safe(j.url))+'" target="_blank" rel="noopener noreferrer">'+icon('link')+' Employer posting</a>':'';
 const val=id=>q('#'+id).value.trim();
-let ratings={}, state, view='today',collection='iron',origin='', selected='', term='', filter='', hits=[],busy=false, dirty=false, edit=null, draft=null,mode='',tab='cv';
+let ratings={}, state, view='today',collection='github',origin='', selected='', term='', filter='', hits=[],busy=false, dirty=false, edit=null, draft=null,mode='',tab='cv';
 // For the assistant. This stays in the browser tab and is never saved.
 let ai=false, limits={}, chat=null, found=null, ticked=new Set();
 const active=()=>state.jobs.find(j=>j.id===selected);
@@ -79,9 +79,9 @@ function intro(){
 // Display-only replacements for legacy portfolio imports. Never write these to CV evidence.
 const careerDeskCard={
  id:'P02',name:'Career Desk',repo:'CareerDesk',role:'Independent build',year:'2026',group:'Other builds',
- process:'I built a job search workspace that checks a vacancy against the applicant’s experience, language requirements and location.',
- result:'The applicant can trace a suggested CV highlight back to its source, edit both drafts, export PDFs and track interviews and follow-ups.',
- tags:['Python','Gradio','Job matching','PDF generation','Workflow design','Analytics']
+ process:'I built a job search workspace that ranks vacancies every morning and writes the CV and letter with an AI assistant. It checks each vacancy against experience, language requirements and location.',
+ result:'The applicant can trace a suggested CV highlight back to its source, edit both drafts, export PDFs, find duplicates and track interviews and follow-ups.',
+ tags:['Python','Gradio','OpenAI','Job matching','PDF generation','Workflow design','Analytics']
 };
 const plusCard={
  id:'P01',name:'El Oído Plus',repo:'el-oido-plus',role:'Independent project',year:'2026',group:'Other builds',
@@ -95,10 +95,16 @@ const mapperCard={
  result:'A reviewer can trace what blocks a handover, check a suggested priority and correct the plan without changing the source emails.',
  tags:['PDF','EML','Decision mapping','Process improvement','AI','Priority matrix']
 };
+const worthCard={
+ id:'NWT01',name:'Net Worth Tracker',repo:'net-worth-tracker',role:'Independent build',year:'2026',group:'Other builds',
+ process:'I replaced one Excel file per year with an app that loads the prices by itself. I set the goal and the money rules. AI agents built it, and a guard script keeps private numbers out of the public repository.',
+ result:'The import matched all 95 months of the old files to the cent. The app runs on free plans.',
+ tags:['Python','Gradio','Postgres','Data migration','AI agents','Personal finance']
+};
 // Accept old slugs, but link to repositories under their current names.
 const portfolioAliases=new Map([
  ['el-oido',plusCard],['el_oido_salsa_musicality',plusCard],[plusCard.repo,plusCard],
- ['job-search-score-apply-bot',careerDeskCard],['careerdesk',careerDeskCard],[mapperCard.repo,mapperCard]
+ ['job-search-score-apply-bot',careerDeskCard],['careerdesk',careerDeskCard],[mapperCard.repo,mapperCard],[worthCard.repo,worthCard]
 ]);
 const ironhackRepos=new Map([
  ['AI_email_workbench_customer_service','Spreekorb'],
@@ -132,8 +138,8 @@ function projects(){
   if(slug)seen.add(slug);
   items.push(current);
  }
- // Only the original curated collection gets the new build. Other profiles own their lists.
- if(original&&seen.size&&!seen.has(mapperCard.repo))items.push(mapperCard);
+ // Only the original curated collection gets the new builds. Other profiles own their lists.
+ if(original&&seen.size)items.push(...[mapperCard,worthCard].filter(c=>!seen.has(c.repo)));
  return items;
 }
 const work=()=>state.profile.cases||[];
@@ -294,78 +300,47 @@ function drawList(){
    return '<div class="jobRow">'+btn('select',avatar(j)+'<span class="description"><strong>'+e(j.company)+'</strong><span>'+e(j.title)+'</span></span>'+scoreStrip(j,true)+'<span class="status"><span class="badge '+(due(j)?'warn':'')+'">'+e(dueLabel||stages[j.stage])+'</span><small>'+e(date?when(date):dueLabel?stages[j.stage]:'')+'</small></span>','row',j.id)+more(j,'row',j.id)+'</div>';
  }).join('')||'<div class="empty"><h3>'+(term||filter?'No matches':view==='follow'?'You’re up to date':view==='drafts'?'No saved drafts yet':view==='shortlisted'?'No shortlisted roles yet':'No roles here yet')+'</h3><p>'+(term||filter?'Try a different search or stage.':view==='follow'?'Scheduled reviews will appear here.':view==='drafts'?'Open a saved role and choose Prepare application.':view==='shortlisted'?'Open a saved role and choose Shortlist.':'Scan your employer boards or add a posting.')+'</p>'+btn('go',here('saved')&&view!=='saved'?'View saved roles':'Find jobs','outline',here('saved')&&view!=='saved'?'saved':'find')+'</div>';
 }
-const diagrams={
- ETM01:['#193a68','#b4dafd','Thread','Branches','Owners','Decision'],
- P02:['#0f5147','#aee8ce','Posting','Match','PDF draft','Review'],
- P01:['#165644','#ccebdd','Library','Song map','Loop 8','Quiz'],
- IH04:['#164569','#afdeff','Email','Triage','Draft','Approval'],
- IH03:['#4c3881','#d7c8ff','Request','Search','Rerank','Review'],
- IH02:['#743322','#ffcf9c','Brief','Sources','Draft','Preview'],
- IH01:['#154750','#c7edbf','PDF','Text','Speech','Audio'],
- IH05:['#403f69','#c9deff','Client','Interview','Needs','Advice'],
- SIDE01:['#603451','#ffc9db','GitHub','Summary','Map','n8n file'],
- SIDE02:['#244637','#c5f1ae','Lead','Search','Rerank','Draft']
-};
-function diagram(c){
- const [ink,light,...steps]=diagrams[c.id]||['#254e57','#c1eceb','Scope','Process','Impact','Skills'];
- const nodes=steps.map((label,i)=>{
-   const x=18+158*(i%2),y=18+78*Math.floor(i/2);
-   return '<g transform="translate('+x+' '+y+')"><rect width="124" height="48" rx="10" fill="'+(i===3?light:'#fff')+'"/><text x="12" y="29" font-size="12" fill="'+ink+'" opacity=".65">0'+(i+1)+'</text><text x="35" y="29" font-size="14" font-weight="650" fill="'+ink+'">'+e(label)+'</text></g>';
- }).join('');
- const caption=diagrams[c.id]?'Workflow overview':'Interview outline';
- return '<div class="diagram" style="--diagram:'+ink+';--wash:'+light+'"><div>'+caption+'</div><svg viewBox="0 0 318 162" role="img" aria-label="'+e(steps.join(' then '))+'"><g fill="none" stroke="'+light+'" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M142 42h32m-7-6 7 6-7 6M238 66v7q0 8-8 8H88q-8 0-8 8v5m-6-6 6 6 6-6M142 120h32m-7-6 7 6-7 6"/></g>'+nodes+'</svg></div>';
-}
-function visualBack(c){
- const tags=(c.tags||[]).slice(0,5);
- return '<div class="caseBack" hidden>'+diagram(c)+'<h4>'+(diagrams[c.id]?'What I built':'Project evidence')+'</h4><p>'+e(c.process)+'</p>'+(c.result?'<p>'+e(c.result)+'</p>':'')+'<div class="tags">'+tags.map(t=>'<span>'+e(t)+'</span>').join('')+'</div></div>';
-}
 function caseItem(item){
  const c=displayProject(item);
  const tags=c.matched||c.tags;
- return '<article class="case"><div class="eyebrow">'+e(c.role||c.id)+' &nbsp;·&nbsp; '+e(c.year)+'</div><h3>'+e(c.name)+'</h3><div class="caseFront"><p>'+e(c.process)+'</p>'+
+ return '<article class="case"><div class="eyebrow">'+e(c.role||c.id)+' &nbsp;·&nbsp; '+e(c.year)+'</div><h3>'+e(c.name)+'</h3><p>'+e(c.process)+'</p>'+
  (c.result?'<p class="result">'+e(c.result)+'</p>':'')+
  '<div class="tags">'+tags.slice(0,4).map(t=>'<span>'+e(t)+'</span>').join('')+'</div>'+
  (tags.length>4?'<details><summary>More skills</summary><p>'+e(tags.slice(4).join(' · '))+'</p></details>':'')+
- (c.repo?ext(gh(c.repo),'View repository'):'')+'</div>'+visualBack(c)+
- '<button type="button" class="flip" data-act="flip" aria-expanded="false">'+icon('stories')+'<span>View visual</span></button></article>';
+ (c.repo?ext(gh(c.repo),'View repository'):'')+'</article>';
 }
-const gallerySearch={iron:'Search Ironhack projects or skills',github:'Search repositories or skills'};
-let renderGallery, galleryView='grid';
+let renderGallery, galleryView='grid', pictures=null;
 function portfolio(){
  const items=projects();
  if(!items.length)collection='career';
- const groups=items.length?{iron:'Ironhack',side:'Other builds',career:'Career projects',github:'GitHub'}:{career:'Career projects'};
- const info={iron:'Screenshots, process maps and your contribution.',side:'Personal projects and independent builds.',career:'Use these examples for interview stories and application evidence.',github:'Explore the screenshots, decisions and process behind each project.'};
- const searchLabel=gallerySearch[collection];
- q('#canvas').innerHTML=top(collection==='github'?info.github:searchLabel?'Select a project to explore how it works.':'Choose a project to support your next application.',account()?ext(gh(),'GitHub profile','outline'):false)+
+ const groups=items.length?{github:'GitHub',career:'Career projects'}:{career:'Career projects'};
+ const info={github:'Explore the screenshots, decisions and process behind each project.',career:'Choose a case for an application or an interview.'};
+ q('#canvas').innerHTML=top(info[collection],account()?ext(gh(),'GitHub profile','outline'):false)+
  '<div class="tabs" id="portfolioTabs"'+glide('projects','Portfolio sections')+'>'+Object.entries(groups).map(([id,t])=>choice('portfolio',t+' <small>'+projectSet(id,items).length+'</small>',id,collection===id)).join('')+'</div>'+
- '<div class="between searchBand">'+(collection==='github'?'': '<p>'+info[collection]+'</p>')+'<input type="search" id="caseSearch" placeholder="'+(searchLabel||'Search all projects or skills')+'" aria-label="'+(searchLabel||'Search all projects')+'">'+
- (collection==='github'?'<span class="ghCount" role="status"></span><div class="ghSwitch" role="group" aria-label="Project layout">'+
-  choice('galleryView',icon('stories')+'Gallery','grid',galleryView==='grid')+choice('galleryView',icon('all')+'List','list',galleryView==='list')+'</div>':'')+
+ '<div class="between searchBand"><input type="search" id="caseSearch" placeholder="Search projects or skills" aria-label="Search projects or skills">'+
+ '<span class="ghCount" role="status"></span><div class="ghSwitch" role="group" aria-label="Project layout">'+
+  choice('galleryView',icon('stories')+'Gallery','grid',galleryView==='grid')+choice('galleryView',icon('all')+'List','list',galleryView==='list')+'</div>'+
  '</div><div class="cases" lang="en" id="cases"></div>';
  searchCases('');
+ // Texts and covers of the career projects come from a private file. Without it the cards show the profile.
+ if(!pictures)api('career_projects').then(reply=>{
+  pictures=reply.projects;
+  if(view==='stories'&&collection==='career')searchCases(q('#caseSearch').value);
+ }).catch(()=>{});
 }
 function projectSet(key,items=projects()){
- if(key==='career')return work();
- if(key==='github'){
-  const recent=[mapperCard,careerDeskCard,plusCard];
-  const rest=items.filter(x=>x.repo);
-  return [...recent.filter(x=>rest.includes(x)),...rest.filter(x=>!recent.includes(x))];
- }
- if(key==='iron')return items.filter(x=>x.group==='Ironhack'||x===plusCard);
- return items.filter(x=>x.group==='Other builds');
+ if(key==='career')return work().map(displayProject);
+ const recent=[worthCard,careerDeskCard,mapperCard,plusCard];
+ const rest=items.filter(x=>x.repo);
+ return [...recent.filter(x=>rest.includes(x)),...rest.filter(x=>!recent.includes(x))];
 }
 function searchCases(text){
- const key=Desk.norm(portfolioText(text));
- if(gallerySearch[collection]){
-  renderGallery??=projectGallery({api,e,icon,link:c=>c.repo?ext(gh(c.repo),c===plusCard?'Private repo':'GitHub'):'',norm:Desk.norm});
-  const list=projectSet(collection);
-  const count=renderGallery(q('#cases'),list,key,collection,galleryView);
-  if(collection==='github')q('.ghCount').textContent=(key?count+' of ':'')+list.length+' project'+(list.length===1?'':'s');
-  return;
- }
- const list=key?[...projects(),...work()].filter(c=>Desk.norm(portfolioText([c.id,c.name,c.process,c.year,c.group,c.role,c.repo,c.result,...(c.tags||[])].join(' '))).includes(key)):projectSet(collection);
- q('#cases').innerHTML=(key?'<p class="summary">'+list.length+' results across all projects</p>':'')+list.map(caseItem).join('')||'<p class="summary">Nothing here yet. Try Career projects.</p>';
+ const key=Desk.norm(portfolioText(text)),list=projectSet(collection),career=collection==='career';
+ renderGallery??=projectGallery({api,e,icon,link:c=>c.repo?ext(gh(c.repo),c===plusCard?'Private repo':'GitHub'):'',norm:Desk.norm});
+ const count=renderGallery(q('#cases'),list,key,galleryView,career&&(pictures||{}));
+ q('.ghCount').textContent=(key?count+' of ':'')+list.length+' project'+(list.length===1?'':'s');
+ if(career&&list.length&&pictures&&!Object.keys(pictures).length)q('#cases').insertAdjacentHTML('afterbegin',
+  '<p class="summary">Pictures and details are in your private file. '+btn('go','Add it under Your data','quiet','backup')+'</p>');
 }
 function actionMenu(trigger){
  const {id,kind}=trigger.dataset;
@@ -693,6 +668,17 @@ function evidenceImport(){
  return '<section><h3>Project evidence</h3><p>'+n+' additional projects indexed. Review claims before adding them to your private board. Projects without a claim stay out of drafts. Saved drafts stay unchanged.</p>'+
  '<input type="file" id="proofFile" aria-label="Private project evidence" accept=".json,application/json"><div class="actions">'+btn('previewProof','Review file')+'</div><div id="proofPreview"></div></section>';
 }
+function pictureImport(){
+ return '<section><h3>Project pictures</h3><p>Pictures and details of your career projects for the Portfolio. The file stays on your private disk and never feeds a draft. Your backup does not contain it, so keep the file.</p>'+
+ '<input type="file" id="pictureFile" aria-label="Private project pictures" accept=".json,application/json"><div class="actions">'+btn('savePictures','Save pictures')+'</div></section>';
+}
+async function savePictures(){
+ const file=q('#pictureFile').files[0];
+ if(!file||file.size>12e6)throw Error('Choose your project pictures file. It is a JSON file under 12 MB.');
+ const {count}=await api('save_career_projects',{projects:JSON.parse(await file.text()).projects});
+ pictures=renderGallery=null;view='stories';collection='career';render();
+ notice(count+' career projects now have pictures.');
+}
 let pendingProof=null;
 async function proofAction(action){
  if(action==='previewProof'){
@@ -769,7 +755,7 @@ async function recordAction(action,id){
  notice(action==='trash'?'Moved to Trash. You can restore the entry below.':'Entry permanently deleted.');
 }
 function backups(){
- q('#canvas').innerHTML=top('Keep a personal copy of your workspace.',false)+'<section><h2>'+state.jobs.length+' records</h2><p>Download your career profile, job history, notes and saved drafts in one private JSON file. Use it to initialise an empty installation.</p>'+btn('backup','Download backup','primary')+'</section>'+'<section id="facts"><h3>Facts for scoring</h3><p>Loading…</p></section>'+trashPanel()+evidenceImport()+analysis.historyPanel()+'<section><h3>Privacy</h3><p>Searches request public job listings. Daily searches and delivery settings stay on this installation, separate from your backup. Google can deliver the daily summary without reading your inbox. '+(ai?'Drafts start from local rules. The assistant and Check duplicates send the text they need to OpenAI, without your name and contact details.':'Drafts are prepared from your profile using local rules.')+' Nothing is submitted to employers.</p><p>Keep your backup private and out of GitHub.</p></section>';
+ q('#canvas').innerHTML=top('Keep a personal copy of your workspace.',false)+'<section><h2>'+state.jobs.length+' records</h2><p>Download your career profile, job history, notes and saved drafts in one private JSON file. Use it to initialise an empty installation.</p>'+btn('backup','Download backup','primary')+'</section>'+'<section id="facts"><h3>Facts for scoring</h3><p>Loading…</p></section>'+trashPanel()+evidenceImport()+pictureImport()+analysis.historyPanel()+'<section><h3>Privacy</h3><p>Searches request public job listings. Daily searches and delivery settings stay on this installation, separate from your backup. Google can deliver the daily summary without reading your inbox. '+(ai?'Drafts start from local rules. The assistant and Check duplicates send the text they need to OpenAI, without your name and contact details.':'Drafts are prepared from your profile using local rules.')+' Nothing is submitted to employers.</p><p>Keep your backup private and out of GitHub.</p></section>';
  drawFacts();
 }
 let facts=null;
@@ -1408,6 +1394,7 @@ async function action(a,id,update){
    return;
  }
  if(['previewProof','importProof'].includes(a)&&view==='backup')return proofAction(a);
+ if(a==='savePictures'&&view==='backup')return savePictures();
  if(a==='backup')return download(JSON.stringify(state),'Career_Desk_'+today()+'.json','application/json');
  if(a==='select'){selected=id;mode='role';return render()}
  if(a==='resume')return action('draft',id,update);
@@ -1532,14 +1519,6 @@ root.addEventListener('click',async ev=>{
  const b=ev.target.closest('button[data-act]');if(!b||busy)return;
  if(b.dataset.act==='more')return actionMenu(b);
  const trigger=ui.close(true)||b;
- if(b.dataset.act==='flip'){
-   const card=b.closest('article'), open=b.getAttribute('aria-expanded')!=='true';
-   card.querySelector('.caseFront').hidden=open;
-   card.querySelector('.caseBack').hidden=!open;
-   b.setAttribute('aria-expanded',String(open));
-   b.querySelector('span').textContent=open?'Back to project':'View visual';
-   return;
- }
  ev.preventDefault();
  const glide=ui.glideFrom(b),act=b.dataset.act;
  const labels={scan:'Starting search…',preview:'Evaluating…',reevaluate:'Checking…',ocr:'Reading…',
