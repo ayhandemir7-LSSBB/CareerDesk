@@ -11,7 +11,7 @@ I built Career Desk to answer a question I kept asking during my job search in B
 | AI | An optional assistant (OpenAI GPT-6 Luna) writes and changes the CV, letter and outreach message in one chat, improves the ATS match, finds duplicate roles and reads postings that you add. Search, scores and checks follow rules you can read in the code. |
 | Who decides | The app recommends and drafts. I check the facts and submit every application myself. |
 | Data | My board stays in a private folder, never in this repository. |
-| Status on 24 December 2026 | Live for my own search. The assistant was tested with the real model on one posting, and [what went wrong is fixed](#what-the-first-real-test-changed). The test with five real applications is still open. ROI, EU AI Act and GDPR files hold notes, no results yet. See the [board](board.md). |
+| Status on 25 December 2026 | Live for my own search, and the final version for now. No new features are planned. The first tests with [a real posting](#what-the-first-real-test-changed) and with [34 job sites](#add-a-job-you-found-yourself) are done. Still open on the [board](board.md): five real applications with the assistant, then ROI, EU AI Act and GDPR. Those three files hold notes, no results yet. |
 
 ![Today shows Sam's next step, the Cedar Works role, with Match 87, Fit 92 and a high Win. Below it are one follow-up, two saved roles and one active application.](screenshots/01_today.png)
 
@@ -35,8 +35,8 @@ I built Career Desk to answer a question I kept asking during my job search in B
 | 2 | Assistant, optional | [Format and writing rules](backend/assistant_prompt.md), [connection](backend/ai.py), [checks](frontend/assistant.js) | Live, in testing |
 | 3 | Guides | [Setup](docs/setup_guide.md), [daily search](docs/daily_search.md), [application drafts](docs/application_drafts.md) | Done |
 | 4 | Demo board and video | [data](data/demo_board.json), [demo](demo/README.md) | Done |
-| 5 | Automated tests | [tests](tests), [how to run them](docs/setup_guide.md#run-the-checks) | Run on every push |
-| 6 | Board and decisions | [board.md](board.md), [decision log](decisions/decision_log.md) | Current |
+| 5 | Automated tests | [tests](tests), [how to run them](docs/setup_guide.md#run-the-checks) | 129 Python tests and 8 interface checks, run on every push |
+| 6 | Board and decisions | [board.md](board.md), [decision log](decisions/decision_log.md), [approvals](decisions/decision_log.md#approvals) | Current |
 | 7 | ROI and risks | [strategy](strategy/roi_risk_assessment.md) | Planned, with notes |
 | 8 | EU AI Act and GDPR | [EU AI Act](compliance/eu_ai_act_compliance.md), [GDPR](compliance/gdpr_documentation.md) | Planned, with notes |
 
@@ -48,9 +48,9 @@ I built Career Desk to answer a question I kept asking during my job search in B
 | 22 December | Portfolio with eight GitHub projects, new icons, the usage video |
 | 23 December | Arbeitsagentur and optional Stepstone search. Fit now compares each requirement with the profile. New folder structure and guides. |
 | 24 December | The assistant: one chat for the CV, letter and message, ATS match, separate PDFs, duplicate check. Then the fixes after the first real test. |
-| 25 December | Portfolio with two tabs. GitHub shows nine projects, now with the Net Worth Tracker. Career projects get covers, one-page summaries and process maps from a private file. The daily search uses more search words, finds AI deployment roles and reads German requirements more exactly. Add posting reads any public job page instead of a fixed list of sites. |
+| 25 December | Portfolio with two tabs. GitHub shows nine projects, now with the Net Worth Tracker. Career projects get covers, one-page summaries and process maps from a private file. The daily search uses more search words, finds AI deployment roles and reads German requirements more exactly. Add posting opens almost any public job page instead of a fixed list of sites. |
 
-The [board](board.md) lists every pull request, and the [decision log](decisions/decision_log.md) gives the reasons.
+The [board](board.md) lists every pull request with its approval, and the [decision log](decisions/decision_log.md) gives the reasons.
 
 </details>
 
@@ -85,7 +85,7 @@ flowchart LR
 | **Five job feeds** | Arbeitnow, Berlin Startup Jobs, Remotive, Jobicy and Arbeitsagentur |
 | **Stepstone search, optional** | Off until you add your own Firecrawl key, because it [costs credits](docs/daily_search.md#arbeitsagentur-and-stepstone) |
 | **Job alerts, optional** | Forwarded from Stepstone, LinkedIn, Glassdoor or Indeed to a [separate mailbox](docs/daily_search.md#optional-job-alerts) |
-| **A vacancy you found yourself** | **Add posting** reads [almost any public job page](docs/daily_search.md#add-a-posting-from-a-link), pasted text or a screenshot |
+| **A vacancy you found yourself** | **Add posting** reads [almost any public job page](#add-a-job-you-found-yourself), pasted text or a screenshot |
 
 **Search details** shows which sources returned nothing and which ones failed. An optional [morning email](docs/daily_search.md#schedule-and-email) lists up to ten new roles.
 
@@ -110,6 +110,21 @@ In this simulated search of five postings, two are strong, one needs a check, on
 ![Daily results with two strong matches. Linden Tools has Match 73, Fit 95 and a high Win. Cedar Works has Match 87, Fit 92 and a high Win, with German optional.](screenshots/03_daily_results.png)
 
 <img src="screenshots/07_morning_email.png" width="460" alt="Morning email with the two strong matches, their scores and links to the original postings.">
+
+</details>
+
+### Add a job you found yourself
+
+Found a job on LinkedIn? Press **Apply** there, copy the link of the page that opens and paste it into **Add posting**. The app fills in the company, place, title and text, and shows the scores before you save.
+
+In a test on the live app on 25 December 2026, 31 of 34 sites filled the form, with one ad from each. Four of them needed the assistant. The other three sites refused, and the app said so. In that case, copy the text of the page into **Job description** and choose **Fill from pasted text**. This is also the way for a LinkedIn page itself. [How the app reads a page](docs/daily_search.md#add-a-posting-from-a-link).
+
+<details>
+<summary><strong>See a form filled from a link</strong></summary>
+
+*Invented employer and posting.*
+
+<img src="screenshots/10_add_posting.png" width="620" alt="Add posting with a link to Alder Works. The company, the location Berlin, the title Process Excellence Lead and the job text are filled in. Below them are Match 72, Fit 88 and a high Win, with German optional.">
 
 </details>
 
@@ -280,7 +295,8 @@ CareerDesk/
 
 - **One user, one city.** The rules fit senior operations and transformation roles in Berlin.
 - **Rules can misread unusual wording.** Read the original posting before you apply.
-- **Job sources can change or fail** without notice.
+- **Job sources can change or fail** without notice. Some sites do not let the app read an ad.
+- **LinkedIn is not part of the daily search.** The app gives you a link to search there.
 - **Scores are unproven.** Win stays a level, not a number, until ten interviews are recorded.
 - **The assistant can be wrong.** The checks find new figures, tools and names, a misspelled employer and internal project names. They cannot see an exaggerated sentence or two true facts joined the wrong way. Read every text before you send it.
-- **Next:** test the assistant on five real applications, then ROI and risks, EU AI Act and GDPR. The [board](board.md) has the cards.
+- **Still open:** test the assistant on five real applications, then ROI and risks, EU AI Act and GDPR. The [board](board.md) has the cards.

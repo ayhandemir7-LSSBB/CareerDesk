@@ -14,7 +14,7 @@ app.py (server, login) | backend (search, screening, scoring, PDFs, email, assis
 2. Work on a branch, never on main.
 3. Make the smallest change that meets the card. Run the checks.
 4. Report what changed and any risk. Ayhan reviews and merges.
-5. Update board.md. Add a line to decisions/decision_log.md if something was decided.
+5. After his yes, move the card to Done in board.md with the date of his approval. Add decisions and the approval to decisions/decision_log.md.
 
 ## Checks
 - `python -m unittest discover -s tests -t .`

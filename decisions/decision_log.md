@@ -1,6 +1,10 @@
 # Decision log
 
-Collected on 23 December 2026 from the commit messages, pull requests and guides.
+D1 to D12 were collected on 23 December 2026 from the commit messages, pull requests and guides. The others were added with their pull request.
+
+**On this page:** [Decisions](#decisions) · [Approvals](#approvals) · [Still to decide](#still-to-decide)
+
+## Decisions
 
 | # | Date | Decision |
 | --- | --- | --- |
@@ -34,3 +38,29 @@ Collected on 23 December 2026 from the commit messages, pull requests and guides
 | D28 | 25 Dec 2026 | A required German level up to B2 goes to Check instead of Excluded. Postings in German that state no level can stay Strong, but come after the others. (#24) |
 | D29 | 25 Dec 2026 | Eight Stepstone words take turns, three per working day, so the cost stays the same. Lean Management and Continuous Improvement were tested and left out, because they mostly brought construction jobs and repeats. (#24) |
 | D30 | 25 Dec 2026 | Add posting opens any public job page, not only registered sites, because almost every application link failed. The app checks each address and redirect, follows robots.txt and has a size limit. Labelled data comes first, and the assistant reads only what is left. Firecrawl and a browser button were the other options. The daily search still asks registered sites only. (#25) |
+| D31 | 25 Dec 2026 | The link import stays as it is. On the live app, 31 of 34 tested sites filled the form. Pasting the text is good enough for the rest, so there is no browser button. No new features are planned. (#26) |
+
+## Approvals
+
+Nothing goes live without a yes from Ayhan. With a pull request he also approves the decisions that name it.
+
+| Date | Pull request | What he approved | What he chose or asked for |
+| --- | --- | --- | --- |
+| 22 and 23 Dec 2026 | #1 to #13 | Merged from his GitHub account. The approval was not written down. | |
+| 23 Dec 2026 | #14 | Merge and deploy | The same structure as the Spreekorb repository, the README as the most important file |
+| 23 Dec 2026 | #15 | Merge and deploy | Current pictures in the gallery, all job feeds named |
+| 24 Dec 2026 | #16 | Merge and deploy | One chat for the CV and the letter, a button that finds duplicates, a better ATS match without a new layout, the format from his application materials |
+| 24 Dec 2026 | #17 | Merge and deploy | The chat below the document tabs, one PDF for each document, always black and white |
+| 24 Dec 2026 | #18 | He merged it himself and approved the deploy in the evening | |
+| 24 Dec 2026 | #19, #20, #21 | Merge and deploy | Fix what the live tests showed |
+| 24 Dec 2026 | #22 | Merge. Texts only, no deploy. | |
+| 25 Dec 2026 | #23 | Merge and deploy | Pictures in one private file, a mix of two proposed designs, plain titles, no Ironhack tab |
+| 25 Dec 2026 | #24 | Merge and deploy | AI deployment titles, German ads that state no level can stay Strong, below the English ads. Stepstone words are tested first and then take turns. |
+| 25 Dec 2026 | #25 | Merge and deploy | The app reads the page itself, instead of Firecrawl or a browser button |
+| 25 Dec 2026 | #26 | Merge and deploy | The link import is good enough, no browser button |
+
+## Still to decide
+
+| Question | Where |
+| --- | --- |
+| Is the standard OpenAI service, without processing in Europe, acceptable for my own CV? | [GDPR notes](../compliance/gdpr_documentation.md#notes-for-the-review) |

@@ -65,6 +65,16 @@ In **Add posting**, paste the link that opens when you press Apply, or any other
 
 **What does not work:** LinkedIn, Stepstone, Indeed and Glassdoor pages, because the app does not read them, pages behind a login, sites that refuse servers and pages that are empty without a browser. The app says so. Copy the whole page into **Job description** and choose **Fill from pasted text**. With an OpenAI key, menus and other jobs are left out.
 
+**Test on the live app, 25 December 2026.** One ad from each of 34 sites, nothing saved. The test counted filled forms, not the correctness of every field.
+
+| Result | Sites |
+| --- | ---: |
+| Filled from labelled data or the recruiting system | 27 |
+| Filled with the assistant | 4 |
+| Refused: Pinterest, Welcome to the Jungle and one of three employers on Workday | 3 |
+
+Two more ads were offline, and the app said so. A second Workday employer refused at first and answered about 15 minutes later. Workday sometimes shows a security check, and the app does not try to get past it. Try again after a few minutes, then paste the text.
+
 A Stepstone link still finds the full posting if the daily search has it from another source. Complete imports are cached privately for 24 hours. Check every field before saving. Screenshots are read on the application server without an external service. With an OpenAI key, the recognised text goes to OpenAI like pasted text. The Docker image includes English and German Tesseract data. Local installations can install Tesseract and these language packs separately.
 
 ### Optional job alerts
