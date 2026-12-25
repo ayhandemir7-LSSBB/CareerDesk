@@ -2,7 +2,7 @@
 
 D1 to D12 were collected on 23 December 2026 from the commit messages, pull requests and guides. The others were added with their pull request.
 
-**On this page:** [Decisions](#decisions) · [Approvals](#approvals) · [Still to decide](#still-to-decide)
+**On this page:** [Decisions](#decisions) · [Approvals](#approvals)
 
 ## Decisions
 
@@ -39,6 +39,7 @@ D1 to D12 were collected on 23 December 2026 from the commit messages, pull requ
 | D29 | 25 Dec 2026 | Eight Stepstone words take turns, three per working day, so the cost stays the same. Lean Management and Continuous Improvement were tested and left out, because they mostly brought construction jobs and repeats. (#24) |
 | D30 | 25 Dec 2026 | Add posting opens any public job page, not only registered sites, because almost every application link failed. The app checks each address and redirect, follows robots.txt and has a size limit. Labelled data comes first, and the assistant reads only what is left. Firecrawl and a browser button were the other options. The daily search still asks registered sites only. (#25) |
 | D31 | 25 Dec 2026 | The link import stays as it is. On the live app, 31 of 34 tested sites filled the form. Pasting the text is good enough for the rest, so there is no browser button. No new features are planned. (#26) |
+| D32 | 25 Dec 2026 | The standard OpenAI service, without processing in Europe, is acceptable for Ayhan's own CV. This is his choice for his own data. The questions in the GDPR file stay open. (#27) |
 
 ## Approvals
 
@@ -58,9 +59,4 @@ Nothing goes live without a yes from Ayhan. With a pull request he also approves
 | 25 Dec 2026 | #24 | Merge and deploy | AI deployment titles, German ads that state no level can stay Strong, below the English ads. Stepstone words are tested first and then take turns. |
 | 25 Dec 2026 | #25 | Merge and deploy | The app reads the page itself, instead of Firecrawl or a browser button |
 | 25 Dec 2026 | #26 | Merge and deploy | The link import is good enough, no browser button |
-
-## Still to decide
-
-| Question | Where |
-| --- | --- |
-| Is the standard OpenAI service, without processing in Europe, acceptable for my own CV? | [GDPR notes](../compliance/gdpr_documentation.md#notes-for-the-review) |
+| 25 Dec 2026 | #27 | Merge. Texts only, no deploy. | OpenAI without processing in Europe is acceptable for his own CV |

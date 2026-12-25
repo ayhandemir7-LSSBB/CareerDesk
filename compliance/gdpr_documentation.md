@@ -48,7 +48,7 @@ Written on 24 December 2026, after the assistant was added. They show where to s
 | Information | The chat says what goes to OpenAI. **Your data → Privacy** says it too. |
 | Logs | The Render log gets two token numbers for each call and an error code. No text. |
 
-**Decide before regular use:** Is the standard OpenAI service without EU processing acceptable for my own CV? Write the answer and the date in the [decision log](../decisions/decision_log.md).
+**Decided on 25 December 2026:** the standard OpenAI service, without processing in Europe, is acceptable for my own CV (D32 in the [decision log](../decisions/decision_log.md)). This is my choice for my own data. It answers none of the questions above, for example about contact persons in postings.
 
 ## Sections to fill
 
