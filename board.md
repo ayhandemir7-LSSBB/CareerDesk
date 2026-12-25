@@ -6,6 +6,7 @@ Status: To do > In progress > Review > Approved > Done. Only Ayhan sets Approved
 
 | ID | Card | Where | Status | Next step |
 | --- | --- | --- | --- | --- |
+| PORT-01 | Portfolio with two tabs, nine GitHub projects and pictures for career projects | [frontend/github.js](frontend/github.js) | Review | Check the preview, then merge #23 and add the private file under Your data |
 | AI-03 | Test the assistant with real applications | [docs/application_drafts.md](docs/application_drafts.md#the-assistant) | To do | Write five applications, note minutes, comments and wrong facts, then keep it, limit it or remove the key |
 | ROI-01 | ROI and risk assessment | [strategy/roi_risk_assessment.md](strategy/roi_risk_assessment.md) | To do | Collect the costs, measure the time per application |
 | AIA-01 | EU AI Act | [compliance/eu_ai_act_compliance.md](compliance/eu_ai_act_compliance.md) | To do | Answer the open questions, start with the notes of 24 December |

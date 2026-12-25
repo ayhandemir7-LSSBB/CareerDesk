@@ -1,4 +1,5 @@
-/* Ironhack and GitHub share one gallery and image cache. Repository names identify the demos.
+/* GitHub and career projects share one gallery and image cache. Repository names identify the demos.
+   Career projects bring the same fields from the private file, see career_projects in app.py.
    Each screen has a short label and a description. Each step names the actor,
    their action, what changes, and optional branches at a decision or handoff. */
 function projectGallery({api,e,icon,link,norm}) {
@@ -7,6 +8,7 @@ function projectGallery({api,e,icon,link,norm}) {
    album:'mapper', field:'Decision support', source:'Fictional project emails · Three different cases', start:'fork',
    summary:'Trace a delayed handover back to the decisions, owners and emails holding it up.',
    from:'Email thread', to:'Decision plan',
+   demo:['https://email-thread-mapper.onrender.com/?example=cedar','Try the Cedar Depot example'],
    screens:[
     ['Thread map','Harbour Road splits into three branches. Cable route and cost share still need a decision.'],
     ['Blockers','At Cedar Depot, five branches lead to two blockers. Drainage and night training have to clear before handover.'],
@@ -122,20 +124,42 @@ function projectGallery({api,e,icon,link,norm}) {
     ['Dancer','Tests recognition','Identify a song from a ten-second clip in Quiz. Jump to the same point on the map and replay a missed cue.']
    ]
   }],
+  ['net-worth-tracker', {
+   album:'worth', field:'Personal finance', source:'Public demo · Sam Taylor, an invented person', start:'dial',
+   summary:'See what every account and investment is worth today, what it earned and where the money goes.',
+   from:'Excel files', to:'Net worth today',
+   demo:['https://ayhandemir7-lssbb.github.io/net-worth-tracker/demo/','Try the demo'],
+   screens:[
+    ['Phone','Worth shows €68,488 on a dial, split into four groups. Spend sorts December by category, and Analysis shows the year as a clock.'],
+    ['Invest','Each investment has its own profit scale. Buy or sell fills in the price of today.'],
+    ['Laptop','The same data on a laptop. 2026 is compared with 2025 by month and by category.']
+   ],
+   flow:[
+    ['Import','Proves the old numbers first','The import rebuilds each monthly total of the Excel files. All 95 months match to the cent before anything is corrected.'],
+    ['Price service','Updates the values once a day','Requests name stocks and currencies, never an amount.'],
+    ['Owner','Adds an expense or a trade','Money only moves from the account to the fund. Investing is not spending.',[
+     ['Groceries for €50','The total falls and spending rises.'],
+     ['4 fund shares','The total stays the same.']]],
+    ['App','Shows five screens','Worth, Invest, Spend, Analysis and Settings, in euro or in dollars. No AI calculates a number.'],
+    ['Owner','Decides what goes online','AI agents built the app step by step. A guard script stops private files, and only the owner pushes to GitHub.']
+   ]
+  }],
   ['careerdesk', {
    album:'desk', field:'Job search', source:'Demo workspace · Sample applications', start:'case', focus:1,
-   summary:'Rank vacancies by Match, Fit and Win, then build each application from verified experience.',
+   summary:'Rank vacancies by Match, Fit and Win. An assistant then writes the CV and letter from verified experience.',
    from:'Job posting', to:'Recorded outcome',
    screens:[
     ['Today','Sam’s next action is to review the Cedar Works role. Match, Fit and Win appear beside the role.'],
-    ['Draft review','The letter links a refund project to the role. Readiness flags Power BI for review before PDF export.'],
+    ['Assistant','One request writes the CV and the letter. Power BI has no evidence, so it stays out of the CV and the assistant asks about it.'],
     ['Analysis','The demo groups submissions by week and current status. Separate exports provide an application log and a caseworker report.']
    ],
    flow:[
-    ['Job seeker','Finds a vacancy','Review daily results or add a posting by link, text or screenshot. Check for an existing role before saving.'],
+    ['Job seeker','Finds a vacancy','Review daily results or add a posting by link, text or screenshot. The duplicate check marks roles with an earlier application.'],
     ['Career Desk','Checks the requirements','Language, location and seniority affect the ranking. The Cedar Works example clears all three score thresholds.','scores'],
-    ['Applicant','Reviews the evidence','Check the sources behind each CV highlight. Edit the letter and verify missing skills before exporting.'],
-    ['Applicant','Reviews and applies personally','The applicant edits the documents, downloads the PDFs and submits them on the employer’s site.'],
+    ['Assistant','Writes the first version','It gets the posting and the verified experience, never the name or contact details.',[
+     ['Proven skill','Goes into the CV with its source.'],
+     ['No evidence','Stays out. The assistant asks.']]],
+    ['Applicant','Reviews and applies personally','The applicant edits both documents, downloads the PDFs and submits them on the employer’s site.'],
     ['Job seeker','Tracks replies and next steps','Submission dates, follow-ups and stages feed the application log and show where applications progress.']
    ]
   }]
@@ -149,6 +173,7 @@ function projectGallery({api,e,icon,link,norm}) {
   music:'M9 17V6l11-3v12 M9 10l11-3 M9 17a3.5 3 0 1 1-7 0 3.5 3 0 0 1 7 0 M20 15a3.5 3 0 1 1-7 0 3.5 3 0 0 1 7 0',
   case:'M3 7h18v13H3z M8 7V4h8v3 M3 12h18 M12 12v3',
   route:'M4 4h5v5H4z M15 15h5v5h-5z M9 6.5h8.5V12 M12 17.5H6.5V12 M15 10l2.5 2.5L20 10',
+  dial:'M4 18a9 9 0 1 1 16 0 M12 14l4-5 M12 14h.01',
   check:'M5 12l5 5 10-10',fork:'M12 21V10 M12 16l-7-7V4 M12 16l7-7V4 M2 7l3-3 3 3 M16 7l3-3 3 3',
   zoom:'M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5', close:'M6 6l12 12 M6 18L18 6'
  };
@@ -167,9 +192,9 @@ function projectGallery({api,e,icon,link,norm}) {
  const stageIcons={cue:mark('music'),timing:icon('analysis'),audio:mark('audio'),policy:icon('find'),rewrite:mark('pen'),
   pilot:icon('follow'),scores:icon('analysis')};
  const cache=new Map();
- function album(name){
+ function album(name,t){
   if(!cache.has(name)){
-   const request=name==='covers'?api('portfolio_covers'):api('portfolio_images',{album:name});
+   const request=name==='covers'?api('portfolio_covers'):t?.cover?api('career_images',{id:name}):api('portfolio_images',{album:name});
    const pending=request.then(({images})=>{
     if(!images||!Object.keys(images).length)throw Error('Missing images');
     return images;
@@ -185,31 +210,35 @@ function projectGallery({api,e,icon,link,norm}) {
   img.decoding=alt?'async':'auto';
   return img;
  }
- function contribution(c){
+ const tags=list=>'<div class="tags">'+(list||[]).map(t=>'<span>'+e(t)+'</span>').join('')+'</div>';
+ const title=(c,t)=>e(t?.title||c.name);
+ const meta=c=>'<span class="ghRole">'+e([c.role,c.year].filter(Boolean).join(' · '))+'</span>';
+ const colours=t=>t.cover?' style="--accent:'+e(t.accent)+';--wash:'+e(t.wash)+'"':'';
+ function contribution(c,t){
+  if(t.cover)return '<div class="ghWork"><h4>My part</h4><p>'+e(t.part)+'</p>'+tags(t.tags||c.tags)+
+   '<p class="ghSource">Internal name · '+e(c.name)+'<br>Source · '+e(t.source)+'</p></div>';
   return '<details class="ghWork"><summary>My contribution</summary><p>'+e(c.process)+'</p>'+
-   (c.result?'<p>'+e(c.result)+'</p>':'')+'<div class="tags">'+(c.tags||[]).map(t=>'<span>'+e(t)+'</span>').join('')+'</div></details>';
+   (c.result?'<p>'+e(c.result)+'</p>':'')+tags(c.tags)+'</details>';
  }
  function preview(t){
-  return '<div class="ghCover" data-cover="'+t.album+'" aria-hidden="true">'+mark(t.start)+'</div>';
+  return '<div class="ghCover'+(t.cover?' ghFull':'')+'" data-cover="'+t.album+'" aria-hidden="true">'+mark(t.start||'case')+'</div>';
  }
- function card({c,t},iron,grid){
-  const role=iron?[c.role,c.year].filter(Boolean).join(' · '):'';
-  const meta=role?'<span class="ghRole">'+e(role)+'</span>':'';
-  if(!t)return '<article class="ghCard ghUnknown"><h3>'+e(c.name)+'</h3>'+meta+
-   '<p>'+e(c.process)+'</p>'+(c.result?'<p>'+e(c.result)+'</p>':'')+link(c)+'</article>';
-  return '<article class="ghCard gh-'+t.album+'">'+(grid?preview(t):'')+
-   '<div class="ghKicker">'+e(t.field)+meta+'</div>'+
-   '<h3><button type="button" class="ghExplore" aria-haspopup="dialog" aria-label="Open '+e(c.name)+' screenshots and process map">'+
-   e(c.name)+'<span aria-hidden="true">'+icon(iron?'add':'next')+'</span></button></h3>'+
+ function card({c,t},grid){
+  if(!t)return '<article class="ghCard ghUnknown"><h3>'+e(c.name)+'</h3>'+meta(c)+
+   '<p>'+e(c.process)+'</p>'+(c.result?'<p>'+e(c.result)+'</p>':'')+(c.repo?link(c):tags(c.tags))+'</article>';
+  return '<article class="ghCard gh-'+t.album+'"'+colours(t)+'>'+(grid?preview(t):'')+
+   '<div class="ghKicker">'+e(t.field)+meta(c)+'</div>'+
+   '<h3><button type="button" class="ghExplore" aria-haspopup="dialog" aria-label="Open '+title(c,t)+'">'+
+   title(c,t)+'<span aria-hidden="true">'+icon('next')+'</span></button></h3>'+
    '<p>'+e(t.summary)+'</p>'+
-   (iron?'':'<div class="ghFoot">'+mark('route')+'Process map<span>·</span>'+t.screens.length+' screens</div>')+'</article>';
+   (t.flow?'<div class="ghFoot">'+mark('route')+'Process map<span>·</span>'+t.screens.length+(t.cover?' pictures':' screens')+'</div>':'')+'</article>';
  }
  function processMap(t){
   const steps=t.flow.map(([who,action,detail,branches],i)=>{
    const end=i===t.flow.length-1;
-   const node=i===0?mark(t.start):end?mark('check'):Array.isArray(branches)?mark('fork'):
+   const node=i===0?mark(t.start||'case'):end?mark('check'):Array.isArray(branches)?mark('fork'):
     stageIcons[branches]||
-    icon(({mapper:'stories',plus:'find',spreekorb:'find',fix:'active',canyon:'draft',podcast:i===1?'find':'draft',silver:'active',desk:i===2?'draft':'link'})[t.album]);
+    icon(({mapper:'stories',plus:'find',spreekorb:'find',fix:'active',canyon:'draft',podcast:i===1?'find':'draft',silver:'active',desk:'link',worth:i===1?'log':'stories'})[t.album]||['find','analysis','edit'][i-1]||'active');
    const fork=Array.isArray(branches)?'<div class="ghFork">'+branches.map(([name,body])=>'<div><b>'+e(name)+'</b>'+e(body)+'</div>').join('')+'</div>':visuals[branches]||'';
    return '<li><span class="ghNode" aria-hidden="true">'+node+'</span><div><div class="ghKicker">'+e(who)+'</div>'+
     '<h4>'+e(action)+'</h4><p>'+e(detail)+'</p>'+fork+'</div></li>';
@@ -250,11 +279,11 @@ function projectGallery({api,e,icon,link,norm}) {
   },{passive:true});
  }
  function enlarge(parent,c,t,shots,index,choose){
-  const el=dialog(parent,'ghLightbox',c.name+' screenshots',
-   '<div class="ghHead"><strong>'+e(c.name)+'</strong><button class="ghSize" type="button" aria-pressed="false">Zoom in</button>'+closeButton('Close image')+'</div>'+
-   '<div class="ghPan" tabindex="0" role="region" aria-label="Screenshot"></div>'+
-   '<div class="ghPaging"><button type="button" aria-label="Previous screenshot">'+icon('back')+'</button>'+
-   '<span aria-live="polite"></span><button type="button" aria-label="Next screenshot">'+icon('next')+'</button></div>');
+  const el=dialog(parent,'ghLightbox',(t.title||c.name)+' pictures',
+   '<div class="ghHead"><strong>'+title(c,t)+'</strong><button class="ghSize" type="button" aria-pressed="false">Zoom in</button>'+closeButton('Close image')+'</div>'+
+   '<div class="ghPan" tabindex="0" role="region" aria-label="Picture"></div>'+
+   '<div class="ghPaging"><button type="button" aria-label="Previous picture">'+icon('back')+'</button>'+
+   '<span aria-live="polite"></span><button type="button" aria-label="Next picture">'+icon('next')+'</button></div>');
   const pan=el.querySelector('.ghPan'), control=el.querySelector('.ghSize');
   function size(large){
    pan.classList.toggle('ghActual',large);
@@ -280,20 +309,28 @@ function projectGallery({api,e,icon,link,norm}) {
   browseFrames(el,move);
   move(0);
  }
+ // A career project without a process map. One picture and the facts beside it.
+ function showCase(parent,{c,t}){
+  const el=dialog(parent,'ghTour',t.title,head(c,t)+
+   '<div class="ghBody"><div class="ghCover ghFull"></div><div><p class="ghLead">'+e(t.summary)+'</p>'+contribution(c,t)+'</div></div>');
+  el.setAttribute('style','--accent:'+t.accent+';--wash:'+t.wash);
+  el.querySelector('.ghCover').append(picture(t.cover,t.title));
+ }
+ const head=(c,t)=>'<div class="ghHead"><div><div class="ghKicker">'+e(t.field)+meta(c)+'</div><h2>'+title(c,t)+'</h2></div>'+link(c)+closeButton('Close walkthrough')+'</div>';
  function showTour(parent,{c,t}){
   const route='<div class="ghRoute">'+e(t.from)+icon('arrow')+e(t.to)+'</div>';
-  const el=dialog(parent,'ghTour gh-'+t.album,c.name+' walkthrough',
-   '<div class="ghHead"><div><div class="ghKicker">'+e(t.field)+'</div><h2>'+e(c.name)+'</h2></div>'+link(c)+closeButton('Close walkthrough')+'</div>'+
+  const el=dialog(parent,'ghTour gh-'+t.album,(t.title||c.name)+' walkthrough',head(c,t)+
    '<div class="ghBody"><div class="ghMedia"><button type="button" class="quiet ghJump">Process map ↓</button><div class="ghAlbum" aria-busy="true"></div>'+
-   '<div class="ghSource">'+e(t.source)+'</div>'+route+
-   (t.album==='mapper'?'<a class="button quiet" target="_blank" rel="noopener noreferrer" href="https://email-thread-mapper.onrender.com/?example=cedar">Try the Cedar Depot example'+icon('link')+'</a>':'')+
-   contribution(c)+'</div>'+processMap(t)+'</div>');
+   (t.cover?'':'<div class="ghSource">'+e(t.source)+'</div>')+route+
+   (t.demo?'<a class="button quiet" target="_blank" rel="noopener noreferrer" href="'+t.demo[0]+'">'+t.demo[1]+icon('link')+'</a>':'')+
+   contribution(c,t)+'</div>'+processMap(t)+'</div>');
+  if(t.cover)el.setAttribute('style','--accent:'+t.accent+';--wash:'+t.wash);
   const box=el.querySelector('.ghAlbum');
   const flow=el.querySelector('.ghFlow');
   const jump=el.querySelector('.ghJump');
   const back=document.createElement('button');
   back.type='button';
-  back.textContent='Screenshots ↑';
+  back.textContent='Pictures ↑';
   back.className='quiet ghReturn';
   flow.querySelector('h3').append(back);
   function showMap(){
@@ -304,13 +341,13 @@ function projectGallery({api,e,icon,link,norm}) {
   back.onclick=()=>{el.scrollTop=0;box.querySelector('button')?.focus({preventScroll:true})};
   async function load(){
    box.setAttribute('aria-busy','true');
-   box.innerHTML='<div class="ghStage" role="status">Loading screenshots…</div>';
+   box.innerHTML='<div class="ghStage" role="status">Loading pictures…</div>';
    try{
-    const shots=await album(t.album);
+    const shots=await album(t.album,t);
     if(!el.open)return;
     if(t.screens.some((_,i)=>!shots[i+1]))throw Error('Incomplete album');
     box.innerHTML='<button type="button" class="ghStage" aria-haspopup="dialog"></button>'+
-     '<div class="ghShots" role="group" aria-label="Choose a screenshot"></div><p class="ghCaption" aria-live="polite"></p>';
+     '<div class="ghShots" role="group" aria-label="Choose a picture"></div><p class="ghCaption" aria-live="polite"></p>';
     const stage=box.querySelector('.ghStage'), strip=box.querySelector('.ghShots');
     let active;
     const choose=i=>{
@@ -320,7 +357,7 @@ function projectGallery({api,e,icon,link,norm}) {
      const zoom=document.createElement('span');
      zoom.innerHTML=mark('zoom')+'Enlarge';
      stage.replaceChildren(image,zoom);
-     stage.setAttribute('aria-label','Enlarge '+label+' screenshot');
+     stage.setAttribute('aria-label','Enlarge '+label);
      stage.onclick=()=>enlarge(el,c,t,shots,i,choose);
      Array.from(strip.children).forEach((b,n)=>b.setAttribute('aria-pressed',String(i===n)));
      box.querySelector('.ghCaption').textContent=caption;
@@ -340,7 +377,7 @@ function projectGallery({api,e,icon,link,norm}) {
    }catch{
     if(!el.open)return;
     cache.delete(t.album);
-    box.innerHTML='<div class="ghStage" role="status">Screenshots unavailable.<button type="button">Retry</button></div>';
+    box.innerHTML='<div class="ghStage" role="status">Pictures unavailable.<button type="button">Retry</button></div>';
     box.querySelector('button').onclick=load;
    }finally{
     box.setAttribute('aria-busy','false');
@@ -349,20 +386,23 @@ function projectGallery({api,e,icon,link,norm}) {
   }
   load();
  }
- return function renderGallery(parent,projects,key,collection,view){
-  const iron=collection==='iron';
-  const grid=!iron&&view==='grid';
+ // book holds the private texts and covers by project id. The GitHub tab passes none.
+ return function renderGallery(parent,projects,key,view,book){
+  const grid=view==='grid';
   parent.classList.toggle('ghGrid',grid);
-  parent.classList.toggle('ghList',!iron&&!grid);
+  parent.classList.toggle('ghList',!grid);
   const compact=key.replaceAll(' ','');
-  const rows=projects.map(c=>({c,t:tours.get(String(c.repo).toLowerCase())})).filter(({c,t})=>
+  const found=projects.map(c=>({c,t:book?book[c.id]&&{...book[c.id],album:c.id}:tours.get(String(c.repo).toLowerCase())})).filter(({c,t})=>
    !key||norm(c.repo).replaceAll(' ','').includes(compact)||norm(c.name).replaceAll(' ','').includes(compact)||
-   norm([c.id,c.name,c.process,c.year,c.group,c.role,c.repo,c.result,...(c.tags||[]),
-    t?.field,t?.summary,t?.from,t?.to,t?.screens.flat(),t?.flow.flat(Infinity)].join(' ')).includes(key));
-  const empty=iron?'No matching Ironhack projects.':'No matching repositories.';
-  parent.innerHTML=rows.length?rows.map(row=>card(row,iron,grid)).join(''):'<p class="summary" role="status">'+empty+' Try a project name or skill.</p>';
+   norm([c.id,c.name,c.process,c.year,c.group,c.role,c.repo,c.result,...(c.tags||[]),t?.title,t?.part,...(t?.tags||[]),
+    t?.field,t?.summary,t?.from,t?.to,t?.screens?.flat(),t?.flow?.flat(Infinity)].join(' ')).includes(key));
+  const lead=book?found.filter(({t})=>t?.flow):[],more=found.filter(row=>!lead.includes(row)),rows=[...lead,...more];
+  const cards=list=>list.map(row=>card(row,grid)).join('');
+  const group=name=>'<h2 class="ghGroup">'+name+'</h2>';
+  parent.innerHTML=!rows.length?'<p class="summary" role="status">No matching projects. Try a project name or skill.</p>':
+   lead.length?group('Signature projects')+cards(lead)+(more.length?group('More projects')+cards(more):''):cards(more);
   const covers=parent.querySelectorAll('[data-cover]');
-  if(covers.length)album('covers').then(images=>{
+  if(covers.length)(book?Promise.resolve(Object.fromEntries(rows.map(({c,t})=>[c.id,t?.cover]))):album('covers')).then(images=>{
    for(const cover of covers){
     const src=images[cover.dataset.cover];
     if(src&&cover.isConnected){
@@ -375,7 +415,7 @@ function projectGallery({api,e,icon,link,norm}) {
   }).catch(()=>{}); // The category icons are a usable offline fallback.
   parent.querySelectorAll('.ghCard').forEach((entry,i)=>{
    const open=entry.querySelector('.ghExplore');
-   if(open)open.onclick=()=>showTour(parent,rows[i]);
+   if(open)open.onclick=()=>(rows[i].t.flow?showTour:showCase)(parent,rows[i]);
   });
   return rows.length;
  };

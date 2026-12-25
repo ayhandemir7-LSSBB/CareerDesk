@@ -9,6 +9,7 @@
 | Data | Where it is | Leaves the app? |
 | --- | --- | --- |
 | CV, applications, notes, drafts | `desk.json` in the data folder. On Render, a disk in Frankfurt. | When you download a backup or a report. The assistant sends the parts listed below. |
+| Pictures and texts of career projects, optional | `career_projects.json` in the data folder | No. Only the signed-in Portfolio shows them. |
 | Assistant, optional | Nothing is stored in the app. The chat stays in the browser tab. | Each comment sends the posting, the CV text without name and contact details, up to 20 matching examples, the three drafts and the chat to OpenAI. After a problem, one more request asks for a correction. |
 | Duplicate check with a key | Nothing is stored in the app | Each click sends company, title, city, date, status and the first 300 characters of each posting to OpenAI. No CV, notes, drafts or links. |
 | Login | A salted hash in the local data folder, or private Render settings | No |
