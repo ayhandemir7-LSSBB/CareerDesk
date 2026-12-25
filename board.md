@@ -6,7 +6,6 @@ Status: To do > In progress > Review > Approved > Done. Only Ayhan sets Approved
 
 | ID | Card | Where | Status | Next step |
 | --- | --- | --- | --- | --- |
-| LINK-01 | Add posting reads any public job page | [docs/daily_search.md](docs/daily_search.md#add-a-posting-from-a-link) | Review | Ayhan reviews #25. After the deploy: test the five links and a pasted LinkedIn text on the server |
 | AI-03 | Test the assistant with real applications | [docs/application_drafts.md](docs/application_drafts.md#the-assistant) | To do | Write five applications, note minutes, comments and wrong facts, then keep it, limit it or remove the key |
 | ROI-01 | ROI and risk assessment | [strategy/roi_risk_assessment.md](strategy/roi_risk_assessment.md) | To do | Collect the costs, measure the time per application |
 | AIA-01 | EU AI Act | [compliance/eu_ai_act_compliance.md](compliance/eu_ai_act_compliance.md) | To do | Answer the open questions, start with the notes of 24 December |
@@ -16,6 +15,7 @@ Status: To do > In progress > Review > Approved > Done. Only Ayhan sets Approved
 
 | Merged | Pull request | Card |
 | --- | --- | --- |
+| 25 Dec 2026 | #25 | Add posting reads any public job page (LINK-01) |
 | 25 Dec 2026 | #24 | More useful roles in the daily search: more search words, exact titles, German levels (FIND-01) |
 | 25 Dec 2026 | #23 | Portfolio with two tabs, nine GitHub projects and pictures for career projects (PORT-01) |
 | 24 Dec 2026 | #22 | README shows the state after the first real test (DOC-02) |
