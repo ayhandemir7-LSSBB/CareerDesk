@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [EU AI Act](eu_ai_act_compliance.md) · [Board, card GDPR-01](../board.md)
 
-**Status on 24 December 2026: planned, not started.** This page is an outline with notes. No legal basis has been assessed and no compliance is claimed. Not legal advice.
+**Status on 25 December 2026: planned, not started.** This page is an outline with notes. No legal basis has been assessed and no compliance is claimed. Not legal advice.
 
 ## What is already known
 

@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [GDPR](gdpr_documentation.md) · [Board, card AIA-01](../board.md)
 
-**Status on 24 December 2026: planned, not started.** This page is an outline with notes. No risk class has been assessed and no compliance is claimed. Not legal advice.
+**Status on 25 December 2026: planned, not started.** This page is an outline with notes. No risk class has been assessed and no compliance is claimed. Not legal advice.
 
 ## What is already known
 
@@ -45,8 +45,9 @@ Written on 24 December 2026, after the assistant was added. They show where to s
 | Checks for invented figures, tools and names, with one round of corrections | [assistant.js](../frontend/assistant.js), [interface test](../tests/test_ai_ui.js) |
 | Known limits, written down | [Application drafts](../docs/application_drafts.md#the-assistant) |
 | Instructions to the model are public and versioned | [assistant_prompt.md](../backend/assistant_prompt.md) |
+| A person approves each change before it goes live, written down since 23 December | [Approvals](../decisions/decision_log.md#approvals) |
 
-**Still missing:** the test with five real applications (card AI-03) and a record of wrong answers. The first findings are D21 and D22 in the [decision log](../decisions/decision_log.md).
+**Still missing:** the test with five real applications (card AI-03) and a record of wrong answers. The first findings are D21 to D24 in the [decision log](../decisions/decision_log.md).
 
 ## Sections to fill
 

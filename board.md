@@ -2,6 +2,8 @@
 
 Status: To do > In progress > Review > Approved > Done. Only Ayhan sets Approved and Done.
 
+**25 December 2026:** every feature is merged and live. No new features are planned. The four open cards need numbers and answers from Ayhan, not code.
+
 ## Open
 
 | ID | Card | Where | Status | Next step |
@@ -13,25 +15,28 @@ Status: To do > In progress > Review > Approved > Done. Only Ayhan sets Approved
 
 ## Done
 
-| Merged | Pull request | Card |
-| --- | --- | --- |
-| 25 Dec 2026 | #25 | Add posting reads any public job page (LINK-01) |
-| 25 Dec 2026 | #24 | More useful roles in the daily search: more search words, exact titles, German levels (FIND-01) |
-| 25 Dec 2026 | #23 | Portfolio with two tabs, nine GitHub projects and pictures for career projects (PORT-01) |
-| 24 Dec 2026 | #22 | README shows the state after the first real test (DOC-02) |
-| 24 Dec 2026 | #21 | Each highlight from the assistant starts with a capital letter (AI-06) |
-| 24 Dec 2026 | #20 | Each correction names the document it is about (AI-06) |
-| 24 Dec 2026 | #19 | Internal project names are replaced, Create CV and letter stays visible until it was used (AI-06) |
-| 24 Dec 2026 | #18 | Findings of the first test with a real posting: misspelled employer, app words in a letter, ATS button without a term to add (AI-05) |
-| 24 Dec 2026 | #17 | Chat below the document tabs, separate PDF downloads, outreach message, one round of corrections (AI-04) |
-| 24 Dec 2026 | #16 | Optional assistant for the CV and letter with ATS match (AI-01, AI-02), Check duplicates (DUP-01) |
-| 23 Dec 2026 | #15 | Current Career Desk images in the portfolio gallery, all job feeds in the Find jobs hint |
-| 23 Dec 2026 | #14 | Folder structure, README, guides and new screenshots (DOC-01) |
-| 23 Dec 2026 | #10 to #13 | Score roles by what they require and what the profile proves |
-| 23 Dec 2026 | #9 | Clearer text for email alerts |
-| 23 Dec 2026 | #7, #8 | Arbeitsagentur and optional Stepstone search |
-| 22 Dec 2026 | #6 | Usage video in the README |
-| 22 Dec 2026 | #5 | GitHub portfolio with eight projects |
-| 22 Dec 2026 | #1 to #4 | Compass icons (ICON-01 to ICON-03) |
+Ayhan approved each pull request from #14 on in the chat. #1 to #13 were merged from his GitHub account, and the approval was not written down. The [decision log](decisions/decision_log.md#approvals) says what he chose.
+
+| Merged | Pull request | Card | Decisions | Approved by Ayhan |
+| --- | --- | --- | --- | --- |
+| 25 Dec 2026 | #26 | Final README, guides, board and decision log with all approvals (DOC-03) | D31 | 25 Dec, merge and deploy |
+| 25 Dec 2026 | #25 | Add posting reads any public job page (LINK-01) | D30 | 25 Dec, merge and deploy |
+| 25 Dec 2026 | #24 | More useful roles in the daily search: more search words, exact titles, German levels (FIND-01) | D27 to D29 | 25 Dec, merge and deploy |
+| 25 Dec 2026 | #23 | Portfolio with two tabs, nine GitHub projects and pictures for career projects (PORT-01) | D25, D26 | 25 Dec, merge and deploy |
+| 24 Dec 2026 | #22 | README shows the state after the first real test (DOC-02) | | 24 Dec, merge |
+| 24 Dec 2026 | #21 | Each highlight from the assistant starts with a capital letter (AI-06) | | 24 Dec, merge and deploy |
+| 24 Dec 2026 | #20 | Each correction names the document it is about (AI-06) | D24 | 24 Dec, merge and deploy |
+| 24 Dec 2026 | #19 | Internal project names are replaced, Create CV and letter stays visible until it was used (AI-06) | D23 | 24 Dec, merge and deploy |
+| 24 Dec 2026 | #18 | Findings of the first test with a real posting: misspelled employer, app words in a letter, ATS button without a term to add (AI-05) | D22 | 24 Dec, merged by Ayhan himself, then deploy |
+| 24 Dec 2026 | #17 | Chat below the document tabs, separate PDF downloads, outreach message, one round of corrections (AI-04) | D19 to D21 | 24 Dec, merge and deploy |
+| 24 Dec 2026 | #16 | Optional assistant for the CV and letter with ATS match (AI-01, AI-02), Check duplicates (DUP-01) | D13 to D18 | 24 Dec, merge and deploy |
+| 23 Dec 2026 | #15 | Current Career Desk images in the portfolio gallery, all job feeds in the Find jobs hint | | 23 Dec, merge and deploy |
+| 23 Dec 2026 | #14 | Folder structure, README, guides and new screenshots (DOC-01) | D12 | 23 Dec, merge and deploy |
+| 23 Dec 2026 | #10 to #13 | Score roles by what they require and what the profile proves | D8 to D11 | Not written down |
+| 23 Dec 2026 | #9 | Clearer text for email alerts | | Not written down |
+| 23 Dec 2026 | #7, #8 | Arbeitsagentur and optional Stepstone search | D7 | Not written down |
+| 22 Dec 2026 | #6 | Usage video in the README | D6 | Not written down |
+| 22 Dec 2026 | #5 | GitHub portfolio with eight projects | | Not written down |
+| 22 Dec 2026 | #1 to #4 | Compass icons (ICON-01 to ICON-03) | | Not written down |
 
 Work before 22 December 2026 is in the [commit history](https://github.com/ayhandemir7-LSSBB/CareerDesk/commits/main).
