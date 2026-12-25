@@ -9,7 +9,7 @@
 | Fact | Source |
 | --- | --- |
 | Search, scores and first drafts follow written rules | [backend](../backend), [drafting code](../frontend/tailoring.js) |
-| Since 24 December 2026, an optional assistant writes and changes the CV and letter and marks duplicate roles. It uses GPT-6 Luna, a general-purpose model from OpenAI. | [connection](../backend/ai.py), [rules for the model](../backend/assistant_prompt.md) |
+| Since 24 December 2026, an optional assistant writes and changes the CV and letter and marks duplicate roles. Since 25 December it also finds the employer, title and place in a posting that the applicant adds. It uses GPT-6 Luna, a general-purpose model from OpenAI. | [connection](../backend/ai.py), [rules for the model](../backend/assistant_prompt.md) |
 | The applicant uses the app for their own search. No employer uses it to select people. | [README](../README.md) |
 | A person checks every draft and submits every application. The assistant cannot save, delete or send anything. | [Application drafts](../docs/application_drafts.md#the-assistant) |
 | Win is an estimate and not a chance of getting hired | [Daily search](../docs/daily_search.md#match-fit-and-win) |

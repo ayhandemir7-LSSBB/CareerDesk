@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Setup guide](setup_guide.md) · [Application drafts](application_drafts.md)
 
-**On this page:** [Eligibility](#eligibility) · [Schedule and email](#schedule-and-email) · [Sources and limits](#sources-and-limits) · [Optional job alerts](#optional-job-alerts) · [Arbeitsagentur and Stepstone](#arbeitsagentur-and-stepstone) · [Verification](#verification)
+**On this page:** [Eligibility](#eligibility) · [Schedule and email](#schedule-and-email) · [Sources and limits](#sources-and-limits) · [Add a posting from a link](#add-a-posting-from-a-link) · [Optional job alerts](#optional-job-alerts) · [Arbeitsagentur and Stepstone](#arbeitsagentur-and-stepstone) · [Verification](#verification)
 
 ## Eligibility
 
@@ -51,7 +51,21 @@ The optional email connection works on a hosted Render workspace with its HTTPS 
 
 The default configuration monitors 118 employer entries and five job feeds. Greenhouse, Ashby, Lever, SmartRecruiters, Personio XML, Workable, Recruitee, Teamtailor, SuccessFactors feeds, Workday public listings and selected employers use different connectors. The broad job feeds are Arbeitnow, Berlin Startup Jobs, Remotive, Jobicy and Arbeitsagentur. Coverage depends on public access and employer configuration. The list is not a guarantee of full market coverage. An empty successful search and a source failure are shown separately. **Search details** also shows which sources contributed new strong matches over the last seven days.
 
-Use the employer's job detail page for the best autofill. Registered pages can expose structured JobPosting data, including remote restrictions. The Workday importer recognizes application links. A GEA requisition can also be resolved to a GEA career page. If neither source is accessible, the app may recover only the title, city, company and link. Complete imports are cached privately for 24 hours. An unreadable link cannot be treated as a full description. Check manually pasted fields, extracted text and OCR output before saving. Screenshots are processed on the application server without an external OCR service. The Docker image includes English and German Tesseract data. Local installations can install Tesseract and these language packs separately.
+### Add a posting from a link
+
+In **Add posting**, paste the link that opens when you press Apply, or any other public job page, and choose **Fill from link**. The app tries three ways in this order:
+
+| Way | Used for |
+| --- | --- |
+| Public data of the recruiting system | Greenhouse, also on an employer's own site, Ashby, Lever, SmartRecruiters, Workday, Personio, Workable and Recruitee |
+| JobPosting data on the page | Most other employers and job boards. They add it so that Google can list the job. |
+| Text of the page | The rest. This needs an OpenAI key. The assistant names the employer, title, place and the first and last line of the posting. The app cuts the text itself, so the posting stays as published, and drops a name that is not on the page. |
+
+**What the app opens:** public HTTPS pages only, never an address in a private network. Every redirect passes the same checks. The app follows the `robots.txt` of the site, names itself as CareerDesk and stops at 5 MB. The checks are in `open_page()` in [providers.py](../backend/providers.py).
+
+**What does not work:** LinkedIn, Stepstone, Indeed and Glassdoor pages, because the app does not read them, pages behind a login, sites that refuse servers and pages that are empty without a browser. The app says so. Copy the whole page into **Job description** and choose **Fill from pasted text**. With an OpenAI key, menus and other jobs are left out.
+
+A Stepstone link still finds the full posting if the daily search has it from another source. Complete imports are cached privately for 24 hours. Check every field before saving. Screenshots are read on the application server without an external service. With an OpenAI key, the recognised text goes to OpenAI like pasted text. The Docker image includes English and German Tesseract data. Local installations can install Tesseract and these language packs separately.
 
 ### Optional job alerts
 

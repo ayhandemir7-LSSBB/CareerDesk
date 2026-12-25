@@ -12,6 +12,7 @@
 | Pictures and texts of career projects, optional | `career_projects.json` in the data folder | No. Only the signed-in Portfolio shows them. |
 | Assistant, optional | Nothing is stored in the app. The chat stays in the browser tab. | Each comment sends the posting, the CV text without name and contact details, up to 20 matching examples, the three drafts and the chat to OpenAI. After a problem, one more request asks for a correction. |
 | Duplicate check with a key | Nothing is stored in the app | Each click sends company, title, city, date, status and the first 300 characters of each posting to OpenAI. No CV, notes, drafts or links. |
+| Add posting | A complete import is kept in a private cache and reused for one day | The server opens the link, so the site sees the server. With a key, pasted text, the text of a screenshot and the text of a page without labelled job data go to OpenAI, without the owner's name, email addresses, phone numbers and links. The name of a contact person in the posting stays in. |
 | Login | A salted hash in the local data folder, or private Render settings | No |
 | Search words | Saved daily settings | Requests go to the job sites |
 | Stepstone search, optional | Fixed search words and public posting numbers | Goes to Firecrawl, no board or CV data |

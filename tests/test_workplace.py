@@ -323,7 +323,8 @@ class Imports(unittest.TestCase):
             self.assertIn("job=JR-0041684", r["url"])
 
     def test_safety(self):
-        with patch.object(requests, "get") as get:
+        # Look-alike names never reach a connector. test_job_links.py covers public pages.
+        with patch.object(requests, "get") as get, patch("socket.getaddrinfo", side_effect=OSError()):
             for url in (
                 "https://127.0.0.1/x",
                 "https://example.org/x",

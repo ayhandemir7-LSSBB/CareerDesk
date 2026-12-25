@@ -20,7 +20,7 @@ def plain(raw):
 
 def listing(board, item):
     return {"company": item.get("company_name") or NAMES.get(board, board),
-            "title": item["title"], "location": (item.get("location") or {}).get("name") or "",
+            "title": item["title"].strip(), "location": (item.get("location") or {}).get("name") or "",
             "url": item["absolute_url"], "source": "Greenhouse",
             "description": plain(item.get("content")),
             "updated": (item.get("updated_at") or "")[:10]}
@@ -74,29 +74,37 @@ def _original(url):
         name=next((k for k,p in d.BOARDS.items() if p==(provider,slug)),slug)
         try:
             if provider=='SmartRecruiters' and re.fullmatch(r'\d{1,20}',ref.split('-')[0]):
-                return d.smart_job(name,slug,d.get(d.SMART+slug+'/postings/'+ref.split('-')[0]))
+                data=d.get(d.SMART+slug+'/postings/'+ref.split('-')[0])
+                if name==slug:name=(data.get('company') or {}).get('name') or slug
+                return d.smart_job(name,slug,data)
             for j in d.employer(name,provider,slug):
                 if d.safe(j['url']) and urlparse(j['url']).path.strip('/').split('/')[:2]==parts[:2]:return j
         except Exception:
             pass
     raise ValueError('This link could not be filled automatically. Paste the company, job title and description.')
 
-def resolve_public(url, reports=()):
-    """Only registered employer sites or known recruiting systems may be read."""
+def resolve_public(url, reports=(), assistant=None):
+    """Known systems first, because their data is complete. Then any public page."""
     from . import alerts, providers, discovery
     if not isinstance(url,str) or not discovery.safe(url) or len(url)>2500:
         raise ValueError('Enter an HTTPS vacancy URL without login details.')
     host=urlparse(url).netloc.lower()
-    if alerts.provider(url):
+    if alerts.provider(url) in providers.CLOSED:
         lead=alerts.extract(url)
         if not lead:raise ValueError('Use the job detail link or paste the description from the alert.')
         return alerts.find_copy(lead,reports)
-    if host in {'boards.greenhouse.io','job-boards.greenhouse.io','job-boards.eu.greenhouse.io',
-                'jobs.ashbyhq.com','jobs.lever.co','jobs.smartrecruiters.com'}:
-        return _original(url)
     try:
+        if host in {'boards.greenhouse.io','job-boards.greenhouse.io','job-boards.eu.greenhouse.io',
+                    'jobs.ashbyhq.com','jobs.lever.co','jobs.smartrecruiters.com'}:
+            job=_original(url)
+            slug=urlparse(url).path.split('/')[1]
+            if job['company']==slug and slug not in discovery.BOARDS:
+                # The data of an unknown employer holds only a short name. The page has the real one.
+                try:job['company']=providers.read_page(job['url'])['company'] or slug
+                except (requests.RequestException,ValueError):pass
+            return job
         return providers.public_page(url)
-    except (requests.RequestException,KeyError,ValueError,TypeError,AttributeError,IndexError) as err:
+    except (requests.RequestException,KeyError,ValueError,TypeError,AttributeError,IndexError):
         if host=='gea.wd3.myworkdayjobs.com':
             m=re.fullmatch(r'/(?:[a-z]{2}-[A-Z]{2}/)?GEACareers/job/([^/]+)/(.+?)_(JR-\d+)(?:-\d+)?(?:/apply)?/?',urlparse(url).path)
             if m:
@@ -104,20 +112,23 @@ def resolve_public(url, reports=()):
                 return dict(company='GEA',title=unquote(m[2]).replace('-',' ').strip(),location=unquote(m[1]),
                             url='https://www.gea.com/en/careers/apply-now/item/?job='+m[3],
                             source='Workday',description='',snippet=True)
-        if type(err) is ValueError and str(err).startswith(('Site not connected','Use the','Full description','Check the','This site')):
-            raise
-        if isinstance(err,requests.Timeout):raise ValueError('The employer site timed out. Retry or paste the text.') from err
-        raise ValueError('The employer did not return a readable vacancy. Paste the full text or choose a screenshot.') from err
+    try:
+        return providers.read_page(url,assistant)
+    except requests.Timeout as err:
+        raise ValueError('The site took too long to answer.'+providers.PASTE) from err
+    except (requests.RequestException,KeyError,TypeError,AttributeError,IndexError) as err:
+        raise ValueError('The app could not read this page.'+providers.PASTE) from err
 
 
-def import_posting(url, search):
+def import_posting(url, search, assistant=None):
     """Reuse only complete public imports for a day. Never cache a failed read or an alert."""
     from time import time
-    from . import alerts
+    from . import alerts, providers
     from .discovery import stable, replace, safe
-    if not isinstance(url,str) or not safe(url) or len(url)>2500:
+    url=str(url or '').split('#')[0]
+    if not safe(url) or len(url)>2500:
         raise ValueError('Enter an HTTPS vacancy URL.')
-    if alerts.provider(url):
+    if alerts.provider(url) in providers.CLOSED:
         return resolve_public(url, list(search.reports.values()))
     cache=search.path/'sources'/(stable('import|'+url)+'.gz')
     try:
@@ -126,7 +137,7 @@ def import_posting(url, search):
             return dict(cached,cachedImport=True)
     except (OSError,ValueError,EOFError):
         pass
-    job=resolve_public(url)
+    job=resolve_public(url, assistant=assistant)
     if len((job.get('description') or '').strip())>=180 and not job.get('snippet') and safe(job.get('url')):
         try:
             replace(cache,gzip.compress(json.dumps(job).encode()))

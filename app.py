@@ -284,6 +284,15 @@ def my_facts():
     return owner_facts(data["profile"]) if data else None
 
 
+def posting_reader():
+    """The assistant finds the fields of a posting. Without a key, the written rules have to do."""
+    if not ai.enabled():
+        return None
+    data = read()
+    name = data["profile"]["head"][0] if data else ""
+    return lambda text: ai.read_posting(text, name)
+
+
 def save_facts(values, expected):
     """Change the scoring facts only. The rest of the profile stays protected."""
     with LOCK:
@@ -352,11 +361,11 @@ def command(payload):
         if action == "scan":
             return {"jobs": read_board(payload["board"])}
         if action == "fetch":
-            job = import_posting(payload["url"],search)
+            job = import_posting(payload["url"],search,posting_reader())
             return {"job":job, "scores":rate(job, facts=my_facts())}
         if action == "read_posting":
             text = providers.ocr(payload["image"]) if payload.get("image") else payload.get("text")
-            return {"job":providers.from_text(text)}
+            return {"job":providers.from_text(text,posting_reader())}
         if action == "preview_posting":
             job = {key:str(payload["job"].get(key) or "")[:25000]
                    for key in ("title","location","description","source")}

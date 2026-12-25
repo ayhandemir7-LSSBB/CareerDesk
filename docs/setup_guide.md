@@ -105,7 +105,7 @@ The file has one object, `projects`. Its keys are the IDs of the career projects
 
 ## Turn on the assistant
 
-The assistant writes and changes the CV and letter and finds duplicate roles with other wording. Without a key, the chat stays hidden and **Check duplicates** uses the written rules only.
+The assistant writes and changes the CV and letter, finds duplicate roles with other wording and reads postings that you add. Without a key, the chat stays hidden, **Check duplicates** uses the written rules only and **Add posting** reads only pages that label their job data.
 
 1. Create a project on the [OpenAI platform](https://platform.openai.com) and add a payment method. The model GPT-6 Luna has no free tier.
 2. In the project settings under **Limits**, set a monthly spend limit and turn on [Enforce a hard limit](https://developers.openai.com/api/docs/guides/spend-limits). Without that switch, OpenAI only sends an alert and keeps charging. The [cost estimate](../strategy/roi_risk_assessment.md#notes-on-the-assistant) is below 3 US dollars a month, even at high use.

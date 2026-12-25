@@ -8,7 +8,7 @@ I built Career Desk to answer a question I kept asking during my job search in B
 | --- | --- |
 | Use case | One person's job search in Berlin, from the morning search to the interview |
 | Stack | Python, Gradio 6 and plain JavaScript, in Docker on Render |
-| AI | An optional assistant (OpenAI GPT-6 Luna) writes and changes the CV, letter and outreach message in one chat, improves the ATS match and finds duplicate roles. Search, scores and checks follow rules you can read in the code. |
+| AI | An optional assistant (OpenAI GPT-6 Luna) writes and changes the CV, letter and outreach message in one chat, improves the ATS match, finds duplicate roles and reads postings that you add. Search, scores and checks follow rules you can read in the code. |
 | Who decides | The app recommends and drafts. I check the facts and submit every application myself. |
 | Data | My board stays in a private folder, never in this repository. |
 | Status on 24 December 2026 | Live for my own search. The assistant was tested with the real model on one posting, and [what went wrong is fixed](#what-the-first-real-test-changed). The test with five real applications is still open. ROI, EU AI Act and GDPR files hold notes, no results yet. See the [board](board.md). |
@@ -48,7 +48,7 @@ I built Career Desk to answer a question I kept asking during my job search in B
 | 22 December | Portfolio with eight GitHub projects, new icons, the usage video |
 | 23 December | Arbeitsagentur and optional Stepstone search. Fit now compares each requirement with the profile. New folder structure and guides. |
 | 24 December | The assistant: one chat for the CV, letter and message, ATS match, separate PDFs, duplicate check. Then the fixes after the first real test. |
-| 25 December | Portfolio with two tabs. GitHub shows nine projects, now with the Net Worth Tracker. Career projects get covers, one-page summaries and process maps from a private file. The daily search uses more search words, finds AI deployment roles and reads German requirements more exactly. |
+| 25 December | Portfolio with two tabs. GitHub shows nine projects, now with the Net Worth Tracker. Career projects get covers, one-page summaries and process maps from a private file. The daily search uses more search words, finds AI deployment roles and reads German requirements more exactly. Add posting reads any public job page instead of a fixed list of sites. |
 
 The [board](board.md) lists every pull request, and the [decision log](decisions/decision_log.md) gives the reasons.
 
@@ -85,7 +85,7 @@ flowchart LR
 | **Five job feeds** | Arbeitnow, Berlin Startup Jobs, Remotive, Jobicy and Arbeitsagentur |
 | **Stepstone search, optional** | Off until you add your own Firecrawl key, because it [costs credits](docs/daily_search.md#arbeitsagentur-and-stepstone) |
 | **Job alerts, optional** | Forwarded from Stepstone, LinkedIn, Glassdoor or Indeed to a [separate mailbox](docs/daily_search.md#optional-job-alerts) |
-| **A vacancy you found yourself** | **Add posting** reads an employer link, pasted text or a screenshot |
+| **A vacancy you found yourself** | **Add posting** reads [almost any public job page](docs/daily_search.md#add-a-posting-from-a-link), pasted text or a screenshot |
 
 **Search details** shows which sources returned nothing and which ones failed. An optional [morning email](docs/daily_search.md#schedule-and-email) lists up to ten new roles.
 
@@ -246,8 +246,8 @@ Never submit the sample documents. Their jobs and achievements are invented.
 
 - **Your board** (CV, applications, notes, drafts) stays in your own data folder. On Render, that is a private disk in Frankfurt.
 - **Search, scores and first drafts** run inside the app.
-- **The assistant, optional,** sends text to OpenAI only when you use it. The chat sends the posting, your CV text and matching evidence, without your name and contact details. The duplicate check sends company, title, city, date, status and the start of each posting. OpenAI does [not train on API data by default](https://developers.openai.com/api/docs/guides/your-data) and can keep logs for up to 30 days.
-- **Search requests** go to the job sites in section 2.
+- **The assistant, optional,** sends text to OpenAI only when you use it. The chat sends the posting, your CV text and matching evidence, without your name and contact details. The duplicate check sends company, title, city, date, status and the start of each posting. Add posting sends pasted text, and the text of a page that does not label its job data, without your name and contact details. OpenAI does [not train on API data by default](https://developers.openai.com/api/docs/guides/your-data) and can keep logs for up to 30 days.
+- **Search requests** go to the job sites in section 2. A link that you add is opened by the server.
 - **The optional morning email** goes to your own Google account. The connection cannot read your inbox.
 - **Backups** are readable files. Keep them out of GitHub.
 - **Pictures of your career projects** are in a second private file on the same disk. No draft and no model uses them.
