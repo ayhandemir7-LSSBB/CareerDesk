@@ -15,6 +15,7 @@ Status: To do > In progress > Review > Approved > Done. Only Ayhan sets Approved
 
 | Merged | Pull request | Card |
 | --- | --- | --- |
+| 25 Dec 2026 | #24 | More useful roles in the daily search: more search words, exact titles, German levels (FIND-01) |
 | 25 Dec 2026 | #23 | Portfolio with two tabs, nine GitHub projects and pictures for career projects (PORT-01) |
 | 24 Dec 2026 | #22 | README shows the state after the first real test (DOC-02) |
 | 24 Dec 2026 | #21 | Each highlight from the assistant starts with a capital letter (AI-06) |

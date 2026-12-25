@@ -4,6 +4,7 @@ Only these words leave the app, never the board, CV or saved filters. StepStone 
 through Firecrawl, costs credits and stays off until FIRECRAWL_API_KEY is set.
 """
 
+import gzip
 import json
 import os
 import re
@@ -19,9 +20,18 @@ from . import providers, screening
 
 STEPSTONE = "StepStone search"  # Forwarded alerts already use the label "Stepstone".
 AGENCY = "Arbeitsagentur"
-STEPSTONE_WORDS = ("Process Excellence", "Senior Program Manager")
-# These two take turns, so a wider search costs no extra credits.
-STEPSTONE_TURNS = ("AI Transformation", "KI-Manager")
+# Three of these per working day take turns, so a wider search costs no extra credits.
+STEPSTONE_WORDS = (
+    "Operational Excellence",
+    "AI Transformation",
+    "Customer Experience Manager",
+    "Process Excellence",
+    "KI-Manager",
+    "Change Management",
+    "Senior Program Manager",
+    "Digitale Transformation",
+)
+PAID_SEARCHES_PER_DAY = 3
 AGENCY_WORDS = (
     "Process Excellence",
     "Prozessmanagement",
@@ -30,6 +40,16 @@ AGENCY_WORDS = (
     "Program Manager",
     "KI-Manager",
     "AI Manager",
+    "Operational Excellence",
+    "Lean Management",
+    "Prozessmanager",
+    "Change Manager",
+    "Digitale Transformation",
+    "Digitalisierung",
+    "KI Projektmanager",
+    "AI Enablement",
+    "Künstliche Intelligenz",
+    "Service Excellence",
 )
 # Firecrawl charges 5 credits per StepStone search and per full ad.
 PAID_ADS_PER_DAY = 3
@@ -51,7 +71,9 @@ def working_day():
 
 
 def stepstone_words():
-    return (*STEPSTONE_WORDS, STEPSTONE_TURNS[today().toordinal() % len(STEPSTONE_TURNS)])
+    weeks, day = divmod(today().toordinal() - 1, 7)
+    first = (weeks * 5 + min(day, 4)) * PAID_SEARCHES_PER_DAY  # Counts working days only.
+    return [STEPSTONE_WORDS[(first + i) % len(STEPSTONE_WORDS)] for i in range(PAID_SEARCHES_PER_DAY)]
 
 
 def cache_seconds():
@@ -142,13 +164,28 @@ def stepstone_id(url):
     return found[1] if found and u.netloc == "www.stepstone.de" else None
 
 
+def earlier(file, rows):
+    """Words take turns, so keep what the other words found in the last seven days."""
+    try:
+        old = json.loads(gzip.decompress(file.read_bytes()))
+    except (OSError, ValueError, EOFError):
+        return []
+    found = {row["url"] for row in rows}
+    oldest = (today() - timedelta(days=7)).isoformat()
+    return [
+        row for row in old
+        if row.get("asked", "") > oldest and row["words"] not in stepstone_words() and row["url"] not in found
+    ]
+
+
 def stepstone_jobs():
     from . import discovery as d
 
     seen = set()
     failed = False
-    calls = [("jobs/search_jobs", {"keyword": words, "location": "Berlin"}) for words in stepstone_words()]
-    for result in firecrawl(calls):
+    asked = stepstone_words()
+    calls = [("jobs/search_jobs", {"keyword": words, "location": "Berlin"}) for words in asked]
+    for words, result in zip(asked, firecrawl(calls)):
         if result.get("error"):
             failed = True
             continue
@@ -158,7 +195,7 @@ def stepstone_jobs():
                 continue
             seen.add(number)
             yield d.row(
-                j["company"],
+                re.sub(r"_\d{4}-\d\d-\d\d.*", "", j["company"]),  # Some names carry a time stamp.
                 j["title"],
                 j["location"],
                 j["url"].split("?")[0],
@@ -166,6 +203,8 @@ def stepstone_jobs():
                 j.get("snippet"),
                 j.get("date_posted"),
                 snippet=True,
+                words=words,
+                asked=today().isoformat(),
             )
     if failed:
         raise ValueError("A StepStone search failed")

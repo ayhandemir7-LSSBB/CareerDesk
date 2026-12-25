@@ -139,11 +139,12 @@ class GermanBoards(unittest.TestCase):
             self.assertEqual(g.agency_text(PAGE + "10000-1-S"), "")
 
     def test_stepstone_search(self):
-        found = {"jobs": [stepstone_job(1000001), dict(stepstone_job(1000002), url="https://example.org/1")]}
+        found = {"jobs": [stepstone_job(1000001, firm="Example GmbH_2026-12-23-21:48:29.346"), dict(stepstone_job(1000002), url="https://example.org/1")]}
         reply = Reply({"data": {"alexandria": [{"data": found}, {"data": found}, {"data": {"jobs": []}}]}})
         with patch.dict(os.environ, KEY), patch.object(requests, "request", return_value=reply) as call:
             jobs = list(g.search(g.STEPSTONE))
         self.assertEqual([j["url"] for j in jobs], [AD.format(1000001)])
+        self.assertEqual(jobs[0]["company"], "Example GmbH")
         self.assertTrue(jobs[0]["snippet"])
         call.assert_called_once()
         self.assertEqual(call.call_args.args, ("POST", "https://api.firecrawl.dev/v2/scrape"))
@@ -151,6 +152,36 @@ class GermanBoards(unittest.TestCase):
         self.assertFalse(call.call_args.kwargs["allow_redirects"])
         tools = call.call_args.kwargs["json"]["alexandria"]
         self.assertEqual([x["options"]["keyword"] for x in tools], list(g.stepstone_words()))
+
+    def test_stepstone_words_take_turns(self):
+        days = [date(2026, 12, day) for day in (17, 18, 21, 22, 23)]  # A weekend in between.
+        with patch.object(g, "today", side_effect=days):
+            asked = [g.stepstone_words() for _ in days]
+        for i in range(3):
+            words = asked[i] + asked[i + 1] + asked[i + 2]
+            self.assertEqual(set(words), set(g.STEPSTONE_WORDS))
+        self.assertEqual({len(set(words)) for words in asked}, {3})
+        friday = g.stepstone_words()
+        self.on(SATURDAY)
+        self.assertEqual(g.stepstone_words(), friday)
+
+    def test_results_of_the_other_words_stay_for_a_week(self):
+        def answer(calls):  # One ad per word, with a new number every day.
+            words = [g.STEPSTONE_WORDS.index(options["keyword"]) for _, options in calls]
+            return [{"data": {"jobs": [stepstone_job(g.today().day * 100000 + i)]}} for i in words]
+
+        counts = []
+        with (
+            patch.object(g, "firecrawl", side_effect=answer),
+            patch.object(providers, "optional_sources", return_value=[g.STEPSTONE]),
+        ):
+            # The third day asks one word again, so its old ad is gone. After a longer break nothing old is left.
+            for day in (MONDAY, date(2026, 12, 22), date(2026, 12, 23), date(2026, 12, 31)):
+                self.on(day)
+                rows = d.cache_rows(self.root, g.STEPSTONE, d.time.time() + 86400)[0]
+                self.assertEqual(len({j["url"] for j in rows}), len(rows))
+                counts.append(len(rows))
+        self.assertEqual(counts, [3, 6, 8, 3])
 
     def test_paid_search_is_cached_and_not_repeated(self):
         cache = self.root / "sources"

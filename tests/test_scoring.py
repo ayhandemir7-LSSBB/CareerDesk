@@ -193,14 +193,17 @@ class Requirements(unittest.TestCase):
 class Scores(unittest.TestCase):
     def test_other_professions(self):
         for title in ("Senior Nurse, Transformation Ward", "Head Chef Process Kitchen", "Senior Accountant AI",
-                      "Head of Catering", "Senior Software Engineer, AI Automation"):
+                      "Head of Catering", "Senior Software Engineer, AI Automation",
+                      "Elektroniker (m/w/d) in der Automatisierung", "Fachinformatiker Prozessanalyse",
+                      "Softwareentwickler Prozessdigitalisierung", "Servicetechniker Automation"):
             with self.subTest(title):
                 scores = rate(title=title)
                 self.assertLessEqual(scores["fit"], 35)
                 self.assertNotEqual(tier(scores, title=title), "strong")
 
     def test_work_around_a_profession_stays_in(self):
-        for title in ("Driver Operations Manager", "Doctor Experience Lead"):
+        for title in ("Driver Operations Manager", "Doctor Experience Lead", "Organisationsentwickler Transformation",
+                      "Wirtschaftsinformatiker Prozessmanagement"):
             with self.subTest(title):
                 self.assertNotIn("Different career track", rate(title=title)["checks"])
 
@@ -237,6 +240,16 @@ class Scores(unittest.TestCase):
                 dict(posting(), url="https://example.org/b")]
         result = d.rated_report(dict(jobs=rows), FACTS, {})["jobs"]
         self.assertEqual([j["url"][-1] for j in result], ["b", "a"])
+
+    def test_german_ad_without_a_level_comes_after_clear_roles(self):
+        german = ("Du leitest Projekte zur Prozessverbesserung mit Lean Six Sigma und berichtest an die Leitung. " * 4
+                  + "Du führst KI und Automatisierung im Kundenservice ein und begleitest die Transformation. " * 4)
+        rows = [dict(posting(), url="https://example.org/de", description=german),
+                dict(posting("8+ years of experience leading people.", title="Process Manager"), url="https://example.org/en")]
+        first, second = d.rated_report(dict(jobs=rows), FACTS, {})["jobs"]
+        self.assertEqual((first["tier"], second["tier"]), ("strong", "strong"))
+        self.assertGreater(second["scores"]["fit"], first["scores"]["fit"])
+        self.assertEqual(second["url"][-2:], "de")
 
 
 class Duplicates(unittest.TestCase):
@@ -330,8 +343,7 @@ class KiManager(unittest.TestCase):
 
     def test_search_words(self):
         self.assertIn("KI-Manager", german_boards.AGENCY_WORDS)
-        self.assertIn("KI-Manager", german_boards.STEPSTONE_TURNS)
-        self.assertEqual(len(german_boards.stepstone_words()), 3)
+        self.assertIn("KI-Manager", german_boards.STEPSTONE_WORDS)
 
 
 if __name__ == "__main__":

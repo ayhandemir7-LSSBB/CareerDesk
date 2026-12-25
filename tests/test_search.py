@@ -32,7 +32,9 @@ class DiscoveryTests(unittest.TestCase):
         self.assertTrue(d.match(vacancy(location='Remote · Europe'),f))
         for loc in ('Remote USA','Remote London, UK','Munich','Paris','Europe','Remote India'):
             self.assertFalse(d.match(vacancy(location=loc),f))
-        for title in ('AI Engineer','Lead Systems & Edge AI Architect','Inside Sales Manager Caddie AI','Junior Strategy Manager','Working Student AI', 'Lead Generation Specialist','Retail Assistant'):
+        for title in ('Deployment Strategist','Deployment Lead','Customer Excellence Manager','Digitalization Manager','S&O Manager, Support Tooling','Opex Engineer Germany'):
+            self.assertTrue(d.match(vacancy(title=title),f))
+        for title in ('AI Engineer','Software Engineer, Operational Excellence','Lead Systems & Edge AI Architect','Inside Sales Manager Caddie AI','Junior Strategy Manager','Working Student AI', 'Lead Generation Specialist','Retail Assistant'):
             self.assertFalse(d.match(vacancy(title=title),f))
         self.assertTrue(d.match(vacancy(location='München'),dict(f,places=['Germany'])))
         self.assertFalse(d.match(vacancy(),dict(f,titles=['Consultant'])))

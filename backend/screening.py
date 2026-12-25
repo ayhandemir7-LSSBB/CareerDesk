@@ -12,8 +12,8 @@ def clean(text):
 
 
 def lines(text):
-    # Do not let "French optional" cancel "German required" elsewhere in a list.
-    for sentence in re.split(r"[\n;!?•]|\.(?:\s+|$)", text):
+    # Do not let "French optional" cancel "German required" elsewhere in a list. "Deutsch (mind. B2)" stays together.
+    for sentence in re.split(r"[\n;!?•]|\.(?!\s*[A-C][12]\b)(?:\s+|$)", text):
         # Keep a list sharing one qualifier together, e.g. "German, French, or Italian is a plus".
         if re.search(
             r"\bGerman,\s*(?:French|Spanish),?\s*(?:or|and)\s*(?:Italian|French|Spanish)\b", sentence, re.I
@@ -30,18 +30,18 @@ def lines(text):
                 yield clean(raw), raw
 
 
-DE = r"\b(?:german|deutsch(?:kenntnisse\w*|sprachig\w*|er sprache|en sprache|e sprache)?)\b"
+DE = r"\b(?:german|deutsch(?:kenntnisse\w*|sprachig\w*|er (?:und englischer )?sprache|en sprache|e sprache)?)\b"
 OPTION = (
     r"\b(?:no german(?: language)?(?: skills| knowledge| proficiency)? (?:is |are )?(?:needed|required|necessary)|"
     r"no (?:knowledge of|fluency in) german (?:is )?(?:required|needed)|"
     r"(?:german|deutsch\w*).{0,52}?(?:optional|(?:nice|good|great) to have|would be (?:great|welcome|helpful|useful)|would be an advantage|(?:a )?(?:big |strong |major |clear |huge |definite )?(?:plus|bonus|advantage)|helpful|welcome|appreciated|an? asset|no must|kein muss|keine voraussetzung|nicht (?:verpflichtend|zwingend|vorausgesetzt)|not (?:a )?(?:must|required|mandatory|necessary|needed|essential|requirement|prerequisite)|"
     r"advantage\w*|beneficial|a plus|a bonus|an asset|a benefit|a nice extra|an extra|preferred|helpful|a (?:major|big|strong|huge) plus|ein gross\w* plus|desirable|a perk|von vorteil|ein plus|wunschenswert|nicht (?:notig|erforderlich))|"
-    r"(?:nice to have|good to have|bonus points|optional|ideally|preferred|idealerweise|preferably).{0,25}(?:german|deutsch\w*)|keine deutsch\w* (?:notig|erforderlich))\b"
+    r"(?:nice to have|good to have|bonus points|optional|ideally|preferred|idealerweise|im idealfall|preferably).{0,25}(?:german|deutsch\w*)|keine deutsch\w* (?:notig|erforderlich))\b"
 )
 LEVEL = r"(?:[abc][12]|native|fluent\w*|business level|business proficient|excellent|very good|advanced|proficien\w*|professional|strong|command of|fluency|bilingual|speak\w*|verhandlungssicher\w*|fliessend\w*|sehr gut\w*|gut\w*|exzellent\w*|sprichst|beherrsch\w*|sicher\w*|muttersprach\w*)"
 MANDATORY = (
     rf"\b{LEVEL}\b.{{0,42}}{DE}|{DE}.{{0,39}}\b(?:{LEVEL}|is a must|must have|essential|required|mandatory|necessary|obligatory|requirement|language skills|in wort und schrift|erforderlich|zwingend|vorausgesetzt|ein muss|voraussetzung)\b|"
-    rf"\b(?:must|require\w*|need\w*|conduct|workshops?|meetings?|present\w*|communicat\w*|calls?|clients?|customers?|support|working language|company language|work|written|writing|negotiat\w*|language skills|kommuni\w*|arbeitssprache|sprachen)\b.{{0,45}}{DE}|"
+    rf"\b(?:must|require\w*|need\w*|conduct|workshops?|meetings?|present\w*|communicat\w*|calls?|clients?|customers?|support|working language|company language|work|written|writing|negotiat\w*|language skills|kommuni\w*|ausdruck\w*|arbeitssprache|sprachen)\b.{{0,45}}{DE}|"
     r"\b(?:german (?:as |is )?(?:a |the |our )?(?:working|company|business) language|german speaking|german and english|english and german|deutsch und englisch|deutschsprachig\w*|deutschkenntnisse\w*|in german|auf deutsch)\b"
 )
 EN = (
@@ -52,9 +52,12 @@ EN = (
 )
 NONLANG = r"\bgerman (?:language learning|language classes|language courses|or eu work authorisation|market|customers|clients|office|site|companies|headquarters|team|seed|startup|locations?|financial|employment|tax|work permit|residency|regulat\w*|labou?r|laws?|banks?|cities|industry|entit(?:y|ies)|healthcare|economy|railway|businesses)\b"
 
+# "German and English (other languages are a plus)" still asks for German.
+OTHERS = r"(?<! and)(?<! or)(?<! und)(?<! oder) (?:additional|other|further|weitere) (?:\w+ ){0,2}(?:languages?|sprachen?|sprachkenntnisse)\b"
+
 
 def language(title, body):
-    english = optional = uncertain = ""
+    english = optional = uncertain = limited = ""
     optional_list = False
     for s, raw in lines(title + "\n" + body):
         if s in {
@@ -84,6 +87,7 @@ def language(title, body):
             optional_list = False
         mention = re.search(DE, s)
         if mention:
+            s = s[: mention.end()] + re.split(OTHERS, s[mention.end() :])[0]
             # Associate qualifiers with the language they modify, e.g.
             # "German is mandatory and French would be a plus".
             before = s[: mention.start()]
@@ -127,7 +131,14 @@ def language(title, body):
             ):
                 uncertain = raw
             elif re.search(MANDATORY, re.sub(NONLANG, "", s)):
-                return "blocked", "German required", raw[:320]
+                # The level stands behind or before the word: "Deutsch (B2)", "B2 German". In "English B2 and
+                # German" it belongs to English.
+                level = re.search(r"\b[abc][12]\b", after) or re.search(
+                    r"\b[abc][12]\b(?!.*\b(?:[abc][12]|and|und|or|oder)\b)", before
+                )
+                if not level or level[0][0] == "c":
+                    return "blocked", "German required", raw[:320]
+                limited = limited or ("German " + level[0].upper() + " required", raw[:320])
             elif not re.search(NONLANG, s) and not re.search(r"german or european market", s):
                 uncertain = uncertain or raw
         if re.search(EN, s) and not re.search(
@@ -135,6 +146,8 @@ def language(title, body):
             s,
         ):
             english = english or raw
+    if limited:
+        return "review", *limited
     if uncertain and not english and not optional:
         return "unknown", "Check German duties", uncertain[:320]
     if optional:
