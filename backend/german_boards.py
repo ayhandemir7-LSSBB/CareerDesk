@@ -195,7 +195,7 @@ def stepstone_jobs():
                 continue
             seen.add(number)
             yield d.row(
-                j["company"],
+                re.sub(r"_\d{4}-\d\d-\d\d.*", "", j["company"]),  # Some names carry a time stamp.
                 j["title"],
                 j["location"],
                 j["url"].split("?")[0],

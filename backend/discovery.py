@@ -44,7 +44,7 @@ FOCUS = {
     'Continuous improvement':r'continuous (?:process )?improvement\w*|continual improvement|kontinuierlich\w* verbesser\w*|verbesserungsprozess\w*|kaizen|kvp|ci (?:manager|lead|specialist)',
     'Lean Six Sigma':r'lean (?:six|6) sigma|six sigma|6 sigma|sixsigma|lean ?management|lean (?:lead|coach|manager|consultant|expert|transformation|excellence|manufacturing)|lss(?:bb|gb|mbb)?|(?:black|green) belt|leanmanager\w*',
     'AI transformation':r'ai|genai|generative ai|artificial intelligence|ki|kunstliche intelligenz|agentic|automation|automatisierung\w*|n8n|deployment (?:strategists?|lead)',
-    'Strategy & operations':r'operations?|ops|business strategy|strategy execution|strategic (?:initiatives|planning|projects)|business planning|business steering|geschaftsprozess\w*|betriebsleiter\w*',
+    'Strategy & operations':r'operations?|ops|s o|business strategy|strategy execution|strategic (?:initiatives|planning|projects)|business planning|business steering|geschaftsprozess\w*|betriebsleiter\w*',
     'Customer experience':r'customer (?:experience|excellence|support|care|journey|service|operations)|cx|service (?:quality|delivery|excellence)|contact cent(?:er|re)|partner support|kundenservice\w*|kundenerlebnis\w*',
     'Transformation & change':r'transformation\w*|change (?:management|manager|lead)|organisational effectiveness|digitalisierung\w*|digitali[sz]ation|operating model',
     'Program management':r'program(?:me)?s?|programmmanagement|programmleiter\w*|portfolio management|pmo|project lead|projektleiter\w*',
@@ -58,7 +58,8 @@ PLACES = ['Berlin area','Germany','Remote in Europe','DACH']
 SPECIAL = ('Operational excellence','Continuous improvement','Lean Six Sigma')
 DEFAULT = {'focus':[name for name in FOCUS if name!='Quality & risk'], 'titles':[], 'companies':[], 'keywords':'',
            'places':['Berlin area','Remote in Europe'],'excludeJunior':True}
-AI_TRACK = r'\b(?:developer|entwickler\w*|engineer|scientist|architect|designer|sales representative|account executive|recruiter|internship)\b'
+# An improvement engineer does Lean work, so "Opex Engineer" stays in.
+AI_TRACK = r'\b(?:developer|entwickler\w*|(?<!lean )(?<!opex )(?<!excellence )(?<!improvement )engineer|scientist|architect|designer|sales representative|account executive|recruiter|internship)\b'
 JUNIOR = r'\b(?:junior|jr|trainee|student\w*|werkstudent\w*|interns?|internship|ausbildung\w*|praktik\w*|apprentice\w*)\b'
 DE = r'\b(?:de|germany|deutschland|hamburg|munich|munchen|cologne|koln|frankfurt|leipzig|stuttgart|dusseldorf|hannover|bremen|dortmund|dresden|bonn|nurnberg|nuremberg|karlsruhe|mannheim|essen|augsburg|munster|bavaria|sachsen|hessen|baden wurttemberg|bayern|nrw|dach)\b'
 BERLIN = r'\b(?:berlin|potsdam|oranienburg|brandenburg|grunheide|schonefeld|teltow|kleinmachnow)\b'
@@ -88,11 +89,11 @@ def safe(url):
         return bool(u.scheme=='https' and u.hostname and not u.username and not u.password and not re.search(r'[\s\\]',url))
     except (TypeError,ValueError,AttributeError): return False
 
-LEGAL = r'\b(?:g?gmbh|mbh|se|ag|kg|kgaa|ug|ohg|co|e v|eg|inc|llc|plc|ltd|limited|bv|nv|sarl|sas|group|gruppe|deutschland|germany|(?:korperschaft|anstalt|stiftung) des offentlichen rechts)\b'
+LEGAL = r'\b(?:g?gmbh|mbh|se|ag|kg|kgaa|ug|ohg|co|e v|eg|inc|llc|plc|ltd|limited|bv|nv|sarl|sas|wpg|group|gruppe|deutschland|germany|(?:korperschaft|anstalt|stiftung) des offentlichen rechts)\b'
 
 def company_name(name):
     """Sample, Sample SE and Sample (Berlin) are one employer."""
-    name=norm(str(name or '').split(' (')[0])
+    name=norm(str(name or '').split(' (')[0]).replace('pricewaterhousecoopers','pwc')
     short=' '.join(re.sub(LEGAL,' ',name).split())
     return re.sub(r'linkedin$','',short).strip() or name
 

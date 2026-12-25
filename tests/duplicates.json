@@ -81,5 +81,26 @@
     "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/10000-1200000003-S"
    }
   ]
+ },
+ {
+  "saved": {
+   "company": "PwC",
+   "title": "Change Manager",
+   "location": "Berlin",
+   "url": "https://www.linkedin.com/jobs/view/1234567",
+   "stage": "rejected"
+  },
+  "same": [
+   {
+    "company": "PricewaterhouseCoopers GmbH WPG",
+    "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/10000-1200000004-S"
+   }
+  ],
+  "different": [
+   {
+    "company": "Sample WPG",
+    "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/10000-1200000005-S"
+   }
+  ]
  }
 ]

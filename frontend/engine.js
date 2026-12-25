@@ -93,10 +93,10 @@ const Desk=(()=>{
  // Keep these rules in step with known_role() in backend/discovery.py.
  const once=f=>{const seen=new Map();return x=>{const k=String(x||'');if(!seen.has(k))seen.set(k,f(k));return seen.get(k)}};
  const plain=s=>s.toLowerCase().replace(/ß/g,'ss').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
- const LEGAL=/\b(?:g?gmbh|mbh|se|ag|kg|kgaa|ug|ohg|co|e v|eg|inc|llc|plc|ltd|limited|bv|nv|sarl|sas|group|gruppe|deutschland|germany|(?:korperschaft|anstalt|stiftung) des offentlichen rechts)\b/g;
+ const LEGAL=/\b(?:g?gmbh|mbh|se|ag|kg|kgaa|ug|ohg|co|e v|eg|inc|llc|plc|ltd|limited|bv|nv|sarl|sas|wpg|group|gruppe|deutschland|germany|(?:korperschaft|anstalt|stiftung) des offentlichen rechts)\b/g;
  const JOB_BOARDS=/(?:^|\.)(?:arbeitsagentur|stepstone|linkedin|indeed|glassdoor|arbeitnow|berlinstartupjobs|remotive|jobicy|adzuna|xing)\.(?:de|com)$/;
  const squeeze=s=>s.trim().replace(/ +/g,' ');
- const employer=once(x=>{const n=plain(x.split(' (')[0]);return squeeze(n.replace(LEGAL,' ')).replace(/linkedin$/,'').trim()||n});
+ const employer=once(x=>{const n=plain(x.split(' (')[0]).replace('pricewaterhousecoopers','pwc');return squeeze(n.replace(LEGAL,' ')).replace(/linkedin$/,'').trim()||n});
  const roleName=once(x=>squeeze(plain(x).replace(/\b(?:[mfwdx] [mfwdx] (?:[mfwdx]|div)|[mfw] [mfwdx]|all genders?|gn|gnb)\b/g,' ')).replace(/\b(?:in|innen)$/,'').trim());
  const city=once(x=>{const n=plain(x);return /\bberlin\b/.test(n)?'berlin':['','not captured','unknown','tbd','remote'].includes(n)?'':n});
  const numbers=u=>String(u||'').toLowerCase().match(/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|\d{5,}/g)||[];

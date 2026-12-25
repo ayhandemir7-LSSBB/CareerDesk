@@ -139,11 +139,12 @@ class GermanBoards(unittest.TestCase):
             self.assertEqual(g.agency_text(PAGE + "10000-1-S"), "")
 
     def test_stepstone_search(self):
-        found = {"jobs": [stepstone_job(1000001), dict(stepstone_job(1000002), url="https://example.org/1")]}
+        found = {"jobs": [stepstone_job(1000001, firm="Example GmbH_2026-12-23-21:48:29.346"), dict(stepstone_job(1000002), url="https://example.org/1")]}
         reply = Reply({"data": {"alexandria": [{"data": found}, {"data": found}, {"data": {"jobs": []}}]}})
         with patch.dict(os.environ, KEY), patch.object(requests, "request", return_value=reply) as call:
             jobs = list(g.search(g.STEPSTONE))
         self.assertEqual([j["url"] for j in jobs], [AD.format(1000001)])
+        self.assertEqual(jobs[0]["company"], "Example GmbH")
         self.assertTrue(jobs[0]["snippet"])
         call.assert_called_once()
         self.assertEqual(call.call_args.args, ("POST", "https://api.firecrawl.dev/v2/scrape"))
