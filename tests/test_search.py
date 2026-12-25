@@ -74,7 +74,8 @@ class DiscoveryTests(unittest.TestCase):
             self.assertIn('Remote',next(d.feed('Remotive'))['location'])
         with patch.object(d,'download',side_effect=[b'User-agent: *\nAllow: /',b'<ul><li><h4><a href="/operations/role">AI Manager</a></h4><a href="/companies/n26">N26</a></li></ul>']):
             self.assertEqual(next(d.feed('Berlin Startup Jobs'))['company'],'N26')
-        self.assertRaises(ValueError,resolve_public,'https://jobs.ashbyhq.com.bad.org/n8n/12')
+        with patch('socket.getaddrinfo',side_effect=OSError()):
+            self.assertRaises(ValueError,resolve_public,'https://jobs.ashbyhq.com.bad.org/n8n/12')
     def test_partial_dedup(self):
         def fake(source):
             if source=='Arbeitnow':yield vacancy(2,source=source,company='N26 GmbH',title='Process Excellence Manager (m/f/d)')

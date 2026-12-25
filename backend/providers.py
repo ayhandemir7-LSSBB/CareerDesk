@@ -1,20 +1,27 @@
-"""Public employer feeds and user-supplied links. Only registered sites and
-validated tenant names can be requested. Never follow user-supplied redirects.
+"""Public employer feeds and links that the owner pastes.
+
+The daily search asks registered sites and validated tenant names only. A pasted link may
+lead to any public page: read_page() starts there and open_page() holds the safety checks.
 """
 
 import base64
+import ipaddress
 import json
 import os
 import re
+import socket
 import subprocess
+import time
 import xml.etree.ElementTree as ET
+from fnmatch import fnmatchcase
 from functools import lru_cache
-from urllib.parse import urlsplit, parse_qs, unquote
+from urllib.parse import urljoin, urlsplit, parse_qs, unquote
 from urllib.robotparser import RobotFileParser
 
 import requests
 from bs4 import BeautifulSoup
-from .jobs import plain
+from requests.utils import requote_uri
+from .jobs import plain, read_board
 
 # Tested against public board responses. Slugs are case-sensitive.
 CATALOG = {
@@ -346,19 +353,17 @@ def robots(site, hour):
 
 
 def allowed(site, path):
-    import time
-
     if not robots(site, int(time.time() / 3600)).can_fetch("CareerDesk", site + path):
         raise ValueError("This site restricts automated reading. Paste the vacancy text.")
 
 
-def page_data(raw, url, company):
+def standard_data(soup, url, company):
+    """The JobPosting data that employers add to a page so that Google can list the job."""
     from .discovery import row
 
-    soup = BeautifulSoup(raw, "html.parser")
     for el in soup.select('script[type="application/ld+json"]'):
         try:
-            obj = json.loads(el.string or "")
+            obj = json.loads(el.string or "", strict=False)
         except ValueError:
             continue
         queue = obj if isinstance(obj, list) else [obj]
@@ -379,6 +384,8 @@ def page_data(raw, url, company):
                     if not isinstance(item, dict):
                         continue
                     addr = item.get("address", item)
+                    if isinstance(addr, list):
+                        addr = addr[0] if addr else None
                     if isinstance(addr, str):
                         loc.append(addr)
                         continue
@@ -398,7 +405,7 @@ def page_data(raw, url, company):
             )
             if not plain(desc):
                 continue
-            return row(
+            yield row(
                 (org.get("name") if isinstance(org, dict) else "") or company,
                 j["title"],
                 ", ".join(dict.fromkeys(loc)),
@@ -407,6 +414,14 @@ def page_data(raw, url, company):
                 desc,
                 j.get("datePosted"),
             )
+
+
+def page_data(raw, url, company):
+    from .discovery import row
+
+    soup = BeautifulSoup(raw, "html.parser")
+    for job in standard_data(soup, url, company):
+        return job
     title = soup.select_one('h1, [data-careersite-propertyid="title"]')
     loc = soup.select_one(
         '[data-careersite-propertyid="location"],.jobLocation,.job-location,[itemprop=jobLocation]'
@@ -442,7 +457,7 @@ def public_page(link):
     path = u.path.split("/apply/")[0].removesuffix("/apply").rstrip("/")
     if ".." in unquote(path) or "\\" in unquote(path):
         raise ValueError("Check the posting link.")
-    work = re.fullmatch("(" + SLUG + r")\.wd\d{1,2}\.myworkdayjobs\.com", host)
+    work = re.fullmatch("(" + SLUG + r")\.wd\d{1,3}\.myworkdayjobs\.com", host)
     route = re.fullmatch(r"/(?:[a-z]{2}-[A-Z]{2}/)?([\w-]{1,90})(/job/.+)", path)
     if work and route:
         tenant = work[1]
@@ -457,12 +472,13 @@ def public_page(link):
                 return j
             except (ValueError, requests.RequestException):
                 pass
-        j = get(site + "/wday/cxs/" + tenant + "/" + route[1] + route[2])["jobPostingInfo"]
+        data = get(site + "/wday/cxs/" + tenant + "/" + route[1] + route[2])
+        j, org = data["jobPostingInfo"], data.get("hiringOrganization") or {}
         if not j.get("jobDescription"):
             raise ValueError("Workday did not return this description. Paste the posting text.")
         loc = ", ".join([j.get("location") or "", *(j.get("additionalLocations") or [])]).strip(", ")
         return row(
-            j.get("company") or tenant.upper(),
+            "GEA" if tenant == "gea" else org.get("name") or tenant.upper(),
             j["title"],
             loc,
             url,
@@ -522,6 +538,172 @@ def public_page(link):
     )
 
 
+PASTE = " Copy the text of the page and choose Fill from pasted text."
+PAGE_LIMIT = 5_000_000
+CLOSED = ("LinkedIn", "Stepstone", "Indeed", "Glassdoor")  # never read by this app
+# Words that some recruiting systems write in the place of the employer.
+NO_EMPLOYER = re.compile(r"personal(?:abteilung)?|human resources|hr|karriere|careers?|jobs?|recruiting", re.I)
+BLOCKS = re.compile(rb"(?i)</?(?:br|p|div|li|ul|ol|h[1-6]|table|t[rdh]|d[td]|section|article|header|main)\b")
+
+
+def public_address(url):
+    """Only sites on the public internet. Never this server or a private network."""
+    try:
+        u = urlsplit(url)
+        # The certificate check of HTTPS covers a name that changes its address after this point.
+        found = socket.getaddrinfo(u.hostname, 443, type=socket.SOCK_STREAM)
+        return u.port in (None, 443) and all(ipaddress.ip_address(x[4][0]).is_global for x in found)
+    except (OSError, ValueError):
+        return False
+
+
+def permitted(rules, path):
+    """robots.txt as in RFC 9309: of the rules for every reader, the longest match decides."""
+    best = 0, True
+    groups = r"(?im)((?:^[ \t]*user-agent:.*\s+)+)((?:^(?![ \t]*user-agent:).*\n?)*)"
+    for agents, body in re.findall(groups, rules):
+        if not re.search(r"(?im):\s*(?:\*|careerdesk)\s*$", agents):
+            continue
+        for verb, rule in re.findall(r"(?im)^\s*(allow|disallow):[ \t]*([^\s#]+)", body):
+            pattern = re.sub(r"([\[?])", r"[\1]", rule)
+            pattern = pattern[:-1] if pattern.endswith("$") else pattern + "*"
+            if fnmatchcase(path, pattern):
+                best = max(best, (len(rule), verb.lower() == "allow"))
+    return best[1]
+
+
+def one_request(web, url, limit):
+    """Ask for one address. A redirect is not followed, so open_page() can check it first."""
+    with web.get(url, timeout=TIMEOUT, allow_redirects=False, stream=True) as answer:
+        body = bytearray()
+        for part in answer.iter_content(65536):
+            body.extend(part)
+            if len(body) > limit:
+                break
+        return answer, bytes(body)
+
+
+def open_page(url):
+    """Read one public page that the owner asked for. Every redirect passes the same checks."""
+    from .alerts import provider
+    from .discovery import safe
+
+    rules = {}
+    with requests.Session() as web:  # keeps cookies between two redirects
+        web.headers["User-Agent"] = "CareerDesk/1.0 (personal job search)"
+        for _ in range(7):
+            url = url.split("#")[0]
+            if not safe(url) or not public_address(url):
+                raise ValueError("Check the link. It must start with https:// and lead to a public page.")
+            if provider(url) in CLOSED:
+                raise ValueError("The app does not read pages of " + provider(url) + "." + PASTE)
+            u = urlsplit(url)
+            if u.netloc not in rules:
+                answer, text = one_request(web, "https://" + u.netloc + "/robots.txt", 400_000)
+                rules[u.netloc] = text.decode("utf-8-sig", "replace") if answer.status_code == 200 else ""
+            if not permitted(rules[u.netloc], (u.path or "/") + ("?" + u.query if u.query else "")):
+                raise ValueError("This site does not let apps read this page." + PASTE)
+            answer, raw = one_request(web, url, PAGE_LIMIT)
+            target = web.get_redirect_target(answer)
+            if target:
+                # Some sites name their own page without encryption.
+                url = requote_uri(urljoin(url, target)).replace("http://", "https://", 1)
+                continue
+            if answer.status_code in (404, 410):
+                raise ValueError("The site says that this ad is no longer online. Check the link in your browser.")
+            if answer.status_code != 200:
+                raise ValueError("The site did not let the app read this page." + PASTE)
+            # Every tag costs time and memory, and the server has little of both.
+            if len(raw) > PAGE_LIMIT or raw.count(b"<") > 40_000:
+                raise ValueError("This page is too large for the app." + PASTE)
+            return url, raw
+    raise ValueError("This link leads from page to page. Open it and copy the address where you end up.")
+
+
+def greenhouse_ad(links, boards):
+    """Many employers show a Greenhouse ad on their own site. The link then holds its number."""
+    number = next((n for link in links for n in parse_qs(urlsplit(link).query).get("gh_jid", [])), "")
+    for board in dict.fromkeys(boards) if number else ():
+        try:
+            return read_board(board, number)[0]
+        except (ValueError, IndexError):
+            continue  # The name was only a guess.
+
+
+def site_name(soup):
+    tag = soup.select_one('meta[property="og:site_name"][content]')
+    return tag["content"] if tag else ""
+
+
+def page_text(raw):
+    """The text of a page in lines, the way a person reads it."""
+    # Mark where a block starts and ends before the tags disappear.
+    soup = BeautifulSoup(BLOCKS.sub(b"\1\\g<0>", raw), "html.parser")
+    top = [soup.title.get_text() if soup.title else "", site_name(soup)]
+    for tag in soup.select("script,style,noscript,svg,nav,footer,select,title"):
+        tag.decompose()
+    # Two neighbouring words need a space. "Berater" and "*in" do not.
+    text = re.sub(r"(?<=\w)\0+(?=\w)", " ", soup.get_text("\0")).replace("\0", "")
+    lines = (" ".join(line.split()) for line in [*top, *text.split("\1")])
+    return "\n".join(line for line in lines if line)
+
+
+def read_page(link, assistant=None):
+    """Any public job page. Labelled job data comes first, the assistant reads what is left.
+
+    `assistant` is a function that finds employer, title, place and posting in a text.
+    """
+    from .discovery import listing_numbers, row
+
+    def site_names(url):  # careers.example.com gives example, careers
+        return urlsplit(url).hostname.split(".")[-2::-1]
+
+    # "Apply" often opens the form. The ad is one step above it.
+    link = re.sub(r"/(?:apply|application|applications/new|c/new|bewerben)/?(?=$|[?#])", "", link)
+    job = greenhouse_ad([link], site_names(link))
+    if job:
+        return job
+    url, raw = open_page(link)
+    boards = re.findall(rb"greenhouse\.io/(?:embed/[^\"'\s]{0,80}?for=|v1/boards/)?([\w-]+)", raw)
+    boards = [name.decode() for name in dict.fromkeys(boards)][:4]
+    job = greenhouse_ad([url, link], boards + site_names(url))
+    if job:
+        return job
+    soup = BeautifulSoup(raw, "html.parser")
+    clean = soup.select_one('link[rel="canonical"][href]')
+    clean = clean["href"] if clean else ""
+    if urlsplit(clean)[:2] == urlsplit(url)[:2] and listing_numbers(clean) & listing_numbers(url):
+        url = clean  # the same page without tracking codes
+    jobs = list(standard_data(soup, url, ""))
+    if len({job["title"] for job in jobs}) > 1:
+        raise ValueError("This link leads to several jobs. Open one of them and copy its link.")
+    job = jobs[0] if jobs else row("", "", "", url, "Employer site")
+    if NO_EMPLOYER.fullmatch(job["company"].strip()):
+        job["company"] = site_name(soup)
+    for key in ("company", "title", "location"):
+        job[key] = " ".join(plain(job[key]).split())
+    if len(job["description"]) < 180:
+        job["description"] = ""
+    if all(job[key] for key in ("company", "title", "location", "description")):
+        return job
+    if not assistant:
+        if not job["description"] and soup.select_one('[itemtype*="JobPosting"]'):
+            return page_data(raw, url, "")  # an older way to label the same data
+        if not job["description"]:
+            raise ValueError("This page does not label its job data." + PASTE)
+        return job
+    text = page_text(raw)
+    if len(text) < 180 and not job["description"]:
+        raise ValueError("The site sent no readable text. The ad may be offline, or the page works only in a browser." + PASTE)
+    try:
+        found = assistant(text)
+    except ValueError:
+        if not job["description"]:
+            raise
+        return job  # The labelled data is enough to go on.
+    return {**job, **{key: value for key, value in found.items() if not job.get(key)}}
+
+
 def ocr(encoded):
     """Run local OCR on an authenticated user's resized image, never upload to a service."""
     import io
@@ -548,7 +730,7 @@ def ocr(encoded):
         raise ValueError("Could not read the screenshot locally. Paste the vacancy text.") from exc
 
 
-def from_text(text):
+def from_text(text, assistant=None):
     text = str(text or "")[:25000].strip()
     if not text:
         raise ValueError("Paste the complete vacancy or choose a readable screenshot.")
@@ -607,4 +789,9 @@ def from_text(text):
         )
         if org:
             fields["company"] = org
+    if assistant:
+        try:
+            fields.update({key: value for key, value in assistant(text).items() if value})
+        except ValueError:
+            pass  # The rules above are enough to go on.
     return fields

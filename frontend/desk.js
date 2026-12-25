@@ -413,12 +413,14 @@ async function previewPosting(){
  }finally{box.querySelector('.skeleton')?.remove()}
 }
 function form(){
- q('#canvas').innerHTML='<div class="editor">'+goBack(origin==='role'?'Back to role':'Back to '+title[view])+'<h1>'+(edit.id?'Edit posting':'Add posting')+'</h1><p>Paste a job link, including Workday, Personio or Stepstone. If a site restricts access, paste the whole vacancy in Job description or upload a screenshot. Check the extracted fields before saving.</p><section>'+
+ q('#canvas').innerHTML='<div class="editor">'+goBack(origin==='role'?'Back to role':'Back to '+title[view])+'<h1>'+(edit.id?'Edit posting':'Add posting')+'</h1><p>Paste the link that opens when you press Apply, or any other public job page. If a site refuses, copy the whole page into Job description and choose Fill from pasted text. This also works for LinkedIn. Check the fields before saving.</p><section>'+
  '<div class="inline">'+input('url','Employer link',edit.url,'https://…')+btn('fetch','Fill from link')+'</div>'+
  (edit.cachedImport?'<p class="hintline">Reused a complete import from the last 24 hours. Check the original link before applying.</p>':'')+
+ (edit.assistant?'<p class="hintline">The assistant read this text. Check every field before saving.</p>':'')+
  (edit.snippet?'<p class="check">Only link details were available. Paste the full posting below for a more reliable score.</p>':'')+
  '<div class="fields">'+input('company','Company',edit.company)+input('location','Location',edit.location,'Berlin or remote')+'</div>'+input('role','Job title',edit.title)+input('description','Job description',edit.description,'Paste the full role, responsibilities and requirements here.',11)+
  '<div class="actions">'+btn('extract','Fill from pasted text','outline')+'<label class="ocrUpload">Choose screenshot<input id="screenshot" type="file" accept="image/png,image/jpeg,image/webp"></label>'+btn('ocr','Read screenshot','outline')+'</div>'+
+ (ai?'<p class="hint">Pasted text and pages without labelled job data go to OpenAI, which finds the fields. Your name, email addresses, phone numbers and links are removed first.</p>':'')+
  '<div id="postingPreview" aria-live="polite"></div><div class="actions">'+btn('preview','Preview scores','outline')+btn('post','Save & review','primary')+btn('back','Cancel')+'</div><div id="dup"></div></section></div>';
 }
 let tierFilter='visible', finderState, searchFilters, searchKind='daily', onlyNew=false, maxResults=12, sortMode='priority', pollTimer, filterOpen=false, scheduleOpen=false;
@@ -1432,7 +1434,7 @@ async function action(a,id,update){
      data={image};
    }
    const {job}=await api('read_posting',data);
-   edit={...edit,...values,description:a==='ocr'&&values.description?values.description+'\n'+job.description:job.description,snippet:false};
+   edit={...edit,...values,description:a==='ocr'&&values.description?values.description+'\n'+job.description:job.description,snippet:false,assistant:!!job.assistant};
    for(const k of ['company','title','location'])if((!edit[k]||(k==='company'&&edit.company===edit.source))&&job[k])edit[k]=job[k];
    dirty=true;form();return previewPosting();
  }
@@ -1441,7 +1443,7 @@ async function action(a,id,update){
    if((val('description')||val('role'))&&!confirm('Replace the posting fields with the linked role?'))return;
    update('Reading link…');
    const {job}=await api('fetch',{url:val('url')});const values=fields();
-   edit={...edit,...values,...job,snippet:!!job.snippet};
+   edit={...edit,...values,...job,snippet:!!job.snippet,assistant:!!job.assistant,cachedImport:!!job.cachedImport};
    for(const k of ['company','title','location'])if(!job[k])edit[k]=values[k];
    if(job.snippet){edit.description=values.description;edit.snippet=!values.description;}
    dirty=true;form();return previewPosting();
@@ -1449,6 +1451,7 @@ async function action(a,id,update){
  if(a==='post'||a==='postTwin'){
    const j={...edit,...postingFields()};
    delete j.cachedImport;
+   delete j.assistant;
    if(!j.company||!j.title)throw Error('Enter the company and job title.');
    if(j.url&&!Desk.safe(j.url))throw Error('Use an HTTPS employer link.');
    const twin=Desk.dedup(state.jobs,j);

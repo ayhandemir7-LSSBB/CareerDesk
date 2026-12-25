@@ -33,6 +33,8 @@ Assumptions, not measured: 11,300 input tokens for the first comment (rules 2,00
 
 The first ten real calls on 24 December used 6,823 to 7,456 input tokens and 304 to 1,437 output tokens, about 0.0012 US dollars each. One duplicate check of 150 roles used 16,011 input and 175 output tokens, about 0.0017 US dollars. So the table is on the safe side, even with the extra call for corrections.
 
+Since 25 December, Add posting can also use the model. One posting needs at most about 7,400 input and 600 output tokens, about 0.001 US dollars (estimate). Pages with labelled job data need no model.
+
 **Time saved (assumed)**
 
 | Level | Minutes saved for each application | Hours saved a month | 3 hours of setup and testing are paid back after |
