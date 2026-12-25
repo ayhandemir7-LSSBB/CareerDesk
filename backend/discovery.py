@@ -40,13 +40,13 @@ BOARDS.update(providers.CATALOG)
 REGIONAL = ('Arbeitnow', 'Berlin Startup Jobs', 'Remotive', *providers.optional_sources())
 FOCUS = {
     'Process excellence':r'process(?:es)?|business excellence|prozess\w*',
-    'Operational excellence':r'(?:operational|operations|ops) excellence|operationalexcellence|op ex|opex|operative exzellenz|operationale exzellenz|betriebliche exzellenz',
+    'Operational excellence':r'(?:operational|operations|ops) excellence|operationalexcellence|op ex|opex|operative exzellenz|operationale exzellenz|betriebliche exzellenz|excellence (?:manager\w*|lead|specialist)',
     'Continuous improvement':r'continuous (?:process )?improvement\w*|continual improvement|kontinuierlich\w* verbesser\w*|verbesserungsprozess\w*|kaizen|kvp|ci (?:manager|lead|specialist)',
     'Lean Six Sigma':r'lean (?:six|6) sigma|six sigma|6 sigma|sixsigma|lean ?management|lean (?:lead|coach|manager|consultant|expert|transformation|excellence|manufacturing)|lss(?:bb|gb|mbb)?|(?:black|green) belt|leanmanager\w*',
-    'AI transformation':r'ai|genai|generative ai|artificial intelligence|ki|kunstliche intelligenz|agentic|automation|automatisierung\w*|n8n',
+    'AI transformation':r'ai|genai|generative ai|artificial intelligence|ki|kunstliche intelligenz|agentic|automation|automatisierung\w*|n8n|deployment (?:strategists?|lead)',
     'Strategy & operations':r'operations?|ops|business strategy|strategy execution|strategic (?:initiatives|planning|projects)|business planning|business steering|geschaftsprozess\w*|betriebsleiter\w*',
-    'Customer experience':r'customer (?:experience|support|care|journey|service|operations)|cx|service (?:quality|delivery|excellence)|contact cent(?:er|re)|partner support|kundenservice\w*|kundenerlebnis\w*',
-    'Transformation & change':r'transformation\w*|change (?:management|manager|lead)|organisational effectiveness|digitalisierung\w*|operating model',
+    'Customer experience':r'customer (?:experience|excellence|support|care|journey|service|operations)|cx|service (?:quality|delivery|excellence)|contact cent(?:er|re)|partner support|kundenservice\w*|kundenerlebnis\w*',
+    'Transformation & change':r'transformation\w*|change (?:management|manager|lead)|organisational effectiveness|digitalisierung\w*|digitali[sz]ation|operating model',
     'Program management':r'program(?:me)?s?|programmmanagement|programmleiter\w*|portfolio management|pmo|project lead|projektleiter\w*',
     'Quality & risk':r'quality (?:manager|management|lead|assurance|control|operations|excellence)|supplier quality|qualitats\w*|trust (?:and )?safety|risk operations|internal controls'
 }
@@ -406,6 +406,7 @@ def cache_rows(path,source,now):
             partial=True
             break
     if not rows and source in REGIONAL and source != 'Forwarded alerts':raise ValueError('Feed returned no usable listings')
+    if source==german_boards.STEPSTONE:rows+=german_boards.earlier(file,rows)
     if not partial and source!='Forwarded alerts':
         replace(file,gzip.compress(json.dumps(rows,ensure_ascii=False).encode(),compresslevel=2))
     return rows,False,partial
@@ -524,6 +525,7 @@ PROFESSIONS = (r'\b(?:nurse|nursing|pflege(?:fachkraft|fachfrau|fachmann|kraft|h
                r'pharmacist|apotheker\w*|therapist|physiotherap\w*|psycholog\w*|chef(?! de projet)|cook|koch|kochin|catering|bartender|'
                r'accountant|buchhalter\w*|steuerberater\w*|tax (?:advisor|consultant)|lawyer|attorney|paralegal|jurist\w*|'
                r'teacher|lehrer(?:in|innen)?|driver|fahrer(?:in|innen)?|electrician|elektriker(?:in|innen)?|mechanic|mechaniker(?:in|innen)?|'
+               r'elektroniker\w*|mechatroniker\w*|\w*techniker\w*|\w*monteur\w*|fachinformatiker\w*|(?:software|anwendungs|web)entwickler\w*|'
                r'welder|plumber|lagerist\w*|warehouse (?:worker|associate)|cleaner)\b'
                r'(?! (?:operations?|ops|experience|success|engagement|onboarding|support|growth|care|app|platform|services?|relations|supply|acquisition|journey|marketplace|partnerships?)\b)')
 CORE = '|'.join(TOPICS[k] for k in ('Process improvement','AI delivery','Customer operations','Quality and controls')) + r'|\btransformation\b|\bchange management\b'
@@ -563,7 +565,7 @@ def rate(j, *, allow_partial=False, facts=None, rejections=0):
     legacy=bool(j.get('id') and j.get('stage') and not j.get('screeningVersion'))
     wrong=profession or bool(re.search(AI_TRACK+r'|\b(?:sales manager|software engineering|account manager|product designer|recruiter)\b',title))
     stretch=bool(re.search(r'\b(?:director|vice president|chief|vp)\b',title))
-    adjacent=bool(re.search(r'\b(?:finance|tax|legal|creative|marketing|sales|accounting|trading|fund|banking|security|recruiting|payroll|real estate)\b',title))
+    adjacent=bool(re.search(r'\b(?:finance|tax|legal|creative|marketing|sales|accounting|trading|treasury|fund|banking|security|recruiting|payroll|real estate)\b',title))
     if not legacy:
         # Operational words in an engineering or recruitment title do not
         # establish responsibility for process improvement or AI adoption.
@@ -582,6 +584,7 @@ def rate(j, *, allow_partial=False, facts=None, rejections=0):
     checks=[]
     if eligibility['languageState']=='blocked':screens.append('German required')
     if eligibility['locationState']=='blocked':screens.append(eligibility['workplace'])
+    if eligibility['languageState']=='review':checks.append(eligibility['language'])
     if eligibility['locationState'] in ('review','nearby'):checks.append(eligibility['workplace'])
     if not full and not legacy:checks.append('Full posting needed')
     if legacy and not local:checks.append('Verify work location' if not remote else 'Confirm remote eligibility')
@@ -651,7 +654,7 @@ def rate(j, *, allow_partial=False, facts=None, rejections=0):
     stored=[name for name,value in [('Fit',priorFit),('Win',priorWin)] if value is not None]
     win=priorWin if priorWin is not None else win
     return dict(match=match,fit=priorFit if priorFit is not None else fit,win=win,winBand=win_band(win),recorded=stored,
-                evidence=active,checks=screens+checks,requirements=needs,full=full,work=eligibility,parts=parts,feedback=feedback)
+                evidence=active,german=german,checks=screens+checks,requirements=needs,full=full,work=eligibility,parts=parts,feedback=feedback)
 
 def below_target(title):
     if re.search(JUNIOR,title):
@@ -694,8 +697,9 @@ def recommend(job):
 
 def priority(job):
     # What you can prove comes first. Similar words alone do not.
+    # A German ad that states no level comes after the roles without this doubt.
     s=job['scores']
-    return (s['fit'] or 0,s['win'] or 0,s['match'] or 0,job.get('rank',0))
+    return (not s.get('german'),s['fit'] or 0,s['win'] or 0,s['match'] or 0,job.get('rank',0))
 
 
 def preference_key(j):

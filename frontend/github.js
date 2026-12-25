@@ -215,7 +215,7 @@ function projectGallery({api,e,icon,link,norm}) {
  const meta=c=>'<span class="ghRole">'+e([c.role,c.year].filter(Boolean).join(' · '))+'</span>';
  const colours=t=>t.cover?' style="--accent:'+e(t.accent)+';--wash:'+e(t.wash)+'"':'';
  function contribution(c,t){
-  if(t.cover)return '<div class="ghWork"><h4>My part</h4><p>'+e(t.part)+'</p>'+tags(t.tags||c.tags)+
+  if(t.cover)return '<div class="ghWork"><h4>'+(t.flow?'My part':'Details')+'</h4><p>'+e(t.part)+'</p>'+tags(t.tags||c.tags)+
    '<p class="ghSource">Internal name · '+e(c.name)+'<br>Source · '+e(t.source)+'</p></div>';
   return '<details class="ghWork"><summary>My contribution</summary><p>'+e(c.process)+'</p>'+
    (c.result?'<p>'+e(c.result)+'</p>':'')+tags(c.tags)+'</details>';

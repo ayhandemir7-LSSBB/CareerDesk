@@ -48,7 +48,7 @@ I built Career Desk to answer a question I kept asking during my job search in B
 | 22 December | Portfolio with eight GitHub projects, new icons, the usage video |
 | 23 December | Arbeitsagentur and optional Stepstone search. Fit now compares each requirement with the profile. New folder structure and guides. |
 | 24 December | The assistant: one chat for the CV, letter and message, ATS match, separate PDFs, duplicate check. Then the fixes after the first real test. |
-| 25 December | Portfolio with two tabs. GitHub shows nine projects, now with the Net Worth Tracker. Career projects get covers, one-page summaries and process maps from a private file. |
+| 25 December | Portfolio with two tabs. GitHub shows nine projects, now with the Net Worth Tracker. Career projects get covers, one-page summaries and process maps from a private file. The daily search uses more search words, finds AI deployment roles and reads German requirements more exactly. |
 
 The [board](board.md) lists every pull request, and the [decision log](decisions/decision_log.md) gives the reasons.
 

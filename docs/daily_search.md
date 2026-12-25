@@ -10,7 +10,7 @@
 
 The Berlin preset accepts a Berlin worksite or remote work explicitly available in Germany. A workplace described only as preferred or optional stays eligible without a location penalty. The app shows a reminder to confirm Berlin eligibility. Binding office attendance and residency rules take priority. Ambiguous remote or office terms require review. Nearby towns have a separate group. Broad manual location searches remain available. Excluded and incomplete roles stay visible for review when they pass the initial location and role filters.
 
-Unspecified working language has the same numerical treatment as English. German workplace duties or required German exclude a role even if the advertisement is in English. German as a bonus is allowed. Check the evidence shown on each role. Rules can misread unusual wording, and an English advertisement alone cannot confirm a team's working language.
+Unspecified working language has the same numerical treatment as English. German workplace duties or required German exclude a role even if the advertisement is in English. German as a bonus is allowed. A required level up to B2 does not exclude the role. It reaches **Check** at best and shows the level. Check the evidence shown on each role. Rules can misread unusual wording, and an English advertisement alone cannot confirm a team's working language.
 
 ### Match, Fit and Win
 
@@ -20,7 +20,7 @@ Unspecified working language has the same numerical treatment as English. German
 | **Fit** | Must-haves 50, main tasks 30, level 20 | One missing must-have 55, two or more 35, provisional 62 |
 | **Win** | Starts from Fit, then deductions | One missing must-have 20, two or more 10 |
 
-Match counts the title (30 points), the range of topics (40) and the share of tasks on those topics (30). German requirements cap Match at 30, relocation at 20 and unconfirmed location at 69. Berlin and the working language are entry conditions and earn no points.
+Match counts the title (30 points), the range of topics (40) and the share of tasks on those topics (30). German requirements without a level or above B2 cap Match at 30. Relocation caps it at 20 and an unconfirmed location at 69. Berlin and the working language are entry conditions and earn no points.
 
 Fit counts the must-haves found in your profile (50 points), the main tasks (30) and the level (20). The app reads degrees, years in a field, languages, licences, team size, budget ownership and tools from the posting and compares them with the facts in your CV. One missing must-have caps Fit at 55 and Win at 20. Two or more cap Fit at 35 and Win at 10. The job title counts too. A Head of Fund Operations needs experience in finance, even if the text only speaks of processes. Optional sections, negations and contact with other teams are left out. An unclear requirement is shown with its sentence and never caps the score. Correct the facts under **Your data → Facts for scoring**. They stay in the private board.
 
@@ -32,7 +32,7 @@ The tracker recalculates Match, Fit and Win on load and save, including historic
 
 ### Recommendations and feedback
 
-A strong recommendation requires Match ≥ 60, Fit ≥ 65 and Win ≥ 15. Results are sorted by Fit, then Win and Match. Eligibility and seniority screens still apply. The digest shows up to ten new strong matches. Up to three review candidates with Match and Fit of at least 60 can take unfilled slots. It groups duplicates by employer, title and workplace. A role counts as known when employer and title agree, whatever the company form, gender tag or job site. Two listings on one employer site with different numbers stay separate. For roles that are already saved, use **Saved roles → Check duplicates**. Numerical scores cannot establish eligibility or predict an interview.
+A strong recommendation requires Match ≥ 60, Fit ≥ 65 and Win ≥ 15. Results are sorted by Fit, then Win and Match. Postings in German that state no level come after the others. Eligibility and seniority screens still apply. The digest shows up to ten new strong matches. Up to three review candidates with Match and Fit of at least 60 can take unfilled slots. It groups duplicates by employer, title and workplace. A role counts as known when employer and title agree, whatever the company form, gender tag or job site. Two listings on one employer site with different numbers stay separate. For roles that are already saved, use **Saved roles → Check duplicates**. Numerical scores cannot establish eligibility or predict an interview.
 
 Feedback on a role can hide it. Positive and negative votes adjust scores for shared focus areas by two points per vote, up to eight either way. Language and location feedback affects the individual role only. Undo from the same role, including in Excluded. Votes do not override location or German requirements.
 
@@ -61,7 +61,7 @@ Only the latest 50 messages from the past seven days are considered, in read-onl
 
 ### Arbeitsagentur and Stepstone
 
-Both search Berlin with a fixed list of search words in `backend/german_boards.py`. Only those words and public posting numbers are sent. The board, CV and saved filters stay in the app.
+Both search Berlin with fixed search words in `backend/german_boards.py`, 17 for Arbeitsagentur and eight for Stepstone. Only those words and public posting numbers are sent. The board, CV and saved filters stay in the app.
 
 **Arbeitsagentur** is free and on by default. It covers postings from the last 28 days. The app reads the full text of up to 40 new matches per scan from the public job pages and keeps it for 90 days. The agency publishes no official documentation for this interface, so it can change without notice. The source then shows as failed in **Search details**.
 
@@ -69,10 +69,10 @@ Both search Berlin with a fixed list of search words in `backend/german_boards.p
 
 | Action | Limit | Credits |
 | --- | --- | --- |
-| Search | Three searches, once per working day. “AI Transformation” and “KI-Manager” take turns | 15 |
+| Search | Three of the eight search words per working day, in turns | 15 |
 | Full ads | Three per working day, best matches first | up to 15 |
 
-This is about 660 credits in a month with 22 working days. Weekend scans reuse Friday's list. A failed search can run again on the next scan and may be charged again, so set a spending limit in Firecrawl. An ad is never bought when an employer or Arbeitsagentur copy exists, when the role is already on the board or when its summary requires German. Other Stepstone results stay visible as incomplete leads.
+This is about 660 credits in a month with 22 working days. Weekend scans reuse Friday's list. Results of the other words stay in the list for up to a week. A failed search can run again on the next scan and may be charged again, so set a spending limit in Firecrawl. An ad is never bought when an employer or Arbeitsagentur copy exists, when the role is already on the board or when its summary requires German. Other Stepstone results stay visible as incomplete leads.
 
 Check [Stepstone's terms](https://www.stepstone.de/e-recruiting/rechtliches/nutzungsbedingungen-bewerber/) before turning this on. The version of 6 November 2025 limits the service to an individual's own job search and restricts scraping for other purposes. Do not republish the ads.
 

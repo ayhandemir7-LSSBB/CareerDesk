@@ -151,6 +151,8 @@ function collapsed(count){
  A.ok(query('#pictureFile'));
  await click('[data-act=savePictures]');A.match(query('#notice').textContent,/Choose your project pictures/);A.equal(saved,undefined);
  Object.defineProperty(query('#pictureFile'),'files',{value:[{size:900,text:async()=>JSON.stringify({projects:book})}]});
+ w.confirm=()=>{throw Error('Choosing a picture file is not an unsaved change')};
+ query('#pictureFile').dispatchEvent(new w.Event('input',{bubbles:true}));
  await click('[data-act=savePictures]');await tick();
  A.deepEqual(Object.keys(saved),['T1','T2']);A.match(query('#notice').textContent,/2 career projects/);
  A.equal(query(career).getAttribute('aria-pressed'),'true');
@@ -160,10 +162,10 @@ function collapsed(count){
  await click('.ghExplore');
  A.deepEqual(requests.slice(before),['T1']);
  A.equal(all('.ghShots button').length,2);A.equal(all('.ghFlow li').length,3);A.equal(all('.ghHead a').length,0);
- A.match(query('.ghWork').textContent,/I led the change.*DMAIC.*Internal name · Internal <one>.*Source · Example/);
+ A.match(query('.ghWork').textContent,/^My part.*I led the change.*DMAIC.*Internal name · Internal <one>.*Source · Example/);
  await click('.ghTour .ghClose');
  all('.ghExplore')[1].click();await tick();
- A.equal(all('.ghTour .ghFlow,.ghTour .ghStage').length,0);A.ok(query('.ghTour .ghCover img').src.endsWith('Zg=='));A.match(query('.ghTour').textContent,/Sorting/);
+ A.equal(all('.ghTour .ghFlow,.ghTour .ghStage').length,0);A.ok(query('.ghTour .ghCover img').src.endsWith('Zg=='));A.match(query('.ghWork').textContent,/^Details.*Sorting/);
  await click('.ghTour .ghClose');
  A.deepEqual(requests.slice(before),['T1'],'A small project needs no second request');
  await click('[data-act=go][data-id=backup]');

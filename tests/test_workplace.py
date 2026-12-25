@@ -52,7 +52,6 @@ class Eligibility(unittest.TestCase):
             "Fluent German is required.",
             "You must speak German and English.",
             "German is a must.",
-            "German B1 is required.",
             "German-speaking team.",
             "C1 Deutsch in Wort und Schrift",
             "Du sprichst fließend Englisch und Deutsch.",
@@ -62,6 +61,9 @@ class Eligibility(unittest.TestCase):
             "Fließende Deutschkenntnisse in Wort und Schrift. Englischkenntnisse von Vorteil.",
             "German optional. All meetings are in German.",
             "German as a working language.",
+            "You communicate well in English and German (other languages are a plus).",
+            "Sehr gute mündliche Ausdrucksfähigkeit in deutscher und englischer Sprache.",
+            "Englisch B2 und Deutsch fließend.",
         ):
             with self.subTest(phrase=phrase):
                 s = d.rate(role(text=EN + " " + phrase))
@@ -85,11 +87,26 @@ class Eligibility(unittest.TestCase):
             "German is not a requirement.",
             "Fluent German not required.",
             "We comply with German employment law.",
+            "Du beherrschst Englisch und im Idealfall auch Deutsch fließend.",
+            "German and additional European languages are a plus.",
         ):
             with self.subTest(phrase=phrase):
                 s = d.rate(role(text=EN + " " + phrase))
                 self.assertEqual(s["work"]["languageState"], "ok")
                 self.assertGreaterEqual(s["match"], 75)
+
+    def test_a_lower_level_is_checked_not_excluded(self):
+        for phrase, label in (
+            ("German B1 is required.", "German B1 required"),
+            ("Deutschkenntnisse (mind. B2) in Wort und Schrift.", "German B2 required"),
+            ("English C1 and B2 German required.", "German B2 required"),
+        ):
+            with self.subTest(phrase=phrase):
+                j = role(text=EN + " " + phrase)
+                j["scores"] = d.rate(j)
+                self.assertEqual(j["scores"]["work"]["languageState"], "review")
+                self.assertEqual(j["scores"]["checks"][0], label)
+                self.assertEqual(d.tier(j), "review")
 
     def test_unconfirmed(self):
         for text in (
