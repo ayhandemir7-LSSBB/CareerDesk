@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Career Desk, the demo</title>
+<meta name="description" content="Try my job search app in the browser, with an invented applicant and invented jobs.">
+<meta property="og:title" content="Is this role worth an hour of tailoring?">
+<meta property="og:description" content="Try my job search app in the browser, with an invented applicant and invented jobs.">
+<meta property="og:image" content="https://ayhandemir7-lssbb.github.io/CareerDesk/demo/preview.png">
+<link rel="icon" type="image/png" href="../frontend/favicon.png">
+<link rel="stylesheet" href="../frontend/style.css">
+<style>
+html,body{margin:0;background:#f6f7f5}
+@media(max-width:500px){html{scrollbar-width:none}}
+/* the real app runs inside Gradio, which sets these rules around the screens */
+.gradio-container{overflow:hidden}
+.gradio-container *,.gradio-container ::before,.gradio-container ::after{box-sizing:border-box;border:0 solid}
+.gradio-container :is(h4,hr,ul,fieldset,legend,button,input,select,textarea){margin:0;padding:0;font:inherit;color:inherit}
+.gradio-container hr{border-top-width:1px}
+.gradio-container small{font-size:80%}
+.gradio-container :is(img,svg){display:block;vertical-align:middle}
+.gradio-container a{color:inherit;text-decoration:inherit}
+.gradio-container :is(input,select,textarea){appearance:none}
+.gradio-container textarea{resize:vertical}
+.gradio-container ::file-selector-button{font:inherit}
+.gradio-container [type=checkbox]{flex-shrink:0;width:1rem;height:1rem;border-width:1px;vertical-align:middle}
+.gradio-container #career-desk .quiet{padding:3px 0;font-size:14px}
+
+/* a laptop: the phone on the left, the words on the right */
+.stage,.stage *{box-sizing:border-box}
+.stage{height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;gap:clamp(36px,6.5vw,96px);background:#cfdfd7;color:#192f34;font:17px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.stage iframe{flex:none;width:390px;height:min(844px,100% - 44px);border:0;border-radius:36px;background:#f6f7f5;box-shadow:0 0 0 8px #103f3b,0 30px 50px -20px #103f3b99}
+.words{width:min(400px,36vw)}
+.words h1{margin:22px 0 14px;font-size:44px;line-height:1.08;font-weight:680;letter-spacing:-1.6px;text-wrap:balance}
+.words p{margin:0;text-wrap:pretty}
+.words .name{display:flex;align-items:center;gap:10px;font-weight:650;letter-spacing:-.3px}
+.words .try{min-height:172px;margin:28px 0 24px;padding-top:18px;border-top:1px solid #a4bdb1}
+.words h2{margin:0 0 6px;font-size:17px;font-weight:650}
+.words ul{margin:0;padding:0;list-style:none}
+.words li{padding:3px 0}
+.words .size{display:inline-flex;margin-right:22px;padding:4px;border-radius:22px;background:#b5ccc0}
+.words button{height:36px;padding:0 18px;border:0;border-radius:18px;background:none;color:inherit;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.words button[aria-pressed=true]{background:#fff}
+.words a{color:inherit;font-weight:600;text-underline-offset:3px;white-space:nowrap}
+.words :focus-visible{outline:3px solid #096557;outline-offset:2px}
+
+/* the laptop version fills the window, the words become one line above it */
+.laptop{flex-direction:column;gap:0}
+.laptop iframe{order:1;width:100%;height:auto;flex:1;min-height:0;border-radius:0;box-shadow:none}
+.laptop .words{display:flex;align-items:center;width:100%;height:58px;padding:0 24px;font-size:15px}
+.laptop .words :is(.name,h1,p span,.try){display:none}
+.laptop .words .size{order:-1}
+.laptop .words a{margin-left:auto}
+
+/* no room for the laptop version, or for the words */
+@media(max-width:1050px){.words .size{display:none}}
+@media(max-width:800px),(max-height:560px){
+  .words{display:none}
+  .stage iframe{width:100%;height:100%;border-radius:0;box-shadow:none}
+}
+</style>
+</head>
+<body>
+<template>
+  <iframe title="Career Desk"></iframe>
+  <main class="words">
+    <div class="name"><img src="../frontend/favicon.png" width="32" height="32" alt="">Career Desk</div>
+    <h1>Is this role worth an hour of tailoring?</h1>
+    <p><span>I built an app that answers this every morning. These are its real screens.</span> Sam, the employers and the job ads are invented. Change what you like: nothing is saved or sent.</p>
+    <div class="try" aria-live="polite"></div>
+    <div class="size" role="group" aria-label="Size"><button type="button" aria-pressed="true">Phone</button><button type="button" aria-pressed="false">Laptop</button></div>
+    <a href="https://github.com/ayhandemir7-LSSBB/CareerDesk">Code on GitHub</a>
+  </main>
+</template>
+<script src="answers.js"></script>
+<script type="module">
+// A phone shows only the app. A laptop shows the words, and this page once more inside a phone.
+if (window !== parent || matchMedia('(max-width:800px),(max-height:560px)').matches) openApp();
+else openStage();
+
+async function openApp() {
+  // the same files in the same order as in app.py, so the demo always shows the real screens
+  const SCREENS = ['tailoring', 'engine', 'interactions', 'github', 'assistant', 'desk'];
+  const read = path => fetch('../' + path);
+  document.body.insertAdjacentHTML('beforeend', '<div class="gradio-container"><div id="career-desk">Opening your workspace…</div></div>');
+  const [answers, ...files] = await Promise.all(['data/demo_answers.json', ...SCREENS.map(name => `frontend/${name}.js`)].map(async path => (await read(path)).text()));
+  const prepared = JSON.parse(answers), desk = document.querySelector('#career-desk');
+  // the clock of the app stands still, or Sam's follow-ups would all be late by now
+  class SamsDate extends Date {
+    constructor(...given) { super(...given.length ? given : [prepared.today]); }
+    static now() { return Date.parse(prepared.today); }
+  }
+  const code = files.join('\n').replace('src="/favicon.png"', 'src="../frontend/favicon.png"');
+  new Function('element', 'server', 'Date', code)(document, demoServer(prepared, read), SamsDate);
+
+  const tell = text => {
+    const note = desk.querySelector('#notice');
+    Object.assign(note, { textContent: text, className: '', hidden: false });
+    setTimeout(() => { if (note.textContent === text) note.hidden = true; }, 7000);
+  };
+  // what the demo has not: a sign-in and real employers
+  document.addEventListener('click', event => {
+    const text = event.target.closest('[data-act=logout]') ? 'The demo has no sign-in. The real app asks for a name and a password.'
+      : event.target.closest('a[href^="https://example.org"]') ? 'This employer is invented, so there is no page to open.' : '';
+    if (!text) return;
+    event.preventDefault();
+    event.stopPropagation();
+    tell(text);
+  }, true);
+
+  let screen = '';
+  new MutationObserver(() => {
+    const here = selector => desk.querySelector(selector);
+    if (!here('.shell')) return;
+    if (!screen && window === parent) tell('A demo with an invented applicant. Nothing is saved or sent.');
+    // the demo can read one link, so it is already typed in
+    if (here('#url')?.value === '' && !here('#role').value) here('#url').value = prepared.link.job.url;
+    const now = here('#url') ? 'Add posting' : here('#draftReview') ? 'Drafts' : here('#detail') ? 'Role' : here('nav [aria-current] span')?.textContent || screen;
+    if (now !== screen) parent.postMessage({ screen: screen = now }, '*');
+  }).observe(desk, { childList: true, subtree: true });
+}
+
+function openStage() {
+  // what to try on the screen that is open
+  const TIPS = {
+    Today: ['Open the role at Cedar Works.', 'Find jobs shows what the app found this morning.', 'Your queue follows everything you do.'],
+    'Find jobs': ['Open Why it matches below a role.', 'Oak Bank wants fluent German. It is under Excluded.', 'Choose other areas, then Search now.'],
+    'Saved roles': ['Check duplicates finds a role that Sam applied to before.', 'Open Cedar Works.', 'Add posting reads a job from a link.'],
+    'Add posting': ['The link is already there. Choose Fill from link.', 'See the scores before you save.', 'Paste an ad of your own: only the scores stay empty.'],
+    Role: ['See which requirements Sam can prove.', 'Choose Prepare application.', 'Or set the stage to Applied.'],
+    Drafts: ['Choose Create CV and letter.', 'Then ask: make the letter shorter.', 'Download the PDF. It is always black and white.'],
+    Applications: ['Open Rowan Retail and record how it went.', 'Archive keeps the rejections.', 'Follow-ups shows who needs a check.'],
+    'Follow-ups': ['Two applications wait for a check.', 'Open one, then move its review by 7 days.', 'Today counts them too.'],
+    Analysis: ['Tap a week in the chart to see its applications.', 'Choose Fit 65+ and compare the outcomes.', 'Caseworker report writes a PDF in German and English.'],
+    Portfolio: ['The GitHub projects are real. They are mine, not Sam’s.', 'Open one to see its screens and process map.', 'Career projects belong to Sam.'],
+    'How it works': ['Five steps, from the job ad to the follow-up.', 'Each step links to its screen.', 'Sam sends every application, never the app.'],
+    'Your data': ['Restore the role in the Trash.', 'The facts for scoring come from the CV.', 'Download the backup of Sam’s board.'],
+  };
+  document.body.className = 'stage';
+  document.body.append(document.querySelector('template').content);
+  const frame = document.querySelector('iframe'), tips = document.querySelector('.try'), sizes = document.querySelectorAll('.size button');
+  addEventListener('message', event => {
+    if (event.source !== frame.contentWindow || !TIPS[event.data.screen]) return;
+    tips.innerHTML = `<h2>Try this</h2><ul>${TIPS[event.data.screen].map(tip => `<li>${tip}</li>`).join('')}</ul>`;
+  });
+  sizes.forEach((button, place) => button.onclick = () => {
+    if (button.ariaPressed === 'true') return;
+    document.body.classList.toggle('laptop', place === 1);
+    sizes.forEach((other, k) => other.ariaPressed = k === place);
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.body.animate([{ opacity: 0 }, { opacity: 1 }], 320);
+  });
+  const inside = new URL(location); // its own address, because some browsers do not open a page inside itself
+  inside.searchParams.set('app', '');
+  frame.src = inside;
+}
+</script>
+</body>
+</html>

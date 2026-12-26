@@ -1,6 +1,40 @@
-# Career Desk usage video, narrated with elevenlabs.io
+# Demo page and usage video
 
-One morning with [Career Desk](../README.md) in 2 minutes and 30 seconds. The video shows the real app with my own board from December 2026. The application log near the end is blurred.
+[Home](../README.md) · [Setup guide](../docs/setup_guide.md)
+
+## The demo page
+
+**[Open the demo](https://ayhandemir7-lssbb.github.io/CareerDesk/demo/)** on a phone or a laptop. It shows the real screens of Career Desk on Friday 18 December 2026, with the job search of Sam Taylor. Sam, the employers and the job ads are invented. Change what you like. Nothing is saved or sent, and a reload brings Sam's board back.
+
+GitHub Pages runs no Python, so the page has no server that could answer the screens. The real app answered beforehand.
+
+| Part | Where it comes from in the demo |
+| --- | --- |
+| Screens, drafts, analysis | The real files from [frontend](../frontend), working in the browser |
+| Scores, search results, duplicates, PDFs and reports | The real app calculated them for Sam's board. The answers are in [data](../data). |
+| Replies of the assistant | Written in advance. The app checks them like the reply of a model. |
+| Your own job ad | You can save it, and the drafts adapt to it. It gets no score, because that needs Python. |
+| GitHub projects | My real ones. El Oído Plus is left out, because its repository is private. |
+
+### Change it
+
+1. Edit the invented texts in [sam.py](sam.py), or change the app itself.
+2. Run `python demo/make_answers.py`. It needs Node.js. It asks the real app again and writes `data/demo_answers.json` and `data/demo_files.json`.
+3. Run `python -m http.server` in the repository, open `http://localhost:8000/demo/` and look.
+
+[A test](../tests/test_demo.py) asks the real app and the demo the same questions and fails when an answer differs. [Another one](../tests/test_demo_ui.js) clicks through the page.
+
+| File | What it does |
+| --- | --- |
+| [index.html](index.html) | The page. It opens the real screens, on a laptop inside a phone frame. |
+| [answers.js](answers.js) | Answers the screens instead of `command()` in [app.py](../app.py) |
+| [sam.py](sam.py) | Sam's job ads, applications and prepared replies |
+| [make_answers.py](make_answers.py), [make_drafts.js](make_drafts.js) | Ask the real app and write its answers down |
+| [preview.png](preview.png) | The picture that shows when you share the link |
+
+## The usage video
+
+One morning with [Career Desk](../README.md) in 2 minutes and 30 seconds, narrated with [elevenlabs.io](https://elevenlabs.io). The video shows the real app with my own board from December 2026. The application log near the end is blurred.
 
 **Recorded before the scoring update of 23 December 2026.** The video explains the earlier version of Match, Fit and Win. The [README](../README.md#3-what-changes-a-score) shows how scores work today.
 
@@ -16,7 +50,7 @@ GitHub does not play videos stored in a repository, so the links below download 
 | [career-desk-narration.mp3](career-desk-narration.mp3?raw=true) | The narration alone, timed to the video |
 | [preview.gif](preview.gif) | The short preview used in the main README |
 
-## Script
+### Script
 
 | Start | On screen | Narration |
 | --- | --- | --- |
@@ -35,7 +69,7 @@ GitHub does not play videos stored in a repository, so the links below download 
 | 2:06 | The job centre report | And for the Agentur für Arbeit: one tap, one full report, in German and English. |
 | 2:13 | Closing message | Career Desk isn’t made to apply everywhere. It’s made to apply well. Are you looking for a job too? Should we build one for you too? Write to me by email, or on LinkedIn. |
 
-## Where the numbers come from
+### Where the numbers come from
 
 | Number | Source |
 | --- | --- |

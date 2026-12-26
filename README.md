@@ -2,6 +2,8 @@
 
 **A private job search workspace for finding roles, tailoring applications and tracking interviews.**
 
+**[Open the demo](https://ayhandemir7-lssbb.github.io/CareerDesk/demo/)** and use it right away, on a phone or a laptop. No sign-in, invented data.
+
 I built Career Desk to answer a question I kept asking during my job search in Berlin. **Is this role worth an hour of tailoring?** I want to work in English without relocating. When a listing says “German is a plus,” I still want to see it. When it requires fluent German, I want to know before I start writing.
 
 | Decision | Choice |
@@ -11,7 +13,7 @@ I built Career Desk to answer a question I kept asking during my job search in B
 | AI | An optional assistant (OpenAI GPT-6 Luna) writes and changes the CV, letter and outreach message in one chat, improves the ATS match, finds duplicate roles and reads postings that you add. Search, scores and checks follow rules you can read in the code. |
 | Who decides | The app recommends and drafts. I check the facts and submit every application myself. |
 | Data | My board stays in a private folder, never in this repository. |
-| Status on 25 December 2026 | Live for my own search, and the final version for now. No new features are planned. The first tests with [a real posting](#what-the-first-real-test-changed) and with [34 job sites](#add-a-job-you-found-yourself) are done. Still open on the [board](board.md): five real applications with the assistant, then ROI, EU AI Act and GDPR. Those three files hold notes, no results yet. |
+| Status on 26 December 2026 | Live for my own search, and the final version for now. No new features are planned. The first tests with [a real posting](#what-the-first-real-test-changed) and with [34 job sites](#add-a-job-you-found-yourself) are done. Still open on the [board](board.md): five real applications with the assistant, then ROI, EU AI Act and GDPR. Those three files hold notes, no results yet. |
 
 ![Today shows Sam's next step, the Cedar Works role, with Match 87, Fit 92 and a high Win. Below it are one follow-up, two saved roles and one active application.](screenshots/01_today.png)
 
@@ -19,13 +21,31 @@ I built Career Desk to answer a question I kept asking during my job search in B
 
 ## Start here in 3 steps
 
-1. **Watch it.** [Download the narrated video](demo/career-desk-usage-video-720p.mp4?raw=true) (2 min 30 sec, English subtitles, 9 MB). It follows my own search on 20 December 2026, from 18,489 job posts to seven new matches. Narration by [elevenlabs.io](https://elevenlabs.io).
-2. **Try it.** [Run the demo](#6-run-it) on your computer. It needs no API key and no email connection. The assistant is the only part that needs a key.
-3. **Question it.** See how [one changed sentence](#3-what-changes-a-score) turns a strong match into an excluded role.
+1. **Try it.** [Open the demo](https://ayhandemir7-lssbb.github.io/CareerDesk/demo/) and follow the [short tour](#try-the-demo). These are the real screens with the job search of an invented applicant.
+2. **Question it.** See how [one changed sentence](#3-what-changes-a-score) turns a strong match into an excluded role.
+3. **Watch it.** [Download the narrated video](demo/career-desk-usage-video-720p.mp4?raw=true) (2 min 30 sec, English subtitles, 9 MB). It follows my own search on 20 December 2026, from 18,489 job posts to seven new matches. Narration by [elevenlabs.io](https://elevenlabs.io).
 
 <a href="demo/career-desk-usage-video-720p.mp4?raw=true"><img src="demo/preview.gif" width="260" alt="Animated preview. 18,489 job posts checked, 7 new matches, the Match and Fit scores of one role, the suggested next step on Today, and the line: It's made to apply well."></a>
 
-*The video is from 20 December, before the scoring update and the assistant. Sections 3 and 4 show how both work today.*
+*The video is from 20 December, before the scoring update and the assistant. The demo shows how both work today.*
+
+## Try the demo
+
+<a href="https://ayhandemir7-lssbb.github.io/CareerDesk/demo/"><img src="demo/preview.png" width="620" alt="The demo page. A phone shows Today with the role at Cedar Works, Match 87, Fit 92 and a high Win. Next to it are the question: Is this role worth an hour of tailoring? and three things to try."></a>
+
+[Open the demo](https://ayhandemir7-lssbb.github.io/CareerDesk/demo/) on a phone or a laptop. You need no account and no installation. It shows the job search of Sam Taylor on Friday 18 December 2026. Sam, the employers and the job ads are invented. Change what you like: nothing is saved or sent, and a reload starts again.
+
+| # | Do this | What you see |
+| --- | --- | --- |
+| 1 | On **Today**, choose **View role** | The role at Cedar Works with Match 87, Fit 92 and a high Win. German is only a plus there, so it costs no points. |
+| 2 | Choose **Prepare application**, then **Create CV and letter** | Both documents, built from Sam's evidence. The posting requires Power BI. Sam cannot prove it, so the app names the gap. |
+| 3 | Write “make the letter shorter” in the chat, then choose **Download letter PDF** | A shorter letter and its PDF, one page in black and white |
+| 4 | Open **Find jobs**, then **Excluded** | The app checked 19 job ads. Oak Bank is out, and the card quotes the sentence that requires fluent German. |
+| 5 | Open **Saved roles**, then **Check duplicates** | One saved role that Sam applied to before |
+| 6 | Choose **Add posting**, then **Fill from link** | The form fills itself from the link that is already there. You see the scores before you save. |
+| 7 | Open **Analysis**, then **Caseworker report** | All applications as a PDF for the job centre, in German and English |
+
+**What the demo cannot do:** it runs without a server. The real app calculated its scores, search results and PDFs beforehand, and the replies of the assistant were written in advance. So your own job ad gets no score, and a document that you change gets no PDF. [How the demo is made](demo/README.md) · [Run the real app](#6-run-it)
 
 ## What is in this repository
 
@@ -34,8 +54,8 @@ I built Career Desk to answer a question I kept asking during my job search in B
 | 1 | The app | [app.py](app.py), [backend](backend), [frontend](frontend) | Live |
 | 2 | Assistant, optional | [Format and writing rules](backend/assistant_prompt.md), [connection](backend/ai.py), [checks](frontend/assistant.js) | Live, in testing |
 | 3 | Guides | [Setup](docs/setup_guide.md), [daily search](docs/daily_search.md), [application drafts](docs/application_drafts.md) | Done |
-| 4 | Demo board and video | [data](data/demo_board.json), [demo](demo/README.md) | Done |
-| 5 | Automated tests | [tests](tests), [how to run them](docs/setup_guide.md#run-the-checks) | 129 Python tests and 8 interface checks, run on every push |
+| 4 | Demo page and usage video | [demo](demo/README.md), [invented data](data) | Live |
+| 5 | Automated tests | [tests](tests), [how to run them](docs/setup_guide.md#run-the-checks) | 136 Python tests and 9 interface checks, run on every push |
 | 6 | Board and decisions | [board.md](board.md), [decision log](decisions/decision_log.md), [approvals](decisions/decision_log.md#approvals) | Current |
 | 7 | ROI and risks | [strategy](strategy/roi_risk_assessment.md) | Planned, with notes |
 | 8 | EU AI Act and GDPR | [EU AI Act](compliance/eu_ai_act_compliance.md), [GDPR](compliance/gdpr_documentation.md) | Planned, with notes |
@@ -49,6 +69,7 @@ I built Career Desk to answer a question I kept asking during my job search in B
 | 23 December | Arbeitsagentur and optional Stepstone search. Fit now compares each requirement with the profile. New folder structure and guides. |
 | 24 December | The assistant: one chat for the CV, letter and message, ATS match, separate PDFs, duplicate check. Then the fixes after the first real test. |
 | 25 December | Portfolio with two tabs. GitHub shows nine projects, now with the Net Worth Tracker. Career projects get covers, one-page summaries and process maps from a private file. The daily search uses more search words, finds AI deployment roles and reads German requirements more exactly. Add posting opens almost any public job page instead of a fixed list of sites. |
+| 26 December | A [demo](#try-the-demo) for everyone, with the real screens and an invented applicant. It runs in the browser, on a phone or a laptop. |
 
 The [board](board.md) lists every pull request with its approval, and the [decision log](decisions/decision_log.md) gives the reasons.
 
@@ -235,7 +256,9 @@ The **Caseworker report** exports a German and English PDF or a CSV with the dat
 
 ## 6. Run it
 
-You need Git and Python 3.11 or 3.12 on macOS or Linux. PDFs need Arial on macOS or Liberation Sans on Linux (`fonts-liberation2` on Debian). Reading screenshots also needs Tesseract with English and German.
+To look around, [open the demo](https://ayhandemir7-lssbb.github.io/CareerDesk/demo/). It needs no installation.
+
+To run the real app, you need Git and Python 3.11 or 3.12 on macOS or Linux. PDFs need Arial on macOS or Liberation Sans on Linux (`fonts-liberation2` on Debian). Reading screenshots also needs Tesseract with English and German.
 
 ```sh
 git clone https://github.com/ayhandemir7-LSSBB/CareerDesk.git
@@ -253,7 +276,7 @@ python app.py --open
 3. Open **Today → View role → Prepare application**.
 4. Compare Cedar Works with Finch Assembly under **Saved roles**. The same profile now leads with a different example.
 
-Never submit the sample documents. Their jobs and achievements are invented.
+Never submit the sample documents. Their jobs and achievements are invented. No API key and no email connection are needed. Only the assistant needs a key.
 
 **For your own search,** follow [Start your own board](docs/setup_guide.md#start-your-own-board). The ranking and PDF checks reflect my own search, so also read [how to change them](docs/setup_guide.md#change-the-search-and-scoring).
 
@@ -266,6 +289,7 @@ Never submit the sample documents. Their jobs and achievements are invented.
 - **The optional morning email** goes to your own Google account. The connection cannot read your inbox.
 - **Backups** are readable files. Keep them out of GitHub.
 - **Pictures of your career projects** are in a second private file on the same disk. No draft and no model uses them.
+- **The demo page** holds invented data only and has no connection to my board. What you do there stays in your browser until you close the page. GitHub hosts it and [records the IP addresses of visitors](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) for security.
 
 The [GDPR](compliance/gdpr_documentation.md) and [EU AI Act](compliance/eu_ai_act_compliance.md) reviews have not started. Both files hold notes for them. This page makes no compliance claim.
 
@@ -277,9 +301,9 @@ CareerDesk/
 ├── backend/                  search, screening, scoring, PDFs, email, assistant
 ├── frontend/                 screens, drafting and the portfolio gallery
 ├── tests/                    Python and interface tests
-├── data/                     the fictional demo board
+├── data/                     the invented board and the prepared answers of the demo
 ├── screenshots/              the numbered images on this page
-├── demo/                     the video, subtitles, audio and script
+├── demo/                     the demo page, the video, subtitles, audio and script
 ├── docs/                     setup, daily search and drafting guides
 ├── strategy/                 ROI and risks (planned)
 ├── compliance/               EU AI Act and GDPR (planned)

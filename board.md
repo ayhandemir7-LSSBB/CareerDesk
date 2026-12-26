@@ -2,7 +2,7 @@
 
 Status: To do > In progress > Review > Approved > Done. Only Ayhan sets Approved and Done.
 
-**25 December 2026:** every feature is merged and live. No new features are planned. The four open cards need numbers and answers from Ayhan, not code.
+**26 December 2026:** every feature is merged and live, and everyone can try the [demo](README.md#try-the-demo). No new features are planned. The four open cards need numbers and answers from Ayhan, not code.
 
 ## Open
 
@@ -19,7 +19,8 @@ Ayhan approved each pull request from #14 on in the chat. #1 to #13 were merged 
 
 | Merged | Pull request | Card | Decisions | Approved by Ayhan |
 | --- | --- | --- | --- | --- |
-| 25 Dec 2026 | #27 | Decision: OpenAI without processing in Europe is acceptable for Ayhan's own CV. GDPR-01 stays open. | D32 | 25 Dec, merge |
+| 26 Dec 2026 | #28 | Public demo with the real screens and an invented applicant, and a tour of it in the README (DEMO-01) | D33, D34 | 26 Dec, merge, publish and deploy |
+| 25 Dec 2026 | #27 | Decision: OpenAI without processing in Europe is acceptable for Ayhan's own CV. GDPR-01 stays open. | D32 | 25 Dec, merge and deploy |
 | 25 Dec 2026 | #26 | Final README, guides, board and decision log with all approvals (DOC-03) | D31 | 25 Dec, merge and deploy |
 | 25 Dec 2026 | #25 | Add posting reads any public job page (LINK-01) | D30 | 25 Dec, merge and deploy |
 | 25 Dec 2026 | #24 | More useful roles in the daily search: more search words, exact titles, German levels (FIND-01) | D27 to D29 | 25 Dec, merge and deploy |

@@ -19,8 +19,9 @@
 | Morning email, optional | Summary of new roles | Goes to the owner's own Google account |
 | Job alerts, optional | Separate mailbox, read-only, last seven days | No |
 | Full Arbeitsagentur postings | Private cache for 90 days | No |
+| Demo page | A static page on GitHub Pages with invented data. It has no sign-in, no cookies and no connection to the app. | Nothing from the app. GitHub [records the IP addresses of visitors](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages). |
 
-The demo board and screenshots in this public repository are fictional. The [usage video](../demo/README.md) shows my own board, with the application log blurred.
+The demo page, the demo board and the screenshots in this public repository are fictional. The [usage video](../demo/README.md#the-usage-video) shows my own board, with the application log blurred.
 
 ## Questions to answer
 

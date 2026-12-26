@@ -12,3 +12,5 @@ __pycache__/
 .build/
 !tests/duplicates.json
 !data/demo_board.json
+!data/demo_answers.json
+!data/demo_files.json

@@ -7,7 +7,7 @@ Ayhan's private job search workspace. One user, one board, live on Render. It fi
 Python 3.11, Gradio 6, plain JavaScript (no build step), Docker on Render (Frankfurt). Optional assistant: OpenAI GPT-6 Luna through backend/ai.py. Without OPENAI_API_KEY the app runs on its written rules.
 
 ## Repo map
-app.py (server, login) | backend (search, screening, scoring, PDFs, email, assistant) | frontend (screens, drafting, gallery) | tests | data (fictional demo board) | screenshots | demo (video) | docs (guides) | strategy | compliance | decisions | brand
+app.py (server, login) | backend (search, screening, scoring, PDFs, email, assistant) | frontend (screens, drafting, gallery) | tests | data (fictional demo board, prepared answers of the demo) | screenshots | demo (public demo page, video) | docs (guides) | strategy | compliance | decisions | brand
 
 ## Card flow
 1. Ayhan names the card. Read its row in board.md first.
@@ -20,6 +20,7 @@ app.py (server, login) | backend (search, screening, scoring, PDFs, email, assis
 - `python -m unittest discover -s tests -t .`
 - The interface checks in docs/setup_guide.md, section "Run the checks".
 - A new file the app needs at runtime must be added to .dockerignore and tested. PRs 2 and 8 fixed files that were missing in the Docker build.
+- The demo page opens the real files from frontend/, and the real app prepares its answers. After a change of the rules, the drafts or the demo texts, run `python demo/make_answers.py`. A new action in app.py also needs an answer in demo/answers.js.
 - After a scoring change, recalculate the table in README section 3 and update docs/daily_search.md and the screenshots.
 
 ## Definition of Done
