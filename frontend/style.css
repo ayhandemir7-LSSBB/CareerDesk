@@ -81,6 +81,8 @@ body:has(#career-desk),.gradio-container:has(#career-desk) { background:#f6f7f5!
 #career-desk .warn { color:#875017; background:#fff2df }
 #career-desk .tools { border-bottom:1px solid #e8edea }
 #career-desk :is(input,textarea,select) { display:block; padding:11px 12px; background:white; border:1px solid #cdd9d4; border-radius:9px; width:100%; min-width:0; color:var(--ink); font:400 15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; min-height:44px }
+/* An iPhone zooms into a field with text below 16px and stays zoomed. app.py has the same rule for the sign-in page. */
+@media (pointer:coarse) { #career-desk :is(input,textarea,select) { font-size:16px!important } }
 #career-desk :is(input,textarea)::placeholder { color:#71807d }
 #career-desk label { display:block; min-width:125px; flex:1; margin:17px 0; font-size:14px; font-weight:590 }
 #career-desk label :is(input,textarea,select) { margin-top:6px }

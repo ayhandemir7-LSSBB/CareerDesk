@@ -21,6 +21,7 @@ Ayhan approved each pull request from #14 on in the chat. #1 to #13 were merged 
 | --- | --- | --- | --- | --- |
 | 26 Dec 2026 | #28 | Public demo with the real screens and an invented applicant, and a tour of it in the README (DEMO-01) | D33, D34 | 26 Dec, merge, publish and deploy |
 | 26 Dec 2026 | #29 | Side menu and save bar stay in view; the missing process map line is back (FIX-01) | | 26 Dec, merge, publish and deploy |
+| 26 Dec 2026 | #30 | Field text of 16 px on phones and tablets, also on the sign-in page, against the iPhone's automatic zoom (FIX-02) | | 26 Dec, merge and deploy |
 | 25 Dec 2026 | #27 | Decision: OpenAI without processing in Europe is acceptable for Ayhan's own CV. GDPR-01 stays open. | D32 | 25 Dec, merge and deploy |
 | 25 Dec 2026 | #26 | Final README, guides, board and decision log with all approvals (DOC-03) | D31 | 25 Dec, merge and deploy |
 | 25 Dec 2026 | #25 | Add posting reads any public job page (LINK-01) | D30 | 25 Dec, merge and deploy |

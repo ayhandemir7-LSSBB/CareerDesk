@@ -6,7 +6,8 @@ import re
 import unittest
 from pathlib import Path
 
-CSS = (Path(__file__).resolve().parents[1] / "frontend/style.css").read_text(encoding="utf-8")
+ROOT = Path(__file__).resolve().parents[1]
+CSS = (ROOT / "frontend/style.css").read_text(encoding="utf-8")
 
 
 class Style(unittest.TestCase):
@@ -17,6 +18,11 @@ class Style(unittest.TestCase):
 
     def test_sticky_bars_stay_in_view(self):
         self.assertIn(".gradio-container:has(#career-desk) { overflow:clip }", CSS)
+
+    def test_fields_do_not_make_an_iphone_zoom(self):
+        rule = "@media (pointer:coarse) { %s { font-size:16px!important } }"
+        self.assertIn(rule % "#career-desk :is(input,textarea,select)", CSS)
+        self.assertIn(rule % "input", (ROOT / "app.py").read_text(encoding="utf-8"), "The sign-in page has no style.css")
 
 
 if __name__ == "__main__":
