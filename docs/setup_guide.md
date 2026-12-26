@@ -2,7 +2,7 @@
 
 Start with the [local demo](../README.md#6-run-it). It uses a fictional applicant. The [search guide](daily_search.md) covers sources, scheduling and email. The [drafting guide](application_drafts.md) explains evidence selection and editing.
 
-**On this page:** [Start your own board](#start-your-own-board) · [Prepare a personal board](#prepare-a-personal-board) · [Change the search and scoring](#change-the-search-and-scoring) · [Storage and hosting](#storage-and-hosting) · [Turn on the assistant](#turn-on-the-assistant) · [Reading the reports](#reading-the-reports) · [Run the checks](#run-the-checks)
+**On this page:** [Start your own board](#start-your-own-board) · [Prepare a personal board](#prepare-a-personal-board) · [Change the search and scoring](#change-the-search-and-scoring) · [Storage and hosting](#storage-and-hosting) · [Turn on the assistant](#turn-on-the-assistant) · [The demo page](#the-demo-page) · [Reading the reports](#reading-the-reports) · [Run the checks](#run-the-checks)
 
 ## Start your own board
 
@@ -122,6 +122,12 @@ The Render log shows two numbers for each call, for example `AI drafts: 11300 to
 
 [What is sent and what is checked](application_drafts.md#the-assistant).
 
+## The demo page
+
+GitHub Pages hosts the [demo page](../demo/README.md) for free. Switch it on once in the repository: **Settings → Pages**, source **Deploy from a branch**, branch `main`, folder `/ (root)`, **Save**. After a minute or two the page is at `https://<user>.github.io/CareerDesk/demo/`. Every push to `main` renews it. It has nothing to do with the hosted app.
+
+To see it on your computer, run `python -m http.server` in the repository and open `http://localhost:8000/demo/`.
+
 ## Reading the reports
 
 Analysis groups submissions by Berlin date. Weeks start on Monday. Activity averages include quiet and partial periods. Score averages retain zeroes and omit missing values. By default, charts show current scores for complete postings grouped by submission date. Select **Include provisional scores** to include estimates. The funnel uses the furthest recorded stage. Unknown interview histories are excluded from conversation and offer rate denominators.
@@ -140,8 +146,11 @@ node tests/test_search_ui.js
 node tests/test_tailoring.js
 node tests/test_tailoring_ui.js
 node tests/test_ai_ui.js
+node tests/test_demo_ui.js
 TEST_OLD_DRAFT=1 node tests/test_tailoring_ui.js
 ```
+
+`tests/test_demo.py` also needs Node.js. It fails when the [prepared answers of the demo](../demo/README.md#change-it) are out of date.
 
 GitHub runs all of these checks at every push and pull request through [the workflow](../.github/workflows/tests.yml).
 

@@ -2,12 +2,13 @@
 
 Status: To do > In progress > Review > Approved > Done. Only Ayhan sets Approved and Done.
 
-**25 December 2026:** every feature is merged and live. No new features are planned. The four open cards need numbers and answers from Ayhan, not code.
+**26 December 2026:** every feature of the app is merged and live. No new features are planned. The public demo page waits for Ayhan's review. The four other open cards need numbers and answers from him, not code.
 
 ## Open
 
 | ID | Card | Where | Status | Next step |
 | --- | --- | --- | --- | --- |
+| DEMO-01 | Public demo page with the real screens and an invented applicant | [demo](demo/README.md) | Review | Ayhan looks at the preview, then merge and switch on GitHub Pages |
 | AI-03 | Test the assistant with real applications | [docs/application_drafts.md](docs/application_drafts.md#the-assistant) | To do | Write five applications, note minutes, comments and wrong facts, then keep it, limit it or remove the key |
 | ROI-01 | ROI and risk assessment | [strategy/roi_risk_assessment.md](strategy/roi_risk_assessment.md) | To do | Collect the costs, measure the time per application |
 | AIA-01 | EU AI Act | [compliance/eu_ai_act_compliance.md](compliance/eu_ai_act_compliance.md) | To do | Answer the open questions, start with the notes of 24 December |
@@ -19,7 +20,7 @@ Ayhan approved each pull request from #14 on in the chat. #1 to #13 were merged 
 
 | Merged | Pull request | Card | Decisions | Approved by Ayhan |
 | --- | --- | --- | --- | --- |
-| 25 Dec 2026 | #27 | Decision: OpenAI without processing in Europe is acceptable for Ayhan's own CV. GDPR-01 stays open. | D32 | 25 Dec, merge |
+| 25 Dec 2026 | #27 | Decision: OpenAI without processing in Europe is acceptable for Ayhan's own CV. GDPR-01 stays open. | D32 | 25 Dec, merge and deploy |
 | 25 Dec 2026 | #26 | Final README, guides, board and decision log with all approvals (DOC-03) | D31 | 25 Dec, merge and deploy |
 | 25 Dec 2026 | #25 | Add posting reads any public job page (LINK-01) | D30 | 25 Dec, merge and deploy |
 | 25 Dec 2026 | #24 | More useful roles in the daily search: more search words, exact titles, German levels (FIND-01) | D27 to D29 | 25 Dec, merge and deploy |
