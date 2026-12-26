@@ -64,3 +64,4 @@ Nothing goes live without a yes from Ayhan. With a pull request he also approves
 | 25 Dec 2026 | #27 | Merge and deploy | OpenAI without processing in Europe is acceptable for his own CV |
 | 26 Dec 2026 | #28 | Merge, publish and deploy, after a preview | A demo like the one of the Net Worth Tracker (option 1 of 3). The README had to show readers how to use it first. |
 | 26 Dec 2026 | #29 | Fix both display faults, then merge, publish and deploy | Both were found while building the demo: the side menu and the save bar scrolled away, and one process map line was missing. |
+| 26 Dec 2026 | #30 | Make the field text 16 px on phones, then merge and deploy | On Ayhan's iPhone the page stayed enlarged after the sign-in. An iPhone enlarges the page around a field with smaller text. Zooming by hand stays possible, because some readers need it. |

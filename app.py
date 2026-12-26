@@ -28,7 +28,9 @@ from backend.mailer import Mail
 ROOT = Path(__file__).resolve().parent
 COMPASS = site_icons.FAVICON
 # Gradio omits the workspace title and custom head on its sign-in screen.
+# It also leaves out style.css, so the rule against the iPhone's zoom is repeated here.
 LOGIN_MESSAGE = (
+    '<style>@media (pointer:coarse) { input { font-size:16px!important } }</style>'
     '<div style="display:flex;align-items:center;gap:12px">'
     '<img src="/favicon.png" width="44" height="44" alt="">'
     '<div><strong style="font-size:20px">Career Desk</strong><br>'
