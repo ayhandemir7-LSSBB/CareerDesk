@@ -20,6 +20,8 @@ body:has(#career-desk),.gradio-container:has(#career-desk) { background:#f6f7f5!
 #career-desk :is(.quiet,.link) svg { width:16px }
 #career-desk svg { display:block; flex-shrink:0 }
 #career-desk .shell { display:grid; grid-template-columns:235px minmax(0,1fr); min-height:100vh }
+/* Gradio's box has overflow:hidden, which stops the side menu and the save bar from staying in view. clip cuts off the same way without that. */
+.gradio-container:has(#career-desk) { overflow:clip }
 #career-desk aside { position:sticky; top:0; height:100vh; display:flex; flex-direction:column; padding:35px 17px 24px; background:#fff; border-right:1px solid var(--line); overflow:auto }
 #career-desk .brand { display:flex; align-items:center; gap:11px; font-size:20px; font-weight:670; letter-spacing:-.6px; padding:0 12px 36px }
 #career-desk .brand img { width:35px; height:35px; flex:none }
@@ -727,14 +729,14 @@ body:has(#career-desk .ghDialog[open]) { overflow:hidden }
 #career-desk .ghFlow ol { list-style:none; margin:0; padding:0 }
 #career-desk .ghFlow li { margin:0; padding:0 0 21px; display:grid; grid-template-columns:36px 1fr; gap:14px; position:relative }
 #career-desk .ghFlow li:not(:last-child)::before { content:''; position:absolute; top:36px; bottom:5px; left:17px; width:2px; background:var(--accent); opacity:.32 }
-#career-desk .ghFlow li:not(:last-child)::after { content:''; position:absolute; bottom:6px; left:14px; width:6px; height:6px; border:solid var(--accent); border-width:0 2px 2px 0; transform:rotate(45deg); opacity:.65 }
+#career-desk .ghFlow li:not(:last-child)::after { content:''; position:absolute; bottom:6px; left:14px; width:6px; height:6px; border-style:solid; border-color:var(--accent); border-width:0 2px 2px 0; transform:rotate(45deg); opacity:.65 }
 #career-desk .ghNode { height:36px; width:36px; background:var(--wash); color:var(--accent); border-radius:50%; display:grid; place-items:center; font-size:13px; font-weight:680; font-variant-numeric:tabular-nums }
 #career-desk .ghFlow li:last-child { padding-bottom:0 }
 #career-desk .ghFlow li:last-child .ghNode { background:var(--accent); color:white }
 #career-desk .ghFlow h4 { color:var(--ink); font:660 16px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; letter-spacing:-.3px; margin:3px 0 }
 #career-desk .ghFlow p { font-size:14px; margin:4px 0 0; color:#4b6065; line-height:1.45 }
 #career-desk .ghFork { position:relative; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding-top:19px }
-#career-desk .ghFork::before,#career-desk .ghFork::after { content:''; position:absolute; top:6px; height:13px; left:24%; width:52%; border-radius:6px 6px 0 0; border:1.5px solid var(--accent); border-bottom:0; opacity:.5 }
+#career-desk .ghFork::before,#career-desk .ghFork::after { content:''; position:absolute; top:6px; height:13px; left:24%; width:52%; border-radius:6px 6px 0 0; border-style:solid; border-color:var(--accent); border-width:1.5px 1.5px 0; opacity:.5 }
 #career-desk .ghFork::after { top:0; height:7px; left:50%; width:0; border-width:0 0 0 1.5px }
 #career-desk .ghFork>div { padding:10px 12px; border-radius:10px; background:var(--wash); font-size:13px; line-height:1.4 }
 #career-desk .ghFork b { display:block; font-size:13px; color:var(--accent); margin-bottom:2px }
