@@ -63,3 +63,4 @@ Nothing goes live without a yes from Ayhan. With a pull request he also approves
 | 25 Dec 2026 | #26 | Merge and deploy | The link import is good enough, no browser button |
 | 25 Dec 2026 | #27 | Merge and deploy | OpenAI without processing in Europe is acceptable for his own CV |
 | 26 Dec 2026 | #28 | Merge, publish and deploy, after a preview | A demo like the one of the Net Worth Tracker (option 1 of 3). The README had to show readers how to use it first. |
+| 26 Dec 2026 | #29 | Fix both display faults, then merge, publish and deploy | Both were found while building the demo: the side menu and the save bar scrolled away, and one process map line was missing. |
