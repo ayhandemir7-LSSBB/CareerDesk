@@ -1,6 +1,6 @@
 # Set up your own Career Desk
 
-Start with the [local demo](../README.md#6-run-it). It uses a fictional applicant. The [search guide](daily_search.md) covers sources, scheduling and email. The [drafting guide](application_drafts.md) explains evidence selection and editing.
+To look around, [open the demo](https://ayhandemir7-lssbb.github.io/CareerDesk/demo/) in your browser. To run the app itself, start with the [local version](../README.md#6-run-it). Both use a fictional applicant. The [search guide](daily_search.md) covers sources, scheduling and email. The [drafting guide](application_drafts.md) explains evidence selection and editing.
 
 **On this page:** [Start your own board](#start-your-own-board) · [Prepare a personal board](#prepare-a-personal-board) · [Change the search and scoring](#change-the-search-and-scoring) · [Storage and hosting](#storage-and-hosting) · [Turn on the assistant](#turn-on-the-assistant) · [The demo page](#the-demo-page) · [Reading the reports](#reading-the-reports) · [Run the checks](#run-the-checks)
 

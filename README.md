@@ -2,6 +2,8 @@
 
 **A private job search workspace for finding roles, tailoring applications and tracking interviews.**
 
+**[Open the demo](https://ayhandemir7-lssbb.github.io/CareerDesk/demo/)** and use it right away, on a phone or a laptop. No sign-in, invented data.
+
 I built Career Desk to answer a question I kept asking during my job search in Berlin. **Is this role worth an hour of tailoring?** I want to work in English without relocating. When a listing says “German is a plus,” I still want to see it. When it requires fluent German, I want to know before I start writing.
 
 | Decision | Choice |
@@ -19,13 +21,31 @@ I built Career Desk to answer a question I kept asking during my job search in B
 
 ## Start here in 3 steps
 
-1. **Try it.** [Open the demo](https://ayhandemir7-lssbb.github.io/CareerDesk/demo/) on your phone or laptop. These are the real screens with the job search of Sam Taylor, who does not exist. No sign-in, and nothing is saved or sent.
+1. **Try it.** [Open the demo](https://ayhandemir7-lssbb.github.io/CareerDesk/demo/) and follow the [short tour](#try-the-demo). These are the real screens with the job search of an invented applicant.
 2. **Question it.** See how [one changed sentence](#3-what-changes-a-score) turns a strong match into an excluded role.
 3. **Watch it.** [Download the narrated video](demo/career-desk-usage-video-720p.mp4?raw=true) (2 min 30 sec, English subtitles, 9 MB). It follows my own search on 20 December 2026, from 18,489 job posts to seven new matches. Narration by [elevenlabs.io](https://elevenlabs.io).
 
 <a href="demo/career-desk-usage-video-720p.mp4?raw=true"><img src="demo/preview.gif" width="260" alt="Animated preview. 18,489 job posts checked, 7 new matches, the Match and Fit scores of one role, the suggested next step on Today, and the line: It's made to apply well."></a>
 
 *The video is from 20 December, before the scoring update and the assistant. The demo shows how both work today.*
+
+## Try the demo
+
+<a href="https://ayhandemir7-lssbb.github.io/CareerDesk/demo/"><img src="demo/preview.png" width="620" alt="The demo page. A phone shows Today with the role at Cedar Works, Match 87, Fit 92 and a high Win. Next to it are the question: Is this role worth an hour of tailoring? and three things to try."></a>
+
+[Open the demo](https://ayhandemir7-lssbb.github.io/CareerDesk/demo/) on a phone or a laptop. You need no account and no installation. It shows the job search of Sam Taylor on Friday 18 December 2026. Sam, the employers and the job ads are invented. Change what you like: nothing is saved or sent, and a reload starts again.
+
+| # | Do this | What you see |
+| --- | --- | --- |
+| 1 | On **Today**, choose **View role** | The role at Cedar Works with Match 87, Fit 92 and a high Win. German is only a plus there, so it costs no points. |
+| 2 | Choose **Prepare application**, then **Create CV and letter** | Both documents, built from Sam's evidence. The posting requires Power BI. Sam cannot prove it, so the app names the gap. |
+| 3 | Write “make the letter shorter” in the chat, then choose **Download letter PDF** | A shorter letter and its PDF, one page in black and white |
+| 4 | Open **Find jobs**, then **Excluded** | The app checked 19 job ads. Oak Bank is out, and the card quotes the sentence that requires fluent German. |
+| 5 | Open **Saved roles**, then **Check duplicates** | One saved role that Sam applied to before |
+| 6 | Choose **Add posting**, then **Fill from link** | The form fills itself from the link that is already there. You see the scores before you save. |
+| 7 | Open **Analysis**, then **Caseworker report** | All applications as a PDF for the job centre, in German and English |
+
+**What the demo cannot do:** it runs without a server. The real app calculated its scores, search results and PDFs beforehand, and the replies of the assistant were written in advance. So your own job ad gets no score, and a document that you change gets no PDF. [How the demo is made](demo/README.md) · [Run the real app](#6-run-it)
 
 ## What is in this repository
 
@@ -49,7 +69,7 @@ I built Career Desk to answer a question I kept asking during my job search in B
 | 23 December | Arbeitsagentur and optional Stepstone search. Fit now compares each requirement with the profile. New folder structure and guides. |
 | 24 December | The assistant: one chat for the CV, letter and message, ATS match, separate PDFs, duplicate check. Then the fixes after the first real test. |
 | 25 December | Portfolio with two tabs. GitHub shows nine projects, now with the Net Worth Tracker. Career projects get covers, one-page summaries and process maps from a private file. The daily search uses more search words, finds AI deployment roles and reads German requirements more exactly. Add posting opens almost any public job page instead of a fixed list of sites. |
-| 26 December | A [demo page](https://ayhandemir7-lssbb.github.io/CareerDesk/demo/) with the real screens and an invented applicant. It runs in the browser, on a phone or a laptop. |
+| 26 December | A [demo](#try-the-demo) for everyone, with the real screens and an invented applicant. It runs in the browser, on a phone or a laptop. |
 
 The [board](board.md) lists every pull request with its approval, and the [decision log](decisions/decision_log.md) gives the reasons.
 
@@ -303,5 +323,4 @@ CareerDesk/
 - **LinkedIn is not part of the daily search.** The app gives you a link to search there.
 - **Scores are unproven.** Win stays a level, not a number, until ten interviews are recorded.
 - **The assistant can be wrong.** The checks find new figures, tools and names, a misspelled employer and internal project names. They cannot see an exaggerated sentence or two true facts joined the wrong way. Read every text before you send it.
-- **The demo is prepared.** Its scores and PDFs come from the real app, and its assistant gives replies that were written in advance. It cannot score your own text.
 - **Still open:** test the assistant on five real applications, then ROI and risks, EU AI Act and GDPR. The [board](board.md) has the cards.
