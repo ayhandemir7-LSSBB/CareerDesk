@@ -19,17 +19,17 @@ AREAS = {
     "sales": ("Sales", r"(?:sales|revenue|commercial|gtm|go to market) (?:operations|strategy|ops|leadership|teams?|organi[sz]ations?|roles?)|sales|account (?:management|executive\w*)|business development|vertrieb\w*|quota|clos\w+ (?:\w+ )?deals"),
     "planning": ("Supply chain planning", r"supply chain planning|(?:demand|supply|production) planning|s op\b|advanced planning systems?"),
     "logistics": ("Logistics", r"logisti\w*|last mile|warehous\w*|fulfil+ment|transportation|lieferkette|supply (?:chain|operations)"),
-    "software": ("Software engineering", r"software (?:engineer\w*|develop\w*|architectures?|entwickl\w*)|softwareentwickl\w*|programming|coding|(?:java|javascript|typescript|golang|kotlin|react|angular|python|web|app|frontend|backend) develop\w*|production code|kubernetes|back ?end|front ?end|full ?stack"),
+    "software": ("Software engineering", r"software (?:engineer\w*|develop\w*|archite[ck]t\w*|entwickl\w*)|software(?:entwickl|archite[ck]t)\w*|(?:fortgeschritten|fundiert|umfassend)\w* programmier\w*|programming|coding|(?:java|javascript|typescript|golang|kotlin|react|angular|python|web|app|frontend|backend) develop\w*|production code|kubernetes|back ?end|front ?end|full ?stack"),
     "data": ("Data science", r"data (?:science|engineer\w*)|machine learning|statistical model\w*|advanced analytics|operations research|datenmanagement|data (?:organi[sz]ations?|and ai organi[sz]ations?)"),
-    "infrastructure": ("IT infrastructure", r"(?:large |technical |technology |cloud |it |infrastructure technology )?infrastructure (?:project|program)\w*(?: management)?|hpc|high performance computing|data cent(?:er|re)s?|network engineering|cloud (?:architect\w*|infrastruct\w*|engineering|umgebung\w*)|it umfeld|system ?integration\w*"),
+    "infrastructure": ("IT infrastructure", r"(?:large |technical |technology |cloud |it |infrastructure technology )?infrastructure (?:project|program)\w*(?: management)?|hpc|high performance computing|data cent(?:er|re)s?|network engineering|cloud (?:archite[ck]t\w*|infrastruct\w*|engineering|umgebung\w*)|it umfeld|system ?integration\w*"),
     "security": ("IT security and risk", r"information security|cyber ?security|it controls|technology (?:risk|governance)|soc ?2|iso ?27001"),
     "product": ("Product management", r"product (?:management|manager|owner(?:ship)?)|produktmanagement"),
     "learning": ("Learning and development", r"learning (?:and )?development|learning (?:strategy|excellence|programs?|programmes?|solutions|professionals)|learning or training|training professionals|l ?and ?d\b|instructional design|personalentwicklung"),
     "agile": ("Agile coaching", r"agile (?:transformations?|coach\w*)|scrum master\w*|safe framework"),
     "finance": ("Finance", r"accounting|accountant\w*|controlling|(?:investment|corporate|retail) banking|tax(?:ation| consult\w*| advis\w*)?|steuer(?:beratung|recht\w*)|financial (?:planning|reporting|services)|treasury|private equity|venture capital|fund (?:administration|accounting|operations)|custody|securities|financial operations|audit firm|buchhaltung|finanzwesen"),
     "consulting": ("Consulting", r"(?:management|strategy|technology|solutions?) consult\w*|consult\w*|professional services|unternehmensberatung|technologieberatung|beratung\w*"),
-    "deployment": ("Customer-facing software roles", r"solutions? (?:engineering|architect\w*)|implementation of (?:software|saas)|customer success(?! (?:tools?|software|platforms?))|technical account\w*"),
-    "legal": ("Law", r"legal (?:practice|counsel|department)|law firm|lawyer|jurist\w*"),
+    "deployment": ("Customer-facing software roles", r"solutions? (?:engineering|architect\w*)|implementation of (?:software|saas)|customer success(?! (?:tools?|software|platforms?))|technical account\w*|csms?(?= (?:experience|roles?|teams?)\b)|book of business"),
+    "legal": ("Law", r"legal (?:practice|counsel|department|(?:(?:and|or) \w+ )?(?:operations|ops|engineering|workflows?|tech\w*))|law firm|lawyer|jurist\w*"),
     "marketing": ("Marketing", r"marketing\w*|brand management|seo|creative (?:production |project )?(?:operations|management|production)"),
     "mergers": ("Mergers and acquisitions", r"m ?and ?a|m a\b|post merger|mergers"),
     "healthcare": ("Healthcare", r"clinical|healthcare|medical practice|patient care|nursing|pflege\w*|hospital"),
@@ -43,9 +43,9 @@ AREAS = {
     "manufacturing": ("Manufacturing", r"manufactur\w*|factor(?:y|ies)|production lines?|industriali[sz]ation|plant management|asset care|reliability|fertigung\w*|produktionsumfeld"),
     "quality": ("Quality management", r"quality (?:management|assurance|control|improvement|standards?)|qualitats\w*|qm|qa"),
     "process": ("Process improvement", r"(?:process|operational|operations|business) (?:improvement|excellence|optimi\w*|management|design|mapping|automation)|process (?:mapping|and project)|continuous improvement|lean|six sigma|kaizen|tpm|kvp|cip|root cause\w*|ursachenanalyse\w*|prozess\w*|workflow (?:mapping|design|automation|orchestration)|standardi[sz]ation"),
-    "ai": ("AI delivery", r"(?:generative|agentic|applied) ai|ai (?:adoption|transformations?|solutions?|tools?|tool use|enablement|products?|use cases?|agents?|implement\w*)|genai|llms?|rag|agents?|ki|kunstliche\w* intelligenz|automation|ai"),
+    "ai": ("AI delivery", r"(?:generative|agentic|applied) ai|ai (?:adoption|transformations?|solutions?|tools?|tool use|enablement|products?|use cases?|agents?|implement\w*)|genai|language models?|llms?|rag|agents?|ki|kunstliche\w* intelligenz|automation|ai"),
     "transformation": ("Transformation and change", r"transformation\w*|change (?:management|initiatives)|organi[sz]ational (?:development|effectiveness|change|capability)|innovation management|digitalisierung\w*"),
-    "programme": ("Programme management", r"(?:technical |cross functional )?program(?:me)?s? (?:management|manager|delivery)|project (?:management|manager|leadership)|(?:complex |cross functional |technical |large scale )+(?:projects?|program(?:me)?s?|initiatives?|programs?)|pmo|portfolio ?management|projektmanagement|projektleitung|programm\w*|projekterfahrung|initiatives|programs|programmes"),
+    "programme": ("Programme management", r"(?:technical |cross functional )?program(?:me)?s? (?:management|manager|delivery)|project (?:management|manager|leadership)|(?:complex |cross functional |technical |large scale )+(?:projects?|program(?:me)?s?|initiatives?|programs?)|pmo|portfolio ?management|projektmanagement|projektleitung|programm(?!ier)\w*|projekterfahrung|initiatives|programs|programmes"),
     "strategy": ("Strategy and operations", r"strategy(?: (?:and )?operations| execution)?|strategic (?:planning|initiatives)|business (?:operations|steering|planning)|operating model|general management|operational strategy|strategy|strategie"),
     "operations": ("Operations", r"operations?|operational|service (?:delivery|management)|shared services|betrieb\w*"),
 }
@@ -100,17 +100,17 @@ SOFT_LINE = (r"^(?:(?:and |your |some |the )?extras?(?: that .+)?|(?:seen as |co
 HARD_HEAD = {"requirements", "must haves", "must have", "required skills", "required qualifications", "your profile",
              "dein profil", "ihr profil", "qualifications", "basic qualifications", "minimum qualifications",
              "responsibilities", "what we offer", "what you ll need", "what you ll bring", "wir bieten", "benefits"}
-YEARS = r"\b(?<!\bin )(?<!next )(?<!last )(?<!past )(?<!within )(?<!after )(?<!every )(?<!first )(\d{1,2})(?: (?:to |bis |or |and )?\d{1,2})? (?:or more |plus )?(?:years?(?: s)?|yrs|jahre\w*)\b(?! (?:fixed|contract|sabbatical|warranty))"
+YEARS = r"\b(?<!\bin )(?<!next )(?<!last )(?<!past )(?<!within )(?<!after )(?<!every )(?<!first )(\d{1,2})(?: (?:to |bis |or |and )?\d{1,2})? (?:or more |plus )?(?:years?(?: s)?|yrs|jahre\w*)\b(?! (?:old|fixed|contract|sabbatical|warranty))"
 MANY = r"\b(?:several|many|significant|extensive|mehrjahrig\w*|langjahrig\w*|deep|strong|proven|demonstrated|demonstrable)\b"
 ASKS = (r"\b(?:\w+ experience|^experience|"
         r"experience (?:in|with|as|of|leading|managing|working|across|building|driving|running|developing|within|supporting|influencing|delivering)|"
-        r"(?:an? |very |highly )experienced|experienced (?:in|with|as|at)|track record|background|expertise|proven|worked (?:in|with|as)|knowledge of|hands on|"
-        r"erfahrung\w* (?:in|im|mit|als|bei|aus|beim)|(?:berufs|projekt|fuhrungs)erfahrung|(?:mehrjahrig|langjahrig|nachgewiesen|fundiert|nachweisbar|praktisch)\w* \w*(?:erfahrung|praxis|kenntnis\w*))\b")
+        r"(?:an? |very |highly )experienced|experienced (?:in|with|as|at)|track record|background|expertise|proven|worked (?:in|with|as)|(?<!once )(?<!after )you (?:have|ve) (?:led|built|run|managed|delivered|taken|shipped)|knowledge of|hands on|"
+        r"erfahrung\w* (?:in|im|mit|als|bei|aus|beim)|(?:berufs|projekt|fuhrungs)erfahrung|(?:mehrjahrig|langjahrig|nachgewiesen|fundiert|fortgeschritten|nachweisbar|praktisch)\w* \w*(?:erfahrung|praxis|kenntnis\w*))\b")
 # Sentences about the employer or the daily work are not requirements.
 EMPLOYER = r"\b(?:we|our|us|wir|unser\w*|(?:the|this) company|company (?:has|is|was)|a company|team has|its|gehalt\w*)\b"
 YOU = r"\b(?:you|your|yours|du|dein\w*|sie|ihr\w*|candidate|applicant)\b"
-PITCH = r"\b(?:bei uns|haben sie die moglichkeit|hast du die moglichkeit|opportunity to|join (?:us|our|the))\b"
-HIRING = r"\b(?:(?:recruiting|hiring|employment) (?:decisions?|process)|equal opportunit\w*|regardless of|based on your experience)\b"
+PITCH = r"^celebrate\b|\b(?:bei uns|haben sie die moglichkeit|hast du die moglichkeit|opportunity to|join (?:us|our|the))\b"
+HIRING = r"\b(?:qualified applicants|legally protected|(?:recruiting|hiring|employment) (?:decisions?|process)|equal opportunit\w*|regardless of|based on your experience)\b"
 TASK = r"^(?:in this role )?(?:you will|you ll|you are going to|du wirst|sie werden)\b(?! (?:have|need|bring|possess|be an? experienced))"
 # "You don't need an engineering background" is not a requirement.
 NEGATED = (r"\b(?:won t|don t|do not|doesn t|isn t|aren t|not|no(?! code)|kein\w*|nicht) (?:\w+ ){0,3}?(?:need\w*|have to|required?|requirement|write|writing|expect\w*|necessary|"
@@ -130,7 +130,10 @@ EQUAL = (r"\b(?:or|and or) (?:an? )?(?:equivalent|comparable) (?:combination|qua
 CONTACT = (r"\b(?:work\w* (?:\w+ ){0,3}with|collaborat\w*|partner\w* with|alongside|stakeholders?|liais\w*|interact\w*|influenc\w*|"
            r"coordinat\w* with|across (?:\w+ ){0,4}(?:teams|functions|departments)|zusammenarbeit)\b")
 PEOPLE = r"\b(?:fuhrungserfahrung|disziplinarisch\w*|employee lifecycle|people (?:management|leadership)|line management|(?:leading|managing|developing) (?:a |your )?teams?)\b"
-LEADING = r"\b(?:leading|managing|lead|managed|leitung|fuhrung\w*|people (?:leadership|management)|line management) (?:von |von mitarbeit\w* |of |a |an |large |and developing |employees|people|direct reports|(?:\w+ ){0,3}(?:teams?|employees|people|staff|professionals|mitarbeit\w*))"
+# "Managing a department" is leading people, "managing large projects" is not.
+LEADING = (r"\b(?:leading|managing|lead|managed|leitung|fuhrung\w*|people (?:leadership|management)|line management) "
+           r"(?:(?:von|of|an?|large) (?!(?:\w+ ){0,3}(?:projects?|program(?:me)?s?|initiatives?|portfolios?|transformations?|projekt\w*|programm\w*)\b)|"
+           r"and developing |employees|people|direct reports|(?:\w+ ){0,3}(?:teams?|employees|people|staff|professionals|mitarbeit\w*))")
 TEAM = (r"\b(?:manage[ds]?|managing|le(?:d|ad|ading)|fuhr\w*|responsible for)\b.{0,60}?\b(\d{2,5})\b(?: \d{3}\b)? ?"
         r"(?:\w+ ){0,2}(?:people|employees|direct reports|staff|agents|fte\w*|mitarbeit\w*|team members|professionals)")
 TEAM_OF = r"\bteams? (?:of|von) (?:at least |up to |over |more than |mindestens )?(\d{1,4})\b"
@@ -208,6 +211,8 @@ TOOL_RE = {tool: r"\b" + tool.replace(" ", " ?") + r"\b" for tool in TOOLS}  # A
 TOOL_RE["excel"] = r"(?<!\byou )(?<!\bto )(?<!\bwho )(?<!\bwill )\bexcel\b(?! (?:at|in|as|when|by|under)\b)"
 KNOWS = (r"\b(?:required|mandatory|must|essential|proficien\w*|fluent|skill\w*|knowledge|familiar\w*|comfortable|confident|expert|advanced|"
          r"\w*kenntnis\w*|erforderlich|zwingend|umgang|versiert)\b")
+# Reading reports in Power BI does not prove these.
+POWER_BI = r"\bdax\b|\bpower query\b|\b(?:advanced|expert\w*) (?:\w+ ){0,3}power ?bi\b|\bpower ?bi (?:developer|expert\w*|data model\w*)\b"
 EITHER = r"\b(?:or|oder|such as|like|similar|comparable|e g|z b|wie|ahnlich\w*|vergleichbar\w*)\b"
 
 
@@ -217,7 +222,7 @@ def record(profile, year):
         return None
     rows = [(str(r[0]), str(r[1])) for r in profile.get("sections", []) if len(r) > 1]
     text = "\n".join(t for _, t in rows)
-    periods, block, when = {}, [], []
+    periods, block, when, kinds = {}, [], [], set()
 
     def close():
         done = clean(" ".join(block))
@@ -227,10 +232,13 @@ def record(profile, year):
 
     for kind, value in rows + [("section", "")]:
         dated = list(spans(value, year)) if kind in ("role", "italic", "firm", "body") else []
-        if kind in ("role", "section", "firm") and (when or kind == "section"):
+        # A finished entry without dates, such as a course, does not lend its words to the next job.
+        finished = kind == "section" or kind == "firm" and "bullet" in kinds
+        if kind in ("role", "section", "firm") and (when or finished):
             close()
-            block, when = [], []
+            block, when, kinds = [], [], set()
         block.append(value)
+        kinds.add(kind)
         when.extend(dated)
     known = {area: round(total(p), 1) for area, p in periods.items() if p}
     # Skills and projects prove an area without a length.
@@ -251,6 +259,7 @@ def record(profile, year):
         leading=None,
         tools=[name for name in TOOLS if re.search(TOOL_RE[name], low)],
         budget=bool(re.search(r"\bp ?and ?l\b|\bprofit and loss\b", low)),
+        german=(re.findall(r"\b(?:german|deutsch) ([abc][12])\b", low) or [""])[0],
         executive=any(re.search(r"\b(?:director|vice president|head of|chief)\b", clean(t)) for k, t in rows if k == "role"),
         certificates=[name for name, pattern in CERTIFICATES.items() if re.search(pattern, low)],
         areas=known,
@@ -334,6 +343,17 @@ def tidy(text):
     return re.sub(NUMBERS, lambda m: str(COUNT[m[1].lower()]), text, flags=re.I)
 
 
+FILLER = (r"\b(?:an?|the|is|are|be|it|this|that|would|though|but|not|very|big|strong|and|or|for|us|if|you|have|required|necessary|"
+          r"ist|sind|ware\w*|aber|jedoch|eine?|kein|nicht|sehr|und|oder|fur|uns|zwingend|erforderlich|notwendig)\b")
+
+
+def remark(m):
+    """Drop "(fintech experience is a plus)". Keep "(nice to have)", which is about the whole line."""
+    low = clean(m[1])
+    about = re.sub(FILLER, " ", re.sub(SOFT, " ", low)).split()
+    return " " if len(about) > 1 and re.search(SOFT, low) else m[0]
+
+
 @lru_cache(maxsize=600)
 def required(text):
     """Return the requirement clauses, leaving out optional ones."""
@@ -347,6 +367,8 @@ def required(text):
             continue
         if len(low) > 600:
             continue
+        if "(" in raw:
+            low = clean(re.sub(r"\(([^()]+)\)", remark, raw))
         # Keep "infrastructure projects" from "infrastructure projects, ideally in energy".
         tail = re.search(SOFT, low)
         if tail and (tail[0] not in ("preferably", "ideally", "idealerweise") or len(low[: tail.start()].split()) < 5):
@@ -486,7 +508,9 @@ def check(text, facts, title=""):
                 t == "sql" and advanced or t == "sap" and "sap" in jobs or t == "python" and "software" in jobs)]
             known = [t for t in tools if facts and t in facts["tools"]]
             either = bool(re.search(EITHER, low))
-            if tools:
+            if "power bi" in known and re.search(POWER_BI, low):
+                add("tool", UNCLEAR, "Advanced Power BI", raw)
+            elif tools:
                 # The CV may leave out a tool, so an unnamed one is a point to check and never caps the score.
                 proven = bool(known) if either else len(known) == len(tools)
                 show = known if proven else [t for t in tools if t not in known]
@@ -541,6 +565,9 @@ def check(text, facts, title=""):
             narrow = []
         work = [a for a in work if a not in narrow]
         length = need or (2 if re.search(MANY, low) else 0)
+        if sectors and re.search(r"\bat least one (?:\w+ )?(?:industry|sector|domain)\b", low):
+            add("experience", UNCLEAR, "Experience in one of the industries named", raw)
+            sectors = []
         # "Or a related field" helps with a few years, not with eight or more.
         soft = (need < 8 and bool(re.search(OPEN, low))) or (not need and open_background(raw))
         # One proven field from such a list is enough, whatever industry stands beside it.
@@ -569,12 +596,14 @@ def check(text, facts, title=""):
             break  # One title is one gap.
     # The rest stays visible, so that a high score never hides what was not compared.
     rows = [x.strip(" -–•*") for x in tidy(text).splitlines() if len(x) < 400]
+    # On a page copied from LinkedIn, everything above "About the job" is buttons and people.
+    *page, _ = re.split(r"(?mi)^\s*about the job\s*$", tidy(text), maxsplit=1)
     for raw in asked:
         # A list item with two sentences is one must-have.
         line = next((x for x in rows if raw in x), raw)
         low = clean(line)
         start = " ".join(low.split()[:8])
-        if (start.count(" ") < 2 or heading(low) or any(x in line for x in read)
+        if (start.count(" ") < 2 or heading(low) or any(x in line for x in read) or page and raw in page[0]
                 or re.search(TRAITS, start) or re.search(ASIDE + "|" + SPOKEN, low)):
             continue
         read.add(line)

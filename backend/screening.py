@@ -50,10 +50,14 @@ EN = (
     r"\b(?:work|communicate|operate|conduct\w*|meetings|documentation|communication|everything|workshops|interviews and work)\b.{0,36}\bin english\b|"
     r"\benglish (?:only|speaking|is enough|is sufficient)|\b(?:arbeits|unternehmens|firmen)sprache (?:ist )?englisch\b"
 )
-NONLANG = r"\bgerman (?:language learning|language classes|language courses|or eu work authorisation|market|customers|clients|office|site|companies|headquarters|team|seed|startup|locations?|financial|employment|tax|work permit|residency|regulat\w*|labou?r|laws?|banks?|cities|industry|entit(?:y|ies)|healthcare|economy|railway|businesses)\b"
+NONLANG = r"\bgerman (?:language learning|(?:language )?(?:class(?:es)?|courses?|lessons?)(?: budgets?)?|or eu work authorisation|market|customers|clients|office|site|companies|headquarters|team|seed|startup|locations?|financial|employment|tax|work permit|residency|regulat\w*|labou?r|laws?|banks?|cities|industry|entit(?:y|ies)|healthcare|economy|railway|businesses)\b"
 
 # "German and English (other languages are a plus)" still asks for German.
 OTHERS = r"(?<! and)(?<! or)(?<! und)(?<! oder) (?:additional|other|further|weitere) (?:\w+ ){0,2}(?:languages?|sprachen?|sprachkenntnisse)\b"
+
+# "German and/or French" accepts one of them, and "working knowledge" names no level.
+_OTHER = r"(?:french|spanish|italian|dutch|polish|any other language)"
+CHECK_GERMAN = rf"\bgerman (?:and )?or {_OTHER}\b|\b{_OTHER} (?:and )?or german\b|\bworking knowledge of german\b"
 
 
 def language(title, body):
@@ -136,9 +140,14 @@ def language(title, body):
                 level = re.search(r"\b[abc][12]\b", after) or re.search(
                     r"\b[abc][12]\b(?!.*\b(?:[abc][12]|and|und|or|oder)\b)", before
                 )
-                if not level or level[0][0] == "c":
+                if level and level[0][0] != "c":
+                    limited = limited or ("German " + level[0].upper() + " required", raw[:320])
+                elif not re.search(CHECK_GERMAN, clean(raw)):
                     return "blocked", "German required", raw[:320]
-                limited = limited or ("German " + level[0].upper() + " required", raw[:320])
+                elif re.search(r"\b(?:preferred|a plus|ideally|optional|nice to have)\b", clean(raw)):
+                    optional = optional or raw
+                else:
+                    limited = limited or ("Check the German level", raw[:320])
             elif not re.search(NONLANG, s) and not re.search(r"german or european market", s):
                 uncertain = uncertain or raw
         if re.search(EN, s) and not re.search(

@@ -202,17 +202,59 @@ class Requirements(unittest.TestCase):
         self.assertEqual(tools("Kenntnisse in Tableau oder Power BI"), [("unclear", "Power BI or Tableau")])
         self.assertEqual(tools("Familiar with Celonis and Signavio.", "celonis"), [("unclear", "Signavio")])
         self.assertEqual(tools("Excel and PowerPoint"), [("unclear", "Excel")])
+        self.assertEqual(tools("Advanced Power BI skills, DAX and Power Query.", "power bi"), [("unclear", "Advanced Power BI")])
+        self.assertEqual(tools("Good knowledge of Power BI.", "power bi"), [("met", "Power BI")])
         for ask in ("You excel at building relationships.", "Tableau is a plus.", "You will build reports in Power BI.",
                     "You do not need Python.", "We run our finance on SAP."):
             with self.subTest(ask):
                 self.assertEqual(tools(ask), [])
 
     def test_the_rest_is_listed_and_changes_no_score(self):
-        scores = rate("Experience and skills\nHands-on experience with railway signalling design.\nYou have run clinical trials. You planned the supply.\n"
+        scores = rate("Experience and skills\nHands-on experience with railway signalling design.\nYou have sailed tall ships. You planned the routes.\n"
                       "Nice to have:\nExperience in beekeeping.\nWhat we offer\nA bicycle for each employee.")
         self.assertEqual([n["quote"] for n in scores["requirements"] if n["status"] == requirements.UNREAD],
-                         ["Hands-on experience with railway signalling design.", "You have run clinical trials. You planned the supply."])
+                         ["Hands-on experience with railway signalling design.", "You have sailed tall ships. You planned the routes."])
         self.assertEqual((scores["fit"], scores["win"], scores["checks"]), (rate()["fit"], rate()["win"], []))
+
+    def test_misread_must_haves_are_compared(self):
+        """Wordings that the golden set showed as misread. All sentences are invented."""
+        for ask, check in (
+            ("5+ years of experience in HR (a background in payroll is a plus).", "Missing: 5+ years in HR"),
+            ("You have led sales teams in three countries.", "Missing: Experience in Sales"),
+            ("Project experience in at least one industry (e.g., insurance, energy or retail).", "Check: Experience in one of the industries named"),
+            ("Fundierte Erfahrung mit Cloud-Architekturen.", "Missing: Experience in IT infrastructure"),
+            ("Fortgeschrittene Programmierkenntnisse, insbesondere in Python.", "Missing: Experience in Software engineering"),
+            ("Direct CSM experience with large clients.", "Missing: Experience in Customer-facing software roles"),
+            ("5+ years of experience in legal operations.", "Missing: 5+ years in Law"),
+        ):
+            with self.subTest(ask):
+                self.assertEqual([c for c in rate(ask)["checks"] if ": " in c], [check])
+
+    def test_sentences_that_ask_for_nothing(self):
+        for ask in ("What started as the idea of a 19-year-old now serves 50 countries.", "Celebrate 5 years at Sample AG with a paid break.",
+                    "5+ years of experience managing large transformation programmes.", "Once you have led your first sales campaign, you train others.",
+                    "Lean Six Sigma Green Belt (optional).", "Experience in beekeeping (nice to have)."):
+            with self.subTest(ask):
+                self.assertEqual((rate(ask)["checks"], tier(rate(ask))), ([], "strong"))
+
+    def test_a_course_without_dates_adds_no_years(self):
+        facts = requirements.record(dict(sections=[
+            ["section", "Experience"], ["firm", "Sample Academy"], ["role", "Consulting course"], ["bullet", "Built a prototype with language models."],
+            ["firm", "Example Retail"], ["role", "Improvement Lead (2020 to 2024)"], ["bullet", "Led process improvement."],
+            ["section", "Languages"], ["body", "English (C2) · German (B1+)"]]), YEAR)
+        self.assertEqual({a: facts["areas"][a] for a in ("consulting", "ai", "process")}, dict(consulting=None, ai=None, process=5))
+        self.assertEqual(facts["german"], "b1")
+
+    def test_a_level_of_german_in_the_cv_is_met(self):
+        for level, group, label in (("b1", "strong", "German B1 required · in your CV"), ("a2", "review", "German B1 required"), ("", "review", "German B1 required")):
+            with self.subTest(level):
+                scores = rate("German B1 is required.", facts=dict(FACTS, german=level))
+                self.assertEqual((tier(scores), scores["work"]["language"]), (group, label))
+
+    def test_buttons_of_a_copied_page_are_not_listed(self):
+        page = "Operational Excellence Lead\nYour background\nShow how you match this job\nTailor my resume to this job\nAbout the job\n"
+        self.assertEqual(rate(description=page + TASKS + USUAL)["requirements"], rate()["requirements"])
+        self.assertEqual(rate("All qualified applicants will receive consideration, whatever their background or experience in life.")["requirements"], rate()["requirements"])
 
     def test_nothing_compared_is_never_strong(self):
         teaser = ("Sample AG looks for a lead for operational excellence. You improve processes with Lean Six Sigma, "
