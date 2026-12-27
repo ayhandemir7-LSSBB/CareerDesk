@@ -10,6 +10,7 @@ from unittest.mock import patch
 from backend import discovery as d
 from backend import german_boards, requirements
 from backend.schedule import Search
+from tests import golden_set
 
 YEAR = 2026.9
 PROFILE = {
@@ -288,6 +289,42 @@ class Scores(unittest.TestCase):
         self.assertEqual((first["tier"], second["tier"]), ("strong", "strong"))
         self.assertGreater(second["scores"]["fit"], first["scores"]["fit"])
         self.assertEqual(second["url"][-2:], "de")
+
+
+class GoldenSet(unittest.TestCase):
+    """The real golden set is private. Here the employers and labels are invented."""
+    labels = """strong | Alder | Operational Excellence Lead
+        strong | Birch | Process Improvement Manager
+        long shot | Cedar | Head of AI Enablement
+        long shot | Elm | Transformation Lead
+        strong | Finch | Quality Lead"""
+
+    def setUp(self):
+        self.backup = dict(
+            profile=dict(PROFILE, head=["Pat Example", "", "pat@example.org", ""]),
+            jobs=[posting(company="Alder SE", title="Operational Excellence Lead (m/w/d)", note="Call Kim on Monday"),
+                  posting("PhD in a quantitative field.", company="Cedar GmbH", title="Head of AI Enablement"),
+                  posting("8+ years of experience in sales leadership.", company="Elm", title="Global Transformation Lead"),
+                  posting(company="Finch", title="Quality Lead", description="Short text"),
+                  posting(company="Finch", title="Quality Lead", source="Archived summary")],
+            trash=[posting(company="Birch.de (Berlin)", title="Senior Process Improvement Manager")])
+
+    def test_only_what_scoring_needs_is_kept(self):
+        golden, missing = golden_set.build(self.backup, self.labels)
+        self.assertEqual(([r["company"] for r in golden["roles"]], missing),
+                         (["Alder SE", "Birch.de (Berlin)", "Cedar GmbH", "Elm"], ["Finch, Quality Lead"]))
+        for private in ("Pat Example", "pat@example.org", "Kim"):
+            self.assertNotIn(private, json.dumps(golden))
+        with self.assertRaises(ValueError):
+            golden_set.build(self.backup, "maybe | Alder | Operational Excellence Lead")
+
+    def test_a_worse_rule_is_noticed(self):
+        golden = golden_set.build(self.backup, self.labels)[0]
+        good = dict(kept=2, strong=2, passing=0, long_shots=2, order=1)
+        with patch("builtins.print"):
+            self.assertEqual((golden_set.measure(golden)[1], golden_set.report(golden)), (good, True))
+            with patch.dict(d.ONE_MISSING, fit=100, win=100):  # The cap for a missing must-have is gone.
+                self.assertEqual((golden_set.measure(golden)[1]["passing"], golden_set.report(golden)), (2, False))
 
 
 class Duplicates(unittest.TestCase):

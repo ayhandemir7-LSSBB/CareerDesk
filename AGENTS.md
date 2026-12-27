@@ -22,6 +22,7 @@ app.py (server, login) | backend (search, screening, scoring, PDFs, email, assis
 - A new file the app needs at runtime must be added to .dockerignore and tested. PRs 2 and 8 fixed files that were missing in the Docker build.
 - The demo page opens the real files from frontend/, and the real app prepares its answers. After a change of the rules, the drafts or the demo texts, run `python demo/make_answers.py`. A new action in app.py also needs an answer in demo/answers.js.
 - After a scoring change, recalculate the table in README section 3 and update docs/daily_search.md and the screenshots.
+- Before and after a scoring change, run the golden set and name its three results in the report (docs/setup_guide.md, section "Golden set"). Ayhan has the private file.
 
 ## Definition of Done
 All checks pass on GitHub, README and guides match the app, board.md is updated, Ayhan has merged.

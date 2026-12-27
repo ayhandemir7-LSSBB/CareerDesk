@@ -166,6 +166,17 @@ TEST_OLD_DRAFT=1 node tests/test_tailoring_ui.js
 
 GitHub runs all of these checks at every push and pull request through [the workflow](../.github/workflows/tests.yml).
 
+### Golden set
+
+Tests with invented postings show that a rule works. They don't show that the scores suit you. For that, label real roles as `strong` or `long shot` and let [golden_set.py](../tests/golden_set.py) compare the scores with your labels:
+
+1. Download a backup under **Your data** and write your labels into a text file, one role per line: `strong | Employer | Job title`.
+   Read the posting, not the scores. `strong`: your CV backs every must-have. `long shot`: at least one must-have is not in your CV. Leave unclear roles out.
+2. Run `python tests/golden_set.py build backup.json labels.txt private/golden_set.json`. It takes the postings, your CV sections and your facts for scoring. Your name, contacts and notes stay behind.
+3. Run `python tests/golden_set.py private/golden_set.json` before and after a change of the rules.
+
+It prints each role with its scores and PASS or FAIL for three targets: at least 90% of the strong roles stay recommended, at most 10% of the long shots pass as strong, and Fit ranks a strong role above a long shot in at least 90% of the pairs. With 10 strong roles, one of them moves the first result by 10 points, so add labels over time. Rules look better on the roles they were tuned on, so new roles are the real test. The file holds real postings and stays out of the repository.
+
 The original board regressions in `tests/test.js` and `tests/test_ui.js` need a specific private snapshot. The public demo has different records. With the original fixture available, run `node tests/test.js` before the Python suite to generate the document cases. Live feeds and delivery require separate checks.
 
 ## Planned documentation
