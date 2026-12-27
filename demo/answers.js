@@ -142,6 +142,7 @@ function demoServer(prepared, read) {
 
     facts: () => ({ facts: prepared.facts }),
     save_facts: () => fail('The demo cannot calculate new scores. In the real app every score follows your facts.'),
+    save_skills: () => fail('The demo has PDFs only for its own skill lines. In the real app every new draft uses yours.'),
 
     async chat({ posting, messages }) {
       const comment = messages.at(-1).text, role = state.jobs.find(job => job.id === chat.role);

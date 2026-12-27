@@ -21,6 +21,7 @@ Ayhan approved each pull request from #14 on in the chat. #1 to #13 were merged 
 
 | Merged | Pull request | Card | Decisions | Approved by Ayhan |
 | --- | --- | --- | --- | --- |
+| 27 Dec 2026 | #36 | The skill lines of the CV can be changed under Your data, and a line for tools stays in every CV (CV-01) | D43 | 27 Dec, merge and deploy |
 | 27 Dec 2026 | #35 | The assistant reads each complete posting once in the background, as a test that changes no score. AI stops at 5 US dollars a month, and one button switches it off and on (READ-01) | D41, D42 | 27 Dec, merge and deploy |
 | 27 Dec 2026 | #34 | 14 small fixes for must-haves that the golden set showed as misread (FIX-04) | D40 | 27 Dec, merge, publish and deploy |
 | 27 Dec 2026 | #33 | Golden set: 56 labelled roles measure every change of the scores. They stay out of this repository (EVAL-01). The daily duplicate check is dropped (DUP-02) | D38, D39 | 27 Dec, merge |

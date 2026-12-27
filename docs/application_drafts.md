@@ -38,6 +38,17 @@ The checks compare words. They cannot see an exaggerated sentence or a wrong con
 
 **What is sent.** The posting, the CV text without name and contact details, up to 20 matching examples, the current drafts, the open checks and the chat. The outreach message goes without the recipient's name and without your first name. Email addresses, phone numbers and links are removed, also from the posting. The chat stays in the browser tab. It ends when you leave the drafts and after 30 comments.
 
+## The skill lines of the CV
+
+**Your data → Skills in your CV** shows the skill lines, one line for each group. Change them there and choose **Save skills**. The rest of the career profile stays protected.
+
+| Rule | Reason |
+| --- | --- |
+| Every line needs a name and a colon, up to 140 characters after it | The name is printed in bold |
+| A line with "Tools" in its name stays in every CV | SQL or Excel must not disappear when the lines of matching projects take the place of others |
+| The CV must still fit on two pages | The app creates the real PDF before it saves |
+| New drafts use the lines, saved drafts keep theirs | An application that you already sent must not change. **Rebuild drafts** takes the new lines over. |
+
 ## Private evidence
 
 The existing profile works without an import. **Your data → Project evidence** optionally accepts a private JSON file with a format field of "career-evidence-v1" and a projects array. Each entry has a unique id, a name, a tags array and a claim. A first-person summary and story are optional, each up to 410 characters. A summary containing the protected career total can replace the introductory paragraph. Otherwise the editor keeps the career history and adds relevant positioning. A claim must be a complete statement of 22 to 235 characters. An empty claim keeps the project as a reference. Review the exact sentences, including any numeric context, before approving the import. Import replaces only the supplemental evidence index. A matching ID takes precedence over a built-in portfolio example when its claim passes the checks. The index is included in private backups. Keep both out of version control.
