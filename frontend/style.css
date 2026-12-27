@@ -543,9 +543,17 @@ body:has(#career-desk),.gradio-container:has(#career-desk) { background:#f6f7f5!
   display:flex;flex-wrap:nowrap;gap:3px;max-width:100%;width:fit-content;
   padding:4px;border:0;border-radius:24px;background:#e8eeeb;overflow-x:auto;
 }
-#career-desk .tools {flex-wrap:wrap;gap:10px;padding:15px 18px}
-#career-desk .tools input {flex:1 1 235px}
-#career-desk .stageBar {flex:0 1 auto;min-width:0;background:#f0f4f2}
+/* The search field, the order and the three filters: one row on a laptop, two columns on a phone. */
+#career-desk .tools {display:grid;grid-template-columns:2.7fr 2.1fr 2.4fr 1.7fr 2.1fr;align-items:end;gap:10px;padding:15px 18px}
+#career-desk .tools label {min-width:0;margin:0;font-size:12px}
+#career-desk .tools :is(input,select) {text-overflow:ellipsis}
+/* "Newest application" just fits on a phone. Gradio raises the weight of the shared input rule, so this needs !important. */
+#career-desk .tools select {padding-inline:8px!important}
+#career-desk #shown .axRange {margin:0;border-radius:0}
+@media(max-width:1250px) {
+  #career-desk .tools {grid-template-columns:repeat(4,1fr)}
+  #career-desk .tools input {grid-column:1/-1}
+}
 #career-desk div[data-glide]:not(.pills) button {
   background:transparent;padding:9px 14px;min-height:39px;border:0;border-radius:22px;
   gap:6px;font-size:14px;font-weight:570;color:#455e5b;white-space:nowrap;box-shadow:none;
@@ -661,15 +669,14 @@ body:has(#career-desk),.gradio-container:has(#career-desk) { background:#f6f7f5!
   #career-desk .jobRow {padding-right:5px}
   #career-desk .jobRow .row {padding-right:4px;grid-template-columns:minmax(0,1fr) auto}
   #career-desk .jobRow .status {min-width:0}
-  #career-desk .tools {padding:12px}
+  #career-desk .tools {grid-template-columns:1fr 1fr;gap:8px;padding:12px}
   #career-desk div[data-glide]:not(.pills) button {padding:8px 11px;font-size:13px;min-height:38px}
-  #career-desk .stageBar {max-width:100%}
   #career-desk div.tabs[data-glide] button {font-size:14px}
   #career-desk .searchActions button {min-height:48px}
 }
 
 @media(max-width:370px) {
-  #career-desk div.tabs[data-glide] button,#career-desk div.stageBar[data-glide] button {padding:8px 6px;font-size:12px;gap:3px}
+  #career-desk div.tabs[data-glide] button {padding:8px 6px;font-size:12px;gap:3px}
   #career-desk .jobRow .row {padding-left:9px;gap:8px}
   #career-desk .jobRow .compact .rating {min-width:38px;padding:6px 3px}
   #career-desk .jobRow .status .badge {padding:4px 6px}
