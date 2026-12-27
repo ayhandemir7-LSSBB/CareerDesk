@@ -67,6 +67,11 @@ async function visit(phone){
  A.doesNotMatch(text('#cases'),/El Oído/);
  await go('backup');A.match(text('#trashPanel'),/Moss Market/);await until(()=>w.document.querySelector('#factLeading'),'The facts');
  await click('[data-act=saveFacts]');A.match(refused(),/cannot calculate new scores/);
+ // A visitor can see the app without AI. The drafts and their PDFs go on.
+ await until(()=>/^AI · on/.test(text('#aiPanel')),'The AI panel');await click('[data-act=aiSwitch]');A.match(text('#aiPanel'),/^AI · off/);
+ await go('saved');await click('main [data-act=select]');await click('#reading [data-act=reading]');A.match(text('#reading'),/Not read yet/);
+ await click('[data-act=draft]');A.equal(w.document.querySelector('#draftChat'),null);A.match(text('.draftPanel'),/AI is switched off/);
+ await go('backup');await until(()=>w.document.querySelector('[data-act=aiSwitch]'),'The switch');await click('[data-act=aiSwitch]');A.match(text('#aiPanel'),/^AI · on/);
  await click('[data-act=logout]');A.match(text('#notice'),/no sign-in/);
  A.ok(opened.every(path=>/^\.\.\/(data\/demo_|frontend\/)/.test(path)),'Only files of this repository');
  w.close();

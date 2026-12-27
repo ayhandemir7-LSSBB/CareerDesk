@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Setup guide](setup_guide.md) · [Application drafts](application_drafts.md)
 
-**On this page:** [Eligibility](#eligibility) · [Schedule and email](#schedule-and-email) · [Sources and limits](#sources-and-limits) · [Add a posting from a link](#add-a-posting-from-a-link) · [Optional job alerts](#optional-job-alerts) · [Arbeitsagentur and Stepstone](#arbeitsagentur-and-stepstone) · [Verification](#verification)
+**On this page:** [Eligibility](#eligibility) · [The second reading](#the-second-reading-a-test) · [Schedule and email](#schedule-and-email) · [Sources and limits](#sources-and-limits) · [Add a posting from a link](#add-a-posting-from-a-link) · [Optional job alerts](#optional-job-alerts) · [Arbeitsagentur and Stepstone](#arbeitsagentur-and-stepstone) · [Verification](#verification)
 
 ## Eligibility
 
@@ -35,6 +35,20 @@ The tracker recalculates Match, Fit and Win on load and save, including historic
 A strong recommendation requires Match ≥ 60, Fit ≥ 65, Win ≥ 15 and at least one must-have that could be compared. Results are sorted by Fit, then Win and Match. Postings in German that state no level come after the others. Eligibility and seniority screens still apply. The digest shows up to ten new strong matches. Up to three review candidates with Match and Fit of at least 60 can take unfilled slots. It groups duplicates by employer, title and workplace. A role counts as known when employer and title agree, whatever the company form, gender tag or job site. Two listings on one employer site with different numbers stay separate. For roles that are already saved, use **Saved roles → Check duplicates**. Numerical scores cannot establish eligibility or predict an interview.
 
 Feedback on a role can hide it. Positive and negative votes adjust scores for shared focus areas by two points per vote, up to eight either way. Language and location feedback affects the individual role only. Undo from the same role, including in Excluded. Votes do not override location or German requirements.
+
+### The second reading, a test
+
+With an OpenAI key, the assistant reads each complete posting once in the background and compares it with your profile. **It changes no score, no order and no email.** The written rules stay in charge until both are compared on the golden set and on new roles.
+
+| Point | How it works |
+| --- | --- |
+| What is read | Every role on the board with its full text, then the daily results that are not excluded, incomplete or in a nearby town |
+| What comes back | Each must-have in the words of the posting with the line of your profile that proves it, knock-outs, five yes or no answers about the tasks, and what the posting says about German |
+| What the app checks | A quote that is not in the posting is dropped. A must-have that is met without a line of your profile becomes **Please check**. |
+| Where you see it | On a role, the button **Second reading (test)**. **Your data → AI → Download reading results** gives you all of them in one private file. |
+| Pace and cost | One after the other, at most 150 a day, about 0.1 US cents each (estimate). It stops at 80% of the [monthly limit](setup_guide.md#the-monthly-limit-and-the-switch), so the rest stays free for your drafts. After a problem it waits 15 minutes. After three problems with the same posting it waits until the next day. |
+
+**What is sent.** The posting, the lines of your CV and the facts for scoring. Your name, the contact line, notes, email addresses, phone numbers and links stay in the app.
 
 ## Schedule and email
 

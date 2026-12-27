@@ -540,6 +540,9 @@ def win_band(value):
     return None if value is None else next(name for floor, name in WIN_BANDS if value >= floor)
 
 
+def complete(j):
+    return not j.get('snippet') and len(str(j.get('description') or '').strip())>=180 and j.get('source')!='Archived summary'
+
 def rate(j, *, allow_partial=False, facts=None, rejections=0):
     """Score one posting. Facts come from the private profile, never from this file.
 
@@ -549,7 +552,7 @@ def rate(j, *, allow_partial=False, facts=None, rejections=0):
     """
     title=norm(j.get('title',''))
     body=str(j.get('description') or '')
-    full=not j.get('snippet') and len(body.strip())>=180 and j.get('source')!='Archived summary'
+    full=complete(j)
     # Only the private tracker can request estimates from incomplete evidence.
     # Discovery, ranking and digest eligibility still require a real posting.
     estimate=full or allow_partial

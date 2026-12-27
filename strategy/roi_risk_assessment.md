@@ -14,7 +14,7 @@ Does Career Desk save more time than it costs, compared with searching and tailo
 | --- | --- |
 | Hosting is one paid Render service (plan `starter`) with a 1 GB disk | [render.yaml](../render.yaml) |
 | Search, scores and first drafts use no language model, so they have no model costs | [backend](../backend) |
-| The optional assistant and duplicate check pay OpenAI for each use | [connection](../backend/ai.py) |
+| The optional assistant, the duplicate check and the second reading of postings pay OpenAI for each use. The app stops them at 5 US dollars a month. | [connection](../backend/ai.py), [monthly limit](../backend/budget.py) |
 | Optional Stepstone search uses about 660 Firecrawl credits in a month with 22 working days | [Daily search](../docs/daily_search.md#arbeitsagentur-and-stepstone) |
 
 ## Notes on the assistant
@@ -34,6 +34,8 @@ Assumptions, not measured: 11,300 input tokens for the first comment (rules 2,00
 The first ten real calls on 24 December used 6,823 to 7,456 input tokens and 304 to 1,437 output tokens, about 0.0012 US dollars each. One duplicate check of 150 roles used 16,011 input and 175 output tokens, about 0.0017 US dollars. So the table is on the safe side, even with the extra call for corrections.
 
 Since 25 December, Add posting can also use the model. One posting needs at most about 7,400 input and 600 output tokens, about 0.001 US dollars (estimate). The first seven real calls used 410 to 5,789 input and 46 to 347 output tokens, at most 0.0006 US dollars each. Pages with labelled job data need no model.
+
+Since 27 December, each complete posting gets a [second reading](../docs/daily_search.md#the-second-reading-a-test) in the background. Estimate: 3,500 input and 1,000 output tokens, about 0.0009 US dollars. That is about 0.09 US dollars once for 104 roles on the board, and 0.25, 0.64 or 1.53 US dollars a month for 10, 25 or 60 new postings a day.
 
 **Time saved (assumed)**
 

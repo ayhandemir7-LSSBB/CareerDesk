@@ -26,7 +26,7 @@ const profileLink=j=>Desk.safe(j.url)?'<a class="button" href="'+e(Desk.safe(j.u
 const val=id=>q('#'+id).value.trim();
 let ratings={}, state, view='today',collection='github',origin='', selected='', term='', filter='', hits=[],busy=false, dirty=false, edit=null, draft=null,mode='',tab='cv';
 // For the assistant. This stays in the browser tab and is never saved.
-let ai=false, limits={}, chat=null, found=null, ticked=new Set();
+let ai=false, paused='', limits={}, chat=null, found=null, ticked=new Set();
 const active=()=>state.jobs.find(j=>j.id===selected);
 async function api(action,values={}){
  const res=await server.command({action,...values});
@@ -280,6 +280,20 @@ function mustHaves(j){
   (proven.length?'<details><summary>'+proven.length+' requirement'+(proven.length===1?'':'s')+' found in your profile</summary><ul>'+proven.map(item).join('')+'</ul></details>':'')+
   (unread.length?'<details><summary>'+unread.length+' must-have'+(unread.length===1?'':'s')+' the app could not compare</summary><ul>'+unread.map(n=>'<li class="need-unread">'+e(n.quote)+'</li>').join('')+'</ul></details>':'')+'</div>';
 }
+// What the model found in the background. It stands beside the scores and changes none of them.
+function secondReading(r){
+ const head='<h4>Second reading (test)</h4>';
+ if(!r)return head+'<p class="hint">Not read yet. While AI is on, the app reads complete postings one by one in the background.</p>';
+ const names={missing:'Not in your profile',unproven:'Please check',partly:'Partly in your profile',met:'In your profile'};
+ const item=x=>'<li class="need-'+({missing:'missing',met:'met'}[x.status]||'unclear')+'"><b>'+names[x.status]+(x.knock_out?' · knock-out':'')+'</b><small class="quote">'+e(x.quote)+'</small>'+(x.fact?'<small>Proof · '+e(x.fact)+'</small>':'')+'</li>';
+ const list=Object.keys(names).flatMap(s=>r.must_haves.filter(x=>x.status===s)),open=list.filter(x=>x.status!=='met'),proven=list.filter(x=>x.status==='met');
+ const work=Object.entries({process:'improves processes or quality',ai:'brings AI or automation to teams',change:'leads change or programmes',operations:'runs or improves operations',level:'suits your level'}).filter(([k])=>r.work[k]);
+ return head+'<p class="hint">Read by AI on '+e(when(r.at.slice(0,10)))+'. It changes no score.'+(r.complete?'':' The posting looks incomplete.')+'</p>'+
+  (list.length?'<ul>'+open.map(item).join('')+'</ul>':'<p>No must-haves found.</p>')+
+  (proven.length?'<details><summary>'+proven.length+' requirement'+(proven.length===1?'':'s')+' found in your profile</summary><ul>'+proven.map(item).join('')+'</ul></details>':'')+
+  '<p>The job '+(work.length?e(work.map(x=>x[1]).join(', ')):'is not your kind of work')+'. German is '+{required:'required',optional:'a plus',not_stated:'not mentioned'}[r.german]+'.</p>'+
+  (r.german_quote?'<small class="quote">'+e(r.german_quote)+'</small>':'');
+}
 function previousScores(j){
  const items=['match','fit','win'].map(k=>[k,j[k]]).filter(([,v])=>v!=null&&String(v).trim()!=='');
  return items.length?'<p class="muted">Original scores for reference · '+items.map(([k,v])=>k[0].toUpperCase()+k.slice(1)+' '+e(v)).join(' · ')+'</p>':'';
@@ -371,7 +385,7 @@ function role(){
  const tracking='<details class="fold" '+(ahead||done?'open':'')+'><summary>'+(done?'Update status':ahead?'Status &amp; notes':'Record application or change stage')+'</summary><div class="fields"><label>Stage<select id="stage">'+opts(stages,j.stage)+'</select></label>'+input('date','Applied on',j.date,'',0,'date')+analysis.progressField(j)+input('next','Next review',j.next,'',0,'date')+'</div>'+analysis.details(j)+input('note','Notes',j.note,'Contact, next action or interview notes',3)+'<p class="hint">Only choose Applied after submitting on the employer’s website.</p>'+btn('track','Save tracking','primary')+'</details>';
  q('#canvas').innerHTML='<div class="editor" id="detail">'+goBack('Back to '+title[view])+
  '<div class="between roleHeading"><div class="company">'+avatar(j)+'<strong>'+e(j.company)+'</strong><span class="badge">'+stages[j.stage]+'</span></div>'+more(j,'detail',j.id)+'</div><h2>'+e(j.title)+'</h2><p>'+e(j.location||'Location unconfirmed')+' · '+e(j.source)+(j.date?' · Applied '+when(j.date):'')+'</p>'+
- '<div class="roleScores">'+scoreStrip(j)+workplace(j)+mustHaves(j)+scoreHelp(j)+'</div><section class="next"><h3>'+titleText+'</h3><p>'+note+'</p><div class="actions">'+stageActions+profileLink(j)+'</div></section>'+
+ '<div class="roleScores">'+scoreStrip(j)+workplace(j)+mustHaves(j)+scoreHelp(j)+'</div>'+((ai||paused)&&ready(j)?'<div id="reading" class="needs">'+btn('reading','Second reading (test)','quiet',j.id)+'</div>':'')+'<section class="next"><h3>'+titleText+'</h3><p>'+note+'</p><div class="actions">'+stageActions+profileLink(j)+'</div></section>'+
  (ahead||done?tracking+career:career+tracking)+
  (j.description?'<details class="fold"><summary>'+e(j.source==='Archived summary'?'Saved summary':'Job description')+'</summary><p class="posting">'+e(j.description)+'</p></details>':'')+
  ((ahead||done)&&(ready(j)||j.draft)?'<details class="fold"><summary>Application materials</summary>'+write+'</details>':'')+'</div>';
@@ -758,8 +772,26 @@ async function recordAction(action,id){
  notice(action==='trash'?'Moved to Trash. You can restore the entry below.':'Entry permanently deleted.');
 }
 function backups(){
- q('#canvas').innerHTML=top('Keep a personal copy of your workspace.',false)+'<section><h2>'+state.jobs.length+' records</h2><p>Download your career profile, job history, notes and saved drafts in one private JSON file. Use it to initialise an empty installation.</p>'+btn('backup','Download backup','primary')+'</section>'+'<section id="facts"><h3>Facts for scoring</h3><p>Loading…</p></section>'+trashPanel()+evidenceImport()+pictureImport()+analysis.historyPanel()+'<section><h3>Privacy</h3><p>Searches request public job listings. Daily searches and delivery settings stay on this installation, separate from your backup. Google can deliver the daily summary without reading your inbox. '+(ai?'Drafts start from local rules. The assistant and Check duplicates send the text they need to OpenAI, without your name and contact details.':'Drafts are prepared from your profile using local rules.')+' Nothing is submitted to employers.</p><p>Keep your backup private and out of GitHub.</p></section>';
- drawFacts();
+ q('#canvas').innerHTML=top('Keep a personal copy of your workspace.',false)+'<section><h2>'+state.jobs.length+' records</h2><p>Download your career profile, job history, notes and saved drafts in one private JSON file. Use it to initialise an empty installation.</p>'+btn('backup','Download backup','primary')+'</section><section id="aiPanel"><h3>AI</h3><p>Loading…</p></section><section id="facts"><h3>Facts for scoring</h3><p>Loading…</p></section>'+trashPanel()+evidenceImport()+pictureImport()+analysis.historyPanel()+'<section><h3>Privacy</h3><p>Searches request public job listings. Daily searches and delivery settings stay on this installation, separate from your backup. Google can deliver the daily summary without reading your inbox. '+'Drafts start from local rules. While AI is on, the assistant, Check duplicates and the second reading of postings send the text they need to OpenAI, without your name and contact details. Nothing is submitted to employers.</p><p>Keep your backup private and out of GitHub.</p></section>';
+ drawAi();drawFacts();
+}
+// The switch between the app with AI and the app with its written rules only. At the monthly limit the server switches by itself.
+async function drawAi(now){
+ try{now||=await api('ai_status')}catch{now=null}
+ const box=q('#aiPanel');if(!box)return;
+ if(!now){box.innerHTML='<h3>AI</h3><p>Reload the page to see the status.</p>';return}
+ ai=now.state==='on';paused=now.paused;
+ const goesOn='The daily search, scores, email, drafts and PDFs go on with the written rules.';
+ const text={
+  on:'At '+e(now.limit)+' US dollars a month Career Desk switches to its version without AI by itself. '+goesOn,
+  off:goesOn+' Only the chat, the caseworker paragraph and the second reading pause.',
+  limit:'The '+e(now.limit)+' US dollars for '+e(now.month)+' are used up, so Career Desk switched to its version without AI. '+goesOn+' You do not have to do anything.',
+  none:goesOn+' The setup guide shows how to add an OpenAI key.'}[now.state];
+ box.innerHTML='<h3>AI · '+({on:'on',off:'off',limit:'paused until '+e(now.until),none:'not set up'})[now.state]+'</h3>'+
+  (now.state==='none'?'':'<p><b>About '+now.usd.toFixed(2)+' of '+now.limit.toFixed(2)+' US dollars used in '+e(now.month)+'</b></p>')+'<p>'+text+'</p>'+
+  (now.state==='on'||now.state==='off'?'<div class="actions">'+(ai?btn('aiSwitch','Switch AI off','outline','off'):btn('aiSwitch','Switch AI on','primary','on'))+'</div>':'')+
+  (now.state==='none'?'':'<p><b>Second reading (test)</b> · '+now.read+' postings read, '+now.waiting+' waiting. The AI compares each posting once with your CV, in the background. It changes no score.</p>'+
+   (now.read?btn('readings','Download reading results','outline'):''));
 }
 let facts=null;
 async function drawFacts(){
@@ -798,7 +830,7 @@ function materials(){
  const evidence=ai?Tailoring.sources(state.profile,state.evidence):[];
  const source=i=>{const x=Tailoring.sourceOf(draft.tailoring?.refs?.[i],evidence);return x?'<details class="source"><summary>Source · '+e(x.name)+'</summary><p>'+e(Tailoring.sourceText(x))+'</p></details>':''};
  q('#canvas').innerHTML='<div class="editor">'+goBack('Back to role')+'<h1>Application drafts</h1><p>'+e(j.company)+' · '+e(j.title)+'</p><section id="draftReview">'+draftingReport()+'</section><section class="draftPanel"><details class="regenerate"><summary>Change evidence focus · ' +e(draft.focus)+'</summary><p>Rebuilding replaces all three drafts. Save any edits you want to keep first.</p><div class="inline"><label>Evidence focus<select id="focus">'+opts(focus,draft.tailoring?.chosen?draft.focus:'')+'</select></label>'+btn('regenerate','Rebuild drafts')+'</div></details><div class="tabs"'+glide('drafts','Application documents')+'>'+Object.entries(tabs).map(([id,t])=>choice('tab',t,id,id===tab)).join('')+'</div>'+
- (ai?Assistant.panel(chat,draft,tab,{e,btn}):'')+
+ (ai?Assistant.panel(chat,draft,tab,{e,btn}):paused?'<p class="hint">'+e(paused)+'</p>':'')+
  (tab==='cv'?input('tag','Headline',draft.tag)+input('intro','Executive summary',draft.intro,'',4)+draft.bullets.map((t,i)=>input('b'+i,'Highlight '+(i+1),t,'',3)+source(i)).join('')+'<details><summary>Review remaining CV sections</summary>'+Desk.pages(j,state.profile,draft).cv.slice(6+draft.bullets.length).map(r=>r.kind==='page'?'<hr>':'<p class="'+(r.kind==='section'?'eyebrow':'')+'">'+e(r.text)+'</p>').join('')+'</details>':input(tab,tabs[tab],draft[tab],'',tab==='letter'?18:10))+
  '<p>'+(tab==='contact'?'Personalise the message before sending it yourself.':'Check the facts before downloading. After you apply, return to the role and set its stage to Applied.')+'</p><div class="actions draftActions">'+btn('saveDraft','Save drafts','outline')+(tab==='contact'?btn('copy','Copy message','primary'):btn('pdf','Download '+(tab==='cv'?'CV':'letter')+' PDF','primary'))+'</div></section><details><summary>Original posting</summary><p class="posting">'+e(j.description)+'</p></details></div>';
 }
@@ -1522,6 +1554,9 @@ async function action(a,id,update){
  }
  if(['trash','restore','purge'].includes(a))return recordAction(a,id);
  if(a==='saveFacts')return saveFacts();
+ if(a==='aiSwitch'){await drawAi(await api('ai_switch',{on:id==='on'}));return notice(ai?'AI is on.':id==='on'?paused:'AI is off. Career Desk goes on with its written rules.')}
+ if(a==='readings')return download(JSON.stringify((await api('readings')).readings),'Career_Desk_readings_'+today()+'.json','application/json');
+ if(a==='reading'){const {reading}=await api('reading',{id});q('#reading').innerHTML=secondReading(reading);return}
  if(['previewHistory','applyHistory'].includes(a)&&view==='backup')return analysis.historyAction(a);
  if(a.startsWith('an')&&view==='analysis'&&!mode)return analysis.handle(a,id);
  if(['go','add','select','back','draft','edit','existing','later','shortlist','resume'].includes(a)){if(!allow())return;dirty=false}
@@ -1715,7 +1750,7 @@ root.addEventListener('input',ev=>{
 window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue=''}});
 const destination=new URLSearchParams(location.search).get('view');
 root.innerHTML=ui.skeleton(destination==='analysis'?'analysis':'jobs','Opening your workspace…');
-try{const loaded=await api('load');ratings=loaded.ratings||{};state=loaded.state;ai=!!loaded.ai;limits=loaded.limits||{};if(!state)return intro();Desk.personalise(state.profile);
+try{const loaded=await api('load');ratings=loaded.ratings||{};state=loaded.state;ai=!!loaded.ai;paused=loaded.paused||'';limits=loaded.limits||{};if(!state)return intro();Desk.personalise(state.profile);
  if (['find','analysis'].includes(destination))view=destination;
  render();q('#canvas').classList.add('handoff')}
 catch(err){root.textContent='Could not open Career Desk. '+err.message}

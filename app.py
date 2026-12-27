@@ -19,11 +19,12 @@ from threading import RLock
 import gradio as gr
 import site_icons
 from backend.documents import render, log_export, named_role
-from backend import ai, providers, requirements
+from backend import ai, budget, providers, requirements
 from backend.jobs import read_board, import_posting
 from backend.schedule import Search
 from backend.discovery import rate, owner_facts, rejections, company_name, this_year
 from backend.mailer import Mail
+from backend.reading import Readings
 
 ROOT = Path(__file__).resolve().parent
 COMPASS = site_icons.FAVICON
@@ -323,6 +324,13 @@ def check_score_coverage(data):
 
 search = Search(DATA, read, CLOUD)
 mail = Mail(search)
+readings = Readings(DATA, read, search)
+
+
+def ai_status():
+    """The panel "AI" under Your data: the switch, this month's estimated cost and the second reading."""
+    now = budget.status() if os.getenv("OPENAI_API_KEY") else {"state": "none"}
+    return {**now, **readings.status(), "paused": ai.paused()}
 
 
 def command(payload):
@@ -349,7 +357,17 @@ def command(payload):
             return save_facts(payload["facts"], payload["expected"])
         if action == "load":
             data=read()
-            return {"state":data, "ratings":board_ratings(data) if data else {}, "ai":ai.enabled(), "limits":ai.LIMITS}
+            return {"state":data, "ratings":board_ratings(data) if data else {}, "ai":ai.enabled(), "paused":ai.paused(), "limits":ai.LIMITS}
+        if action == "ai_status":
+            return ai_status()
+        if action == "ai_switch":
+            budget.switch(payload["on"] is True)
+            return ai_status()
+        if action == "reading":
+            job = next((job for job in read()["jobs"] if job["id"] == payload["id"]), None)
+            return {"reading": readings.of(job)}
+        if action == "readings":
+            return {"readings": list(readings.rows.values())}
         if action == "chat":
             return ai.chat(payload, read()["profile"]["head"][0])
         if action == "report_paragraph":
@@ -492,6 +510,7 @@ if __name__ == "__main__":
     if not CLOUD and not os.getenv("DESK_USER") and not (DATA / "login.json").exists():
         setup()
     auth = access()
+    budget.FILE = DATA / "ai_usage.json"
     migrate_workspace()
     if CLOUD:
         check_score_coverage(read())
@@ -507,6 +526,7 @@ if __name__ == "__main__":
                 print("Private portfolio images are missing or invalid.", flush=True)
     demo = make_app()
     search.launch()
+    readings.launch()
     demo.launch(app_kwargs=site_icons.app_options(mail.route()),css=(ROOT / "frontend" / "style.css").read_text(), server_name="0.0.0.0" if CLOUD else "127.0.0.1",
                 server_port=int(os.environ.get("PORT", "10000")) if CLOUD else None, share=False,
                 favicon_path=str(COMPASS), auth=auth, auth_message=LOGIN_MESSAGE,
