@@ -13,7 +13,7 @@ I built Career Desk to answer a question I kept asking during my job search in B
 | AI | An optional assistant (OpenAI GPT-6 Luna) writes and changes the CV, letter and outreach message in one chat, improves the ATS match, finds duplicate roles, reads postings that you add and writes one paragraph of the message for the job centre. It also compares each posting with my CV, line by line in the background, and half of the Fit score comes from this reading. Search, the other scores and the checks follow rules you can read in the code, so the app also works without AI. |
 | Who decides | The app recommends and drafts. I check the facts and submit every application myself. |
 | Data | My board stays in a private folder, never in this repository. |
-| Status on 27 December 2026 | Live for my own search. I am now improving the search and the scores, one card at a time. The first tests with [a real posting](#what-the-first-real-test-changed) and with [34 job sites](#add-a-job-you-found-yourself) are done. Also open on the [board](board.md): five real applications with the assistant, then ROI, EU AI Act and GDPR. Those three files hold notes, no results yet. |
+| Status on 27 December 2026 | Live for my own search. I am now improving the search and the scores, one card at a time. The first tests with [a real posting](#what-the-first-real-test-changed) and with [34 job sites](#add-a-job-you-found-yourself) are done. The EU AI Act and GDPR assessments cover the single-user release. The [board](board.md) tracks follow-up checks, five real applications and ROI. |
 
 ![Today shows Sam's next step, the Cedar Works role, with Match 87, Fit 88 and a high Win. Below it are one follow-up, two saved roles and one active application.](screenshots/01_today.png)
 
@@ -78,7 +78,7 @@ The strong roles and long shots are [56 real roles that I labelled](docs/setup_g
 | 5 | Automated tests | [tests](tests), [how to run them](docs/setup_guide.md#run-the-checks) | 176 Python tests and 10 interface checks, run on every push |
 | 6 | Board and decisions | [board.md](board.md), [decision log](decisions/decision_log.md), [approvals](decisions/decision_log.md#approvals) | Current |
 | 7 | ROI and risks | [strategy](strategy/roi_risk_assessment.md) | Planned, with notes |
-| 8 | EU AI Act and GDPR | [EU AI Act](compliance/eu_ai_act_compliance.md), [GDPR](compliance/gdpr_documentation.md) | Planned, with notes |
+| 8 | EU AI Act and GDPR | [EU AI Act](compliance/eu_ai_act_compliance.md), [GDPR](compliance/gdpr_documentation.md) | Assessed for one user. Follow-up checks open. |
 
 <details>
 <summary><strong>What changed since 22 December 2026</strong></summary>
@@ -317,7 +317,7 @@ Never submit the sample documents. Their jobs and achievements are invented. No 
 - **Pictures of your career projects** are in a second private file on the same disk. No draft and no model uses them.
 - **The demo page** holds invented data only and has no connection to my board. What you do there stays in your browser until you close the page. GitHub hosts it and [records the IP addresses of visitors](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) for security.
 
-The [GDPR](compliance/gdpr_documentation.md) and [EU AI Act](compliance/eu_ai_act_compliance.md) reviews have not started. Both files hold notes for them. This page makes no compliance claim.
+The [EU AI Act assessment](compliance/eu_ai_act_compliance.md) explains why ranking jobs for the applicant falls outside the high-risk recruitment category. The [GDPR assessment](compliance/gdpr_documentation.md) rates privacy risk as moderate for one user with AI enabled. Check whether a data protection impact assessment is required before using AI scoring. Purging a role does not remove its separately stored AI reading. These assessments do not certify compliance.
 
 ## 8. Repository map
 
@@ -332,7 +332,7 @@ CareerDesk/
 ├── demo/                     the demo page, the video, subtitles, audio and script
 ├── docs/                     setup, daily search and drafting guides
 ├── strategy/                 ROI and risks (planned)
-├── compliance/               EU AI Act and GDPR (planned)
+├── compliance/               EU AI Act and GDPR assessments
 ├── decisions/                the decision log
 ├── brand/                    the compass logo
 ├── board.md                  open and finished cards
@@ -349,4 +349,4 @@ CareerDesk/
 - **LinkedIn is not part of the daily search.** The app gives you a link to search there.
 - **Scores are unproven.** Win stays a level, not a number, until ten interviews are recorded.
 - **The assistant can be wrong.** The checks find new figures, tools and names, a misspelled employer and internal project names. They cannot see an exaggerated sentence or two true facts joined the wrong way. Read every text before you send it.
-- **Still open:** test the assistant on five real applications, then ROI and risks, EU AI Act and GDPR. The [board](board.md) has the cards.
+- **Still open:** test the assistant on five real applications, measure ROI and review the AI and privacy actions. The [board](board.md) has the cards.

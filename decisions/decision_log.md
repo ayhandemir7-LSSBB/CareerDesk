@@ -59,6 +59,7 @@ D1 to D12 were collected on 23 December 2026 from the commit messages, pull requ
 | D49 | 27 Dec 2026 | The highlights and the letter are built around the must-haves of the AI reading. The results are already stored, so this needs no new request. The AI proposes and the code checks: a must-have becomes the label of a highlight only if the example contains its topics and tools, one without proof is never mentioned, and figures of the posting stay out of the letter. The draft keeps the list, so a later reading never changes it. Without a reading the drafts stay word for word as before. (#39) |
 | D50 | 27 Dec 2026 | Ignore standalone B2B, B2C, B2B2C, B2G, C2C, C2B and D2C when checking figures in drafts and evidence. Keep checking standalone 2B and currency amounts. (#41) |
 | D51 | 27 Dec 2026 | Place Refresh beside Your data. Swipe right on touchscreens to use the current Back button. Preserve the existing unsaved edit checks and leave form controls and horizontal scrolling alone. (#42) |
+| D52 | 27 Dec 2026 | Scope the EU AI Act and GDPR assessments to the applicant-controlled workspace on release ecdc821. Track provider and privacy checks separately. Proposed retention periods are recommendations. No app settings changed. (#43) |
 
 ## Approvals
 
@@ -93,3 +94,4 @@ Nothing goes live without a yes from Ayhan. With a pull request he also approves
 | 27 Dec 2026 | #39 | Merge and deploy, given with the list of tasks | Four tasks in one merge and one deploy: more employers, sort and filter for the lists, CV highlights and a letter that use the AI results without extra cost, and a README section that shows the improvements with numbers. |
 | 27 Dec 2026 | #41 | Implement, merge and deploy | Fix the false 2B warning on PDF export while preserving evidence checks. |
 | 27 Dec 2026 | #42 | Merge and deploy after tests pass | Refresh and touch navigation on long screens. |
+| 27 Dec 2026 | #43 | Merge documentation after checks | Complete the two project assessments. No compliance certification, product changes or deployment. |

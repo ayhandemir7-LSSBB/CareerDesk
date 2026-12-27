@@ -2,7 +2,7 @@
 
 Status: To do > In progress > Review > Approved > Done. Only Ayhan sets Approved and Done.
 
-**27 December 2026:** every feature is merged and live, and everyone can try the [demo](README.md#try-the-demo). Three sprints now improve the search and the scores, one card at a time. Each card ends with a report and Ayhan's yes. The last four open cards need numbers and answers from Ayhan, not code.
+**27 December 2026:** every feature is merged and live, and everyone can try the [demo](README.md#try-the-demo). Three sprints now improve the search and the scores, one card at a time. Each card ends with a report and Ayhan's yes. The two regulatory assessments cover the current single-user release. Follow-up actions remain open.
 
 ## Open
 
@@ -11,8 +11,8 @@ Status: To do > In progress > Review > Approved > Done. Only Ayhan sets Approved
 | EVAL-02 | Test the new Fit on new roles | [docs/daily_search.md](docs/daily_search.md#the-ai-reading) | In progress | Golden set with the new readings first, then the roles that Ayhan saves or dismisses. Keep, adjust or go back on 17 January. |
 | AI-03 | Test the assistant with real applications | [docs/application_drafts.md](docs/application_drafts.md#the-assistant) | To do | Write five applications, note minutes, comments and wrong facts, then keep it, limit it or remove the key |
 | ROI-01 | ROI and risk assessment | [strategy/roi_risk_assessment.md](strategy/roi_risk_assessment.md) | To do | Collect the costs, measure the time per application |
-| AIA-01 | EU AI Act | [compliance/eu_ai_act_compliance.md](compliance/eu_ai_act_compliance.md) | To do | Answer the open questions, start with the notes of 24 December |
-| GDPR-01 | GDPR documentation | [compliance/gdpr_documentation.md](compliance/gdpr_documentation.md) | To do | Answer the open questions, start with the notes of 24 December |
+| AIA-02 | Generated text and provider duties | [EU AI Act assessment](compliance/eu_ai_act_compliance.md) | To do | Confirm the provider role, first-use notice and Article 50 marking through PDF export. Reassess before expanding access. |
+| GDPR-02 | GDPR scope and impact assessment | [Privacy actions](compliance/gdpr_documentation.md#resolve-the-scope-of-ai-scoring-first) | To do | Resolve personal-use scope and German list item 11 before AI scoring. Verify processor terms and transfers, approve retention periods and test deletion across copies. |
 
 ## Done
 
@@ -20,6 +20,7 @@ Ayhan approved each pull request from #14 on in the chat. #1 to #13 were merged 
 
 | Merged | Pull request | Card | Decisions | Approved by Ayhan |
 | --- | --- | --- | --- | --- |
+| 27 Dec 2026 | #43 | EU AI Act assessment (AIA-01) and GDPR documentation (GDPR-01) | D52 | 27 Dec, documentation merge after checks |
 | 27 Dec 2026 | #42 | Refresh and swipe right to go back | D51 | 27 Dec, merge and deploy |
 | 27 Dec 2026 | #41 | PDF export with B2B and similar terms | D50 | 27 Dec, merge and deploy |
 | 27 Dec 2026 | #39 | More employers in the daily search (FIND-02), sort and filter in the lists of roles (LIST-01), highlights and letter built around the must-haves of the reading (DRAFT-01), README section with the biggest improvements (DOC-04) | D47 to D49 | 27 Dec, merge and deploy |

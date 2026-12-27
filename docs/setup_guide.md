@@ -195,4 +195,4 @@ The original board regressions in `tests/test.js` and `tests/test_ui.js` need a 
 
 ## Planned documentation
 
-[ROI and risks](../strategy/roi_risk_assessment.md), [EU AI Act](../compliance/eu_ai_act_compliance.md) and [GDPR](../compliance/gdpr_documentation.md) are outlines with notes. No assessment is complete yet. The [board](../board.md) has the cards. Use fictional or anonymised examples in public documentation.
+Read the [EU AI Act](../compliance/eu_ai_act_compliance.md) and [GDPR](../compliance/gdpr_documentation.md) assessments before enabling AI. They cover one applicant and identify remaining checks. [ROI and risks](../strategy/roi_risk_assessment.md) still needs measured costs and time savings. The [board](../board.md) has the cards. Use fictional or anonymised examples in public documentation.
