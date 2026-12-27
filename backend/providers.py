@@ -99,7 +99,6 @@ CATALOG = {
     "Everphone": ("Personio", "everphone"),
     "voiio": ("Personio", "voiio"),
     "Solactive": ("Personio", "solactive"),
-    "adelphi": ("Personio", "adelphi"),
     "Instaffo": ("Personio", "instaffo"),
     "Ergotopia": ("Personio", "ergotopia"),
     "Accenture": ("Workday", "accenture.wd103.myworkdayjobs.com/AccentureCareers"),
