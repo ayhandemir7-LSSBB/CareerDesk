@@ -43,7 +43,7 @@ FOCUS = {
     'Operational excellence':r'(?:operational|operations|ops) excellence|operationalexcellence|op ex|opex|operative exzellenz|operationale exzellenz|betriebliche exzellenz|excellence (?:manager\w*|lead|specialist)',
     'Continuous improvement':r'continuous (?:process )?improvement\w*|continual improvement|kontinuierlich\w* verbesser\w*|verbesserungsprozess\w*|kaizen|kvp|ci (?:manager|lead|specialist)',
     'Lean Six Sigma':r'lean (?:six|6) sigma|six sigma|6 sigma|sixsigma|lean ?management|lean (?:lead|coach|manager|consultant|expert|transformation|excellence|manufacturing)|lss(?:bb|gb|mbb)?|(?:black|green) belt|leanmanager\w*',
-    'AI transformation':r'ai|genai|generative ai|artificial intelligence|ki|kunstliche intelligenz|agentic|automation|automatisierung\w*|n8n|deployment (?:strategists?|lead)',
+    'AI transformation':r'ai|evals|genai|generative ai|artificial intelligence|ki|kunstliche intelligenz|agentic|automation|automatisierung\w*|n8n|deployment (?:strategists?|lead)',
     'Strategy & operations':r'operations?|ops|s o|business strategy|strategy execution|strategic (?:initiatives|planning|projects)|business planning|business steering|geschaftsprozess\w*|betriebsleiter\w*',
     'Customer experience':r'customer (?:experience|excellence|support|care|journey|service|operations)|cx|service (?:quality|delivery|excellence)|contact cent(?:er|re)|partner support|kundenservice\w*|kundenerlebnis\w*',
     'Transformation & change':r'transformation\w*|change (?:management|manager|lead)|organisational effectiveness|digitalisierung\w*|digitali[sz]ation|operating model',
@@ -580,6 +580,10 @@ def rate(j, *, allow_partial=False, facts=None, rejections=0):
     local=PLACES[0] in geo
     remote=PLACES[2] in geo
     eligibility=screening.assess(j)
+    # A level of German that the CV shows is met. It stays visible on the role.
+    level=re.search(r'German ([ABC][12]) required',eligibility['language'])
+    if level and facts and facts.get('german','')>=level[1].lower():
+        eligibility={**eligibility,'languageState':'ok','language':eligibility['language']+' · in your CV'}
     blocked='blocked' in (eligibility['languageState'],eligibility['locationState'])
     screens=[]
     checks=[]
