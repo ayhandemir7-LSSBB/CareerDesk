@@ -1,20 +1,46 @@
-import json, sys, traceback
+"""Temporary check: what the Workday sites allow and how they answer. Prints public job data only."""
+import sys, time
 sys.path.insert(0, '.')
 import requests
-from backend import discovery as d, providers
-for name in sys.argv[1].split('|'):
-    provider, slug = d.BOARDS[name]
+from backend import discovery as d
+
+APP = {'User-Agent': 'CareerDesk/1.0 (personal job search)'}  # the same name as in discovery.download()
+work = [(n, *s.split('/')) for n, (p, s) in d.BOARDS.items() if p == 'Workday']
+
+
+def ask(host, site, offset, headers):
+    r = requests.post(f"https://{host}/wday/cxs/{host.split('.')[0]}/{site}/jobs",
+                      json=dict(appliedFacets={}, limit=20, offset=offset, searchText='Berlin'),
+                      timeout=20, allow_redirects=False, headers=headers)
     try:
-        rows = list(d.employer(name, provider, slug)); print('OK', name, len(rows), [(r['title'][:50], r['location']) for r in rows[:3]])
-    except Exception as error:
-        print('FAILED', name, type(error).__name__, str(error)[:200], '|', traceback.format_exc().strip().splitlines()[-3][:160])
-    if provider == 'Workday':
-        host, site = slug.split('/')
-        for offset in (0, 20):
-            r = requests.post(f"https://{host}/wday/cxs/{host.split('.')[0]}/{site}/jobs", json=dict(appliedFacets={}, limit=20, offset=offset, searchText='Berlin'), timeout=20, allow_redirects=False)
-            try: data = r.json()
-            except ValueError: data = {}
-            jobs = data.get('jobPostings') or []
-            print('   offset', offset, 'status', r.status_code, r.headers.get('content-type'), 'location', r.headers.get('location'), 'total', data.get('total'), 'jobs', len(jobs), 'keys', sorted({tuple(sorted(j)) for j in jobs}, key=str)[:4])
-            for j in jobs[:2] + [j for j in jobs if 'title' not in j or 'externalPath' not in j][:2]: print('      ', json.dumps(j)[:300])
-            if r.status_code != 200: print('      ', r.text[:200].replace('\n', ' '))
+        data = r.json()
+    except ValueError:
+        data = {}
+    return r, data
+
+
+for name, host, site in work:
+    r = requests.get(f'https://{host}/robots.txt', headers=APP, timeout=20)
+    print('ROBOTS', name, r.status_code, r.text[:700].replace('\n', ' / ') if r.status_code == 200 else '')
+    time.sleep(1)
+for label, headers in (('app name', APP), ('default', {})):
+    for name, host, site in work:
+        r, data = ask(host, site, 0, headers)
+        print('ASK', label, name, r.status_code, 'total', data.get('total'), '| retry-after', r.headers.get('retry-after'),
+              '| server', r.headers.get('server'), '| keys', sorted((data.get('jobPostings') or [{}])[0]))
+        time.sleep(2)
+name, host, site = next(w for w in work if w[0] == 'Accenture')
+seen = 0
+for offset in range(0, 240, 20):
+    for wait in (0, 10, 30):
+        time.sleep(wait)
+        r, data = ask(host, site, offset, APP)
+        if r.status_code != 429:
+            break
+        print('   429 at', offset, 'after waiting', wait, r.headers.get('retry-after'))
+    jobs = data.get('jobPostings') or []
+    seen += len(jobs)
+    print('PAGE', offset, r.status_code, data.get('total'), len(jobs), [j['title'][:45] + ' @' + j['externalPath'].split('/')[2] for j in jobs[:2]])
+    if not jobs:
+        break
+print('seen', seen)

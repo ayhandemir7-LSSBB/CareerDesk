@@ -19,4 +19,4 @@ jobs:
       - run: pip install -r requirements.txt
       - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends fonts-liberation
       - name: Debug
-        run: python debug_feeds.py "GEA|adelphi|4flow|Accenture|Circle K|eBay|Springer Nature|Ecolab|Takeda"
+        run: python debug_feeds.py
