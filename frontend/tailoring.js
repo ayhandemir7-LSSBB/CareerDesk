@@ -174,7 +174,59 @@ const Tailoring = (() => {
     return numbers.some(n=>metrics(b.claim).includes(n))||similarity(a.claim,b.claim)>.54;
   }
   const capital=s=>s.charAt(0).toUpperCase()+s.slice(1);
+
+  // The findings of the AI reading: the must-haves of the posting and, for each one, the CV line that proves it.
+  // The examples that tell the same story as this line answer the must-have. This needs no new request.
+  // The draft keeps the list, so a later reading never changes a saved draft.
+  const told=x=>[x.claim,x.story,x.detail].join(' ');
+  const longWords=s=>new Set(norm(s).split(' ').filter(w=>w.length>4||/\d/.test(w)));
+  function twins(p,line,evidence){
+    const at=p.sections.findIndex(([kind,text])=>kind==='bullet'&&sentence(clean(text))===sentence(clean(line))), words=longWords(line);
+    const same=x=>{const own=longWords(told(x)), n=[...words].filter(w=>own.has(w)).length;return n>4&&n>=.35*Math.min(words.size,own.size)};
+    const found=at<0?[]:evidence.filter(x=>x.section===at||x.id==='experience-'+at||same(x)), projects=found.filter(x=>x.kind==='Project');
+    return projects.length?projects:found; // a project tells the story better than the CV line itself
+  }
+  const answers=(needs,p,evidence)=>needs.filter(n=>n.status!=='unread')
+    .map(n=>n.ids?n:{label:clean(n.label),status:n.status,ids:twins(p,n.proof,evidence).map(x=>x.id)});
+  // The AI proposes, the code checks. Without a CV line, only a common topic connects a must-have with an example.
+  // It becomes the label of a highlight only if the example contains every topic and tool in it.
+  const paper=/\b(?:degree|qualification|certificat\w*|diploma|belt|english|german|french)\b/; // no example proves these
+  const everyday=/^(?:experience|knowledge|skills?|expertise|understanding|strong|proven|relevant|related|practical|across|with|from|through|complex|environments?|professional|successful|significant|deep|solid)$/;
+  function connect(need,x){
+    const plain=norm(need.label), linked=need.ids.includes(x.id);
+    if(need.status==='missing'||paper.test(plain)||!linked&&(need.ids.length||/\byears?\b/.test(plain)))return [];
+    const topics=dictionary.filter(t=>t.re.test(plain)), words=plain.split(' ').filter(w=>w.length>3&&!everyday.test(w));
+    const claim=norm(x.claim), own=norm([told(x),...x.tags].join(' '));
+    const inTopics=text=>topics.filter(t=>t.re.test(text)).length, inWords=text=>words.filter(w=>(' '+text).includes(' '+w.slice(0,5))).length;
+    const common=linked?inTopics(own)+inWords(own):inTopics(claim)&&inTopics(claim)+inTopics(norm(x.story));
+    if(!linked&&!common)return [];
+    return [{...need,linked,common,fits:need.status==='met'&&inTopics(claim)+inWords(claim)>0&&inTopics(own)===topics.length&&
+      need.label.length<=60&&!/[\d:;—]| or /.test(need.label)&&!person.test(need.label)&&!task.test(need.label)&&!!wanted(need.label)}];
+  }
+  const strongest=(a,b)=>(b.status==='met')-(a.status==='met')||b.linked-a.linked||b.common-a.common;
+  // "Turn insights into plans" is a task, "Scaling programmes" an activity and "Lean methods" a thing. Each needs its own sentence.
+  const task=/^(?:turn|own|build|question|lead|influence|present|translate|structure|use|apply|develop|drive|manage|define|create|maintain|take|identify|improve|analy[sz]e|work|run|deliver|coach|communicate|track|write|shape|scale|stay|establish|ensure|guide|connect|make|set|bring|oversee|coordinate|implement|optimi[sz]e|facilitate|prioriti[sz]e|balance)\b(?!-| (?:records?|generation|qualification|experience|cases?|management)\b)/i;
+  const activity=/^(?!engineering|consulting|learning|marketing|manufacturing|operating|training|coaching|reporting|planning|buying|pricing|sourcing|understanding|outstanding|convincing)[a-z-]+ing\b(?!.* (?:skills|experience|knowledge|expertise)$)/i;
+  const person=/\b(?:professional|advis[eo]r|builder|leader|consultant)$/i;
+  const single=/\b(?:model|degree|qualification|certification|certificate|background|toolkit|mindset|approach|environment)$/i;
+  const proper=/^(?:English|German|French|Turkish|Lean|Kaizen|Agile|Scrum|Microsoft)$/;
+  // A must-have inside a sentence, or nothing if it does not fit into one. The figures of the posting
+  // stay out of the letter, because every figure there must be the applicant's own.
+  function wanted(label){
+    let s=label.replace(/^(?:\S*\d\S*(?: (?:to|-|–) \S+)?|(\w+)) years?[’']? (?!and |or )(?:(in|of) )?/i,(_,number,word)=>(number||'several')+' years '+(word||'of')+' ');
+    const [first,second='']=s.split(/[\s,]+/), tail=s.split(/ (?:into|to) /)[1], name=/^[A-Z][a-z]/.test(second)&&!proper.test(second);
+    if(/^(?:interest|willing|ability|passion|curiosity)/i.test(s)||/[\d:;—]/.test(s)||tail&&!task.test(s)&&!task.test(tail))return '';
+    if(!name&&!proper.test(first)&&!/[A-Z].*[A-Z]|\d/.test(first)&&!specifics.some(n=>s.startsWith(n)))s=s[0].toLowerCase()+s.slice(1);
+    if(task.test(s))return 'someone to '+s;
+    if(activity.test(s))return 'experience in '+s;
+    const head=s.split(/ (?:in|of|with|for|across|on|beyond|and|or) /)[0], article=/^(?:[aeio]|u(?!ni))/i.test(s)?'an ':'a ';
+    return person.test(head)||person.test(s)||single.test(head)||single.test(s)?article+s:s;
+  }
   function highlight(x,used){
+    if(x.answer&&!(x.kind==='Experience'&&x.claim.includes(':'))){
+      const text=stripLabel(x.claim);
+      return capital(x.answer)+': '+(verb.test(text)?text[0].toLowerCase()+text.slice(1):text);
+    }
     if(x.kind==='Profile'||x.claim.includes(':'))return x.claim;
     const topic=x.keywords.find(k=>!used.has(k)&&concepts.some(c=>c[0]===k));
     if(!topic)return x.claim;
@@ -182,9 +234,9 @@ const Tailoring = (() => {
     const text=verb.test(x.claim)?x.claim[0].toLowerCase()+x.claim.slice(1):x.claim;
     return capital(topic)+': '+text;
   }
-  function rank(j,p,evidence,analysis,lead,chosen) {
+  function rank(j,p,evidence,analysis,lead,chosen,needs=[]) {
     const title=tokenSet(j.title), description=tokenSet(j.description), ids=p.themes.find(t=>t.name===lead.name)?.stories||[];
-    const rows=[...evidence];
+    const rows=needs.length?evidence.filter(x=>x.kind!=='Experience'||twins(p,x.claim,evidence).includes(x)):[...evidence];
     const titleText=norm(j.title);
     const vocabulary=rows.map(x=>tokenSet(x.claim));
     const frequency=new Map();
@@ -210,14 +262,18 @@ const Tailoring = (() => {
       const aligned=ids.includes(source.id)?6:focus?1:0;
       source.score=source.relevance+titleHits*9+quality+Math.min(8,supporting)+(chosen&&focus?28:aligned);
       if(!direct.length&&overlap<2.8)source.relevance=0;
+      source.needs=needs.flatMap(n=>connect(n,source)).sort(strongest);
+      if(source.needs.length)source.relevance=Math.max(1,source.relevance);
     }
-    const selected=[], covered=new Set();
+    const selected=[], covered=new Set(), answered=new Set();
     while(rows.length&&selected.length<4){
       const value=x=>{
         const fallback=!x.relevance&&!(chosen&&ids.includes(x.id));
         const fresh=core.filter(t=>x.keywords.includes(t.name)&&!covered.has(t.name));
         const bonus=fresh.reduce((n,t)=>n+(t.kind==='required'?18:t.score+4),0);
-        return x.score+(selected.length?bonus:0)-(fallback?50:0);
+        // A must-have that no earlier example answers counts most. The AI saw the proof for it in this example.
+        const proven=x.needs.filter(n=>!answered.has(n.label)).reduce((n,t)=>n+(t.status!=='met'||!t.linked?6:t.common?20:10),0);
+        return x.score+(selected.length?bonus:0)+Math.min(40,proven)-(fallback?50:0);
       };
       rows.sort((a,b)=>value(b)-value(a));
       const next=rows.shift();
@@ -225,7 +281,10 @@ const Tailoring = (() => {
       if(!next.relevance&&next.kind!=='Profile'&&!(chosen&&ids.includes(next.id)))continue;
       selected.push(next);
       next.keywords.forEach(k=>covered.add(k));
+      next.answer=next.needs.find(n=>n.fits&&!answered.has(n.label))?.label;
+      next.needs.forEach(n=>answered.add(n.label));
     }
+    if(needs.length)selected.sort((a,b)=>!!b.answer-!!a.answer);
     // Preserve a protected figure when its only source is a profile highlight.
     const fixed=p.sections.map(x=>x[1]).join(' ');
     const locked=new Set();
@@ -347,11 +406,34 @@ const Tailoring = (() => {
       'At '+company+', I would '+top.action+'.'+(second?' From there, I would '+second.action+'.':''),
       'I would welcome the chance to discuss how your team measures success in '+top.name+'.'];
   }
-  function create(j,p,extra,lead,chosen) {
+  // The middle of the letter with an AI reading: up to three must-haves by name, each with its example, then what the CV
+  // proves in another place, such as a degree or the years in an area. A must-have without proof is never mentioned.
+  function middle(selected,linked,others){
+    const used=new Set(), rows=[];
+    for(const {x,need} of selected.flatMap(x=>x.needs.map(need=>({x,need}))).sort((a,b)=>strongest(a.need,b.need))){
+      const what=wanted(need.label), met=need.status==='met', someone=person.test(what)||what.startsWith('someone');
+      if(!what||rows.length>2||used.has(need.label)||rows.some(r=>r.x===x||!r.met))continue; // one partly proven must-have is enough
+      used.add(need.label);
+      const start=someone?['You need ','You also need ','Finally, you need ']:['You ask for ','You also ask for ','The third point is '];
+      rows.push({x,met,text:start[rows.length]+what+'. '+(met?'':'The closest work I can show is this. ')+voice(x)});
+    }
+    const more=others.filter(x=>x&&!rows.some(r=>r.x===x)).map(voice), met=rows.filter(r=>r.met).length;
+    const facts=distinct(linked.filter(n=>n.status==='met'&&!n.ids.length&&!used.has(n.label)).map(n=>wanted(n.label)))
+      .filter(s=>s&&!/^someone|^(?:several years of )?(?:(?:relevant|related|professional|practical|progressive) )+experience$/.test(s)).slice(0,3);
+    return [met>1?capital(counts[met])+' points in your posting match work I have already done.':'',
+      ...[...rows.map(r=>r.text),...more].slice(0,Math.max(2,rows.length)),
+      facts.length?'Your posting '+(rows.length?'also ':'')+'names '+(facts.length>1?facts.slice(0,-1).join(', ')+', and ':'')+facts.at(-1)+
+        '. I meet '+(facts.length>1?'these points':'this point')+(rows.length?' as well.':'.'):''];
+  }
+  function create(j,p,extra,lead,chosen,needs=[]) {
     const analysis=analyse(j);
     const evidence=sources(p,extra);
-    const selected=rank(j,p,evidence,analysis,lead,chosen);
+    const linked=answers(needs,p,evidence);
+    const selected=rank(j,p,evidence,analysis,lead,chosen,linked);
     const actions=analysis.items.filter(t=>t.action&&t.kind!=='optional');
+    // The first steps come from the title, then from the must-haves, then from the rest of the posting.
+    const first=t=>t.kind==='title'?2:Number(linked.some(n=>t.re.test(norm(n.label))));
+    if(linked.length)actions.sort((a,b)=>first(b)-first(a));
     const aims=actions.filter(t=>!['AI delivery','stakeholder management'].includes(t.name)||actions.length<3);
     const top=aims[0]||actions[0], second=aims[1]||actions.find(a=>a!==top);
     const focus=list([top,second].filter(Boolean).map(t=>t.name));
@@ -379,14 +461,14 @@ const Tailoring = (() => {
       other.find(x=>x.story&&second&&x.keywords.includes(second.name)&&!example.keywords.includes(second.name))||
       other.find(x=>x.story&&x.keywords.some(k=>!example.keywords.includes(k)))||other.find(x=>x.story)||other[0];
     const greeting=company.length<=30&&/^[\p{L}\d .&'-]+$/u.test(company)?'Dear '+company+' Hiring Team,':'Dear Hiring Team,';
-    const letter=[greeting,opening,
-      voice(example),voice(next),plan,close,'Best regards,\n'+p.head[0]].filter(Boolean).join('\n\n');
+    const [match,...stories]=linked.length?middle(selected,linked,[example,next]):['',voice(example),voice(next)];
+    const letter=[greeting,[opening,match].filter(Boolean).join(' '),...stories,plan,close,'Best regards,\n'+p.head[0]].filter(Boolean).join('\n\n');
     const contact=['Hi [name],','I saw the '+title+' role at '+company+'. '+voice(example),
       'Would you be open to a short conversation about '+(focus||'the team’s priorities')+'?',
       'Best,\n'+p.head[0].split(' ')[0]].join('\n\n');
     const used=new Set();
     return {tag,intro,letter,contact,bullets:selected.map(x=>highlight(x,used)),focus:lead.name,
-      tailoring:{version:2,posting:signature(j),point:lead.point,chosen:!!chosen,refs:selected.map(x=>x.id),
+      tailoring:{version:2,posting:signature(j),point:lead.point,chosen:!!chosen,refs:selected.map(x=>x.id),...(linked.length?{needs:linked}:{}),
         sections:sectionsFor(p,analysis,selected,evidence.filter(x=>x.detail))}};
   }
   const grams = text=>{
@@ -455,10 +537,11 @@ const Tailoring = (() => {
     });
   }
   // The assistant gets the closest examples, not the whole profile.
-  function closest(j,p,d,extra=[],limit=20){
+  function closest(j,p,d,extra=[],needs=[],limit=20){
     const rows=sources(p,extra), lead=p.themes.find(t=>t.name===d.focus)||p.themes[0], used=(d.tailoring.refs||[]).flatMap(id=>id.split('+'));
-    rank(j,p,rows,analyse(j),{...lead,point:d.tailoring.point},d.tailoring.chosen);
-    return rows.sort((a,b)=>used.includes(b.id)-used.includes(a.id)||b.score-a.score).slice(0,limit);
+    rank(j,p,rows,analyse(j),{...lead,point:d.tailoring.point},d.tailoring.chosen,needs);
+    const proves=x=>x.needs.some(n=>n.linked); // the examples behind the must-haves are always among them
+    return rows.filter(x=>x.needs).sort((a,b)=>used.includes(b.id)-used.includes(a.id)||proves(b)-proves(a)||b.score-a.score).slice(0,limit);
   }
   function review(j,p,d,extra=[],history=[]) {
     const front=[d.intro,...d.bullets].join(' ');
@@ -469,14 +552,15 @@ const Tailoring = (() => {
     const current=coverage(j,full);
     // Compare manual edits with the current evidence, never a self-asserted approval flag.
     const lead=p.themes.find(t=>t.name===d.focus);
-    const original=d.tailoring&&lead?create(j,p,extra,{...lead,point:d.tailoring.point},d.tailoring.chosen):null;
+    const original=d.tailoring&&lead?create(j,p,extra,{...lead,point:d.tailoring.point},d.tailoring.chosen,d.tailoring.needs):null;
     const edited=!!original&&(d.intro!==original.intro||d.tag!==original.tag||d.letter!==original.letter||JSON.stringify(d.bullets)!==JSON.stringify(original.bullets)||JSON.stringify(sections)!==JSON.stringify(original.tailoring.sections));
     const refs=d.bullets.map((claim,i)=>{
       const ref=sourceOf(d.tailoring?.refs?.[i],evidence)||evidence.find(x=>x.claim===claim);
       const generated=!!original&&original.tailoring.refs[i]===ref?.id&&original.bullets[i]===claim;
       const verified=!!ref&&(ref.claim===claim||generated||!!d.tailoring?.ai&&linked(claim,ref));
-      const matching=analysis.items.filter(t=>t.re.test(norm(claim))).map(t=>t.name);
-      return {id:ref?.id,name:ref?.name||'Manual text',verified,matching};
+      const answering=(d.tailoring?.needs||[]).filter(n=>n.status!=='missing'&&ref?.id.split('+').some(id=>n.ids.includes(id))).map(n=>n.label);
+      const matching=[...answering,...analysis.items.filter(t=>t.re.test(norm(claim))).map(t=>t.name)];
+      return {id:ref?.id,name:ref?.name||'Manual text',verified,matching,answering};
     });
     const overlap=nearest(j,d,history);
     const stale=!!d.tailoring&&d.tailoring.posting!==signature(j);
@@ -512,8 +596,11 @@ const Tailoring = (() => {
       ['Linked highlights',refs.filter(x=>x.verified).length/Math.max(1,refs.length),15]
     ].filter(x=>x[1]!=null);
     const score=current.core.total?Math.round(100*dimensions.reduce((n,x)=>n+x[1]*x[2],0)/dimensions.reduce((n,x)=>n+x[2],0)):null;
-    return {score,dimensions,refs,overlap,flags,unknown,stale,edited,matched:matched.map(x=>x.name),...current};
+    // Where the draft answers each must-have of the AI reading. The letter names it or tells its example.
+    const needs=(d.tailoring?.needs||[]).map(n=>({...n,where:n.status==='missing'?[]:[...refs.flatMap((r,i)=>r.answering.includes(n.label)?['Highlight '+(i+1)]:[]),
+      ...(wanted(n.label)&&d.letter.includes(wanted(n.label))||matched.some(x=>n.ids.includes(x.id))?['Letter']:[]),...(n.ids.length?[]:['Rest of the CV'])]}));
+    return {score,dimensions,refs,overlap,flags,unknown,stale,edited,needs,matched:matched.map(x=>x.name),...current};
   }
-  return {create,analyse,review,coverage,similarity,body,sources,pack,signature,display,roleName,norm,sourceText,sourceOf,missing,linked,skillRows,closest};
+  return {create,analyse,answers,review,coverage,similarity,body,sources,pack,signature,display,roleName,norm,sourceText,sourceOf,missing,linked,skillRows,closest};
 })();
 if(typeof module!=='undefined')module.exports=Tailoring;

@@ -8,7 +8,7 @@
 
 | Fact | Source |
 | --- | --- |
-| Search, first drafts, Match and half of Fit follow written rules. With AI off, all scores do. | [backend](../backend), [drafting code](../frontend/tailoring.js) |
+| Search, Match and half of Fit follow written rules. First drafts do too. Once a posting is read, they are built around the must-haves that the model found. With AI off, everything follows the rules. | [backend](../backend), [drafting code](../frontend/tailoring.js) |
 | Since 24 December 2026, an optional assistant writes and changes the CV and letter and marks duplicate roles. Since 25 December it also finds the employer, title and place in a posting that the applicant adds. Since 27 December it turns a short note into one paragraph of a message to the job centre and reads each posting line by line in the background. Half of the Fit score comes from this reading. The code calculates the score, not the model. It uses GPT-6 Luna, a general-purpose model from OpenAI. | [connection](../backend/ai.py), [rules for the model](../backend/assistant_prompt.md) |
 | The applicant uses the app for their own search. No employer uses it to select people. | [README](../README.md) |
 | A person checks every draft and submits every application. The assistant cannot change the board, save a draft, delete or send anything. Its readings are in a file of their own. | [Application drafts](../docs/application_drafts.md#the-assistant) |

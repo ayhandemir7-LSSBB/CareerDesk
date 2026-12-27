@@ -36,10 +36,11 @@ const Desk=(()=>{
    const verdict=issues.length?'Check first':!evidence.length?'Low overlap':priority>=48?'Prioritise':'Review';
    return {issues,checks,evidence,priority,verdict,ranking};
  }
- function draft(j,p,choice,extra=[]){
+ // needs: the must-haves of the AI reading, if there is one.
+ function draft(j,p,choice,extra=[],needs=[]){
    const ranking=assess(j).ranking;
    const lead=themes.find(t=>t.name===choice)||ranking.find(t=>j.title.match(t.re))||ranking[0];
-   return writer().create(j,p,extra,lead,choice);
+   return writer().create(j,p,extra,lead,choice,needs);
  }
  function pages(j,p,d){
    const header=[['name',p.head[0].toUpperCase()],['tag',d.tag],['contact',p.head[2]],['links',p.head[3]]];
