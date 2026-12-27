@@ -89,13 +89,17 @@ def safe(url):
         return bool(u.scheme=='https' and u.hostname and not u.username and not u.password and not re.search(r'[\s\\]',url))
     except (TypeError,ValueError,AttributeError): return False
 
-LEGAL = r'\b(?:g?gmbh|mbh|se|ag|kg|kgaa|ug|ohg|co|e v|eg|inc|llc|plc|ltd|limited|bv|nv|sarl|sas|wpg|group|gruppe|deutschland|germany|(?:korperschaft|anstalt|stiftung) des offentlichen rechts)\b'
+LEGAL = r'\b(?:g?gmbh|mbh|se|ag|kg|kgaa|ug|ohg|co|e v|eg|inc|llc|plc|ltd|limited|bv|nv|sarl|sas|wpg|group|gruppe|deutschland|germany|dach|(?:korperschaft|anstalt|stiftung) des offentlichen rechts)\b'
 
 def company_name(name):
-    """Sample, Sample SE and Sample (Berlin) are one employer."""
-    name=norm(str(name or '').split(' (')[0]).replace('pricewaterhousecoopers','pwc')
+    """Sample, Sample SE and Sample (Berlin) are one employer. Some sources add a time stamp."""
+    name=norm(re.sub(r'_\d{4}-\d\d-\d\d.*','',str(name or '')).split(' (')[0]).replace('pricewaterhousecoopers','pwc')
     short=' '.join(re.sub(LEGAL,' ',name).split())
     return re.sub(r'linkedin$','',short).strip() or name
+
+def company_key(name):
+    """For comparing: Sample Works and SampleWorks are one employer."""
+    return company_name(name).replace(' ','')
 
 def role_name(title):
     title=re.sub(r'\b(?:[mfwdx] [mfwdx] (?:[mfwdx]|div)|[mfw] [mfwdx]|all genders?|gn|gnb)\b',' ',norm(title))
@@ -113,7 +117,7 @@ def listing_numbers(url):
 JOB_BOARDS = r'(?:^|\.)(?:arbeitsagentur|stepstone|linkedin|indeed|glassdoor|arbeitnow|berlinstartupjobs|remotive|jobicy|adzuna|xing)\.(?:de|com)$'
 
 def role_key(j):
-    return company_name(j.get('company')),role_name(j.get('title'))
+    return company_key(j.get('company')),role_name(j.get('title'))
 
 def index_roles(rows):
     """Group roles by employer and title, so a large search stays quick."""
@@ -740,14 +744,14 @@ def rejections(jobs,today):
     for j in jobs:
         day=re.match(r'\d{4}-\d{2}-\d{2}',str(j.get('date') or ''))
         if j.get('stage')=='rejected' and day and 0<=(today-datetime.fromisoformat(day[0]).date()).days<=REMEMBER:
-            name=company_name(j['company'])
+            name=company_key(j['company'])
             counts[name]=counts.get(name,0)+1
     return counts
 
 def rated_report(report,facts=None,history=None,reading=lambda job:None):
     results=[]
     for j in report['jobs']:
-        item=dict(j,scores=rate(j,facts=facts,rejections=(history or {}).get(company_name(j['company']),0),reading=reading(j)))
+        item=dict(j,scores=rate(j,facts=facts,rejections=(history or {}).get(company_key(j['company']),0),reading=reading(j)))
         item['tier']=tier(item)
         results.append(item)
     results.sort(key=priority,reverse=True)

@@ -24,6 +24,7 @@ Each line of `must_haves` names one requirement, whether the CV proves it and th
 2. In the letter, name the must-have in the sentence that leads to its example, in the posting's words.
 3. For one that is partly proven, say what comes closest. Never present it as met.
 4. Never claim one that is not proven. At most one may appear in the letter, as the honest gap.
+5. Never write about a gap in something the posting calls optional, ideal, preferred or a plus.
 
 ## Word counts
 
@@ -65,7 +66,7 @@ About 330 words in total. First person. Leave a blank line between paragraphs. N
 2. Opening, 45 to 95 words. Start with the employer's problem or goal, then link it to the applicant's experience. Never start with "I am applying".
 3. The closest matching programme, 100 to 170 words. This is the longest paragraph. Say what was wrong, which method was used, what changed and what the result was.
 4. A second proof from different work, or how the applicant works with senior stakeholders, 35 to 80 words.
-5. Only if it helps: one named requirement from the posting, answered directly. If the evidence does not cover it, name the gap honestly and say what comes closest. Up to 70 words. Never list several gaps. The others belong in `reply`.
+5. Only if it helps: one named must-have of the posting, answered directly. If the evidence does not cover it, name the gap honestly and say what comes closest. Up to 70 words. Never list several gaps. The others belong in `reply`.
 6. One closing sentence that starts with "I would welcome the opportunity to discuss how".
 7. "Sincerely," and on the next line "[name]". Keep the placeholder. The app fills in the name.
 

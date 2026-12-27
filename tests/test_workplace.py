@@ -64,6 +64,8 @@ class Eligibility(unittest.TestCase):
             "You communicate well in English and German (other languages are a plus).",
             "Sehr gute mündliche Ausdrucksfähigkeit in deutscher und englischer Sprache.",
             "Englisch B2 und Deutsch fließend.",
+            "Exzellente Deutschkenntnisse (Polnischkenntnisse von Vorteil, aber nicht erforderlich)",
+            "Fluent German (French is a plus)",
         ):
             with self.subTest(phrase=phrase):
                 s = d.rate(role(text=EN + " " + phrase))
@@ -91,6 +93,8 @@ class Eligibility(unittest.TestCase):
             "German and additional European languages are a plus.",
             "We support you with a German course.",
             "Fluent German and/or French is preferred.",
+            "Deutschkenntnisse (von Vorteil)",
+            "Languages (German or French are a plus)",
         ):
             with self.subTest(phrase=phrase):
                 s = d.rate(role(text=EN + " " + phrase))
@@ -102,7 +106,9 @@ class Eligibility(unittest.TestCase):
             ("German B1 is required.", "German B1 required"),
             ("Deutschkenntnisse (mind. B2) in Wort und Schrift.", "German B2 required"),
             ("English C1 and B2 German required.", "German B2 required"),
+            ("Gute Polnischkenntnisse und Deutschkenntnisse (mindestens B2) oder sehr gute Deutschkenntnisse (Polnisch von Vorteil)", "German B2 required"),
             ("English and French and/or German speaker.", "Check the German level"),
+            ("Fluent German (or French) required.", "Check the German level"),
             ("Near-native English and working knowledge of German.", "Check the German level"),
         ):
             with self.subTest(phrase=phrase):
