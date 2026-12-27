@@ -230,7 +230,7 @@ class TestActions(unittest.TestCase):
         saved = app.STATE.read_bytes()
         good = ["Operations: Lean"]
         for lines, expected, words in ((["No colon"], 1, "such as"), ([], 1, "such as"), (["Tools: " + "x" * 141], 1, "such as"), (good * 9, 1, "such as"),
-                                       (["Tools: SQL — Excel"], 1, "em dashes"), (good, 0, "Reload")):
+                                       (["Tools: SQL \u2014 Excel"], 1, "em dashes"), (good, 0, "Reload")):
             self.assertIn(words, app.command({"action": "save_skills", "lines": lines, "expected": expected})["error"])
             self.assertEqual(app.STATE.read_bytes(), saved)
         with patch.object(app, "render", side_effect=ValueError("Page 2 overflows")):  # the CV must stay on two pages
