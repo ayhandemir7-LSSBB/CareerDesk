@@ -22,7 +22,7 @@ from backend.documents import render, log_export, named_role
 from backend import ai, budget, providers, requirements
 from backend.jobs import read_board, import_posting
 from backend.schedule import Search
-from backend.discovery import rate, owner_facts, rejections, company_name, this_year
+from backend.discovery import rate, owner_facts, rejections, company_key, this_year
 from backend.mailer import Mail
 from backend.reading import Readings
 
@@ -277,7 +277,7 @@ def board_ratings(data):
     for job in data["jobs"]:
         # An entry never counts against itself.
         own = rejections([job], date.today())
-        count = history.get(company_name(job.get("company")), 0) - sum(own.values())
+        count = history.get(company_key(job.get("company")), 0) - sum(own.values())
         result[job["id"]] = board_rating(job, facts, count, readings.score(job))
     return result
 

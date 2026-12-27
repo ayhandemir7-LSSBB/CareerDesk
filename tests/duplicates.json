@@ -102,5 +102,38 @@
     "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/10000-1200000005-S"
    }
   ]
+ },
+ {
+  "saved": {
+   "company": "Sample Works",
+   "title": "Process Manager",
+   "location": "Berlin",
+   "url": "",
+   "stage": "rejected"
+  },
+  "same": [
+   {
+    "company": "SampleWorks",
+    "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/10000-1200000006-S"
+   },
+   {
+    "company": "Sample Works DACH",
+    "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/10000-1200000006-S"
+   },
+   {
+    "company": "Sample Works Group_2026-12-23-21:48:29.346",
+    "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/10000-1200000006-S"
+   }
+  ],
+  "different": [
+   {
+    "company": "Sample",
+    "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/10000-1200000006-S"
+   },
+   {
+    "company": "Sample Workshop",
+    "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/10000-1200000006-S"
+   }
+  ]
  }
 ]

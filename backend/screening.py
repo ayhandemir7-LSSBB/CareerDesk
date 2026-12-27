@@ -60,10 +60,20 @@ _OTHER = r"(?:french|spanish|italian|dutch|polish|any other language)"
 CHECK_GERMAN = rf"\bgerman (?:and )?or {_OTHER}\b|\b{_OTHER} (?:and )?or german\b|\bworking knowledge of german\b"
 
 
+# "Deutsch C1 (Polnisch von Vorteil)" asks for German: only the other language is optional. "German (or French)" stays.
+ASIDE = re.compile(
+    r"\((?!\s*(?:or|oder|and|und)\b)(?![^()\n]*(?:deutsch|german))"
+    r"(?=[^()\n]*(?:vorteil|w[üu]nschenswert|nicht erforderlich|kein muss|optional|\bplus\b|bonus|asset|advantage|nice to have|preferred))"
+    r"[^()\n]*(?:polnisch|franz[öo]sisch|spanisch|italienisch|niederl[äa]ndisch|t[üu]rkisch|russisch|tschechisch|"
+    r"\b(?:polish|french|spanish|italian|dutch|turkish|russian|czech)\b)[^()\n]*\)",
+    re.I,
+)
+
+
 def language(title, body):
     english = optional = uncertain = limited = ""
     optional_list = False
-    for s, raw in lines(title + "\n" + body):
+    for s, raw in lines(ASIDE.sub(" ", title + "\n" + body)):
         if s in {
             "nice to have",
             "nice to haves",
