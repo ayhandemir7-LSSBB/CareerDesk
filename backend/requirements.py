@@ -9,7 +9,7 @@ from functools import lru_cache
 
 from .screening import clean, lines
 
-MET, UNCLEAR, MISSING = "met", "unclear", "missing"
+MET, UNCLEAR, MISSING, UNREAD = "met", "unclear", "missing", "unread"
 
 # Areas of work, most specific first. A phrase is used once, so "HR operations"
 # counts as HR and never as general operations.
@@ -139,6 +139,20 @@ TRADE = (r"\b(?:ausbildung (?:zum|zur|als) (?!kauf|buro|industriekauf|bankkauf)\
 LICENCE = r"\b(?:licen[cs]e to practi[cs]e|medical licen[cs]e|(?<!pre )approbation|bar admission|admitted to the bar|chartered accountant|cpa|cfa|acca|nursing qualification|(?:truck|lorry|bus) driving licen[cs]e|certified public accountant|nursing licen[cs]e|pilot licen[cs]e|forklift licen[cs]e|driv\w+ a forklift|staplerschein)\b"
 CODE = r"\b(?:write|writing|ship|shipping|develop|maintain) (?:\w+ ){0,3}(?:production )?code\b|\bproduction code\b"
 LEVELS = {"none": 0, "bachelor": 1, "master": 2, "doctorate": 3}
+# Headings of a posting. A word from ASK_HEAD opens the list of must-haves, any other heading closes it.
+HEAD = (r"^(?:(?:what|who|why|how|about|our|join|meet|we offer|wir bieten|(?:in )?this role|at \w+ you|a day|life at|working at|das|was|wer|warum|so|damit|womit|unser\w*|freu dich|jetzt|uber|"
+        r"the (?:role|team|job|position|offer|opportunity|work|ideal|salary|interview|qualif\w+)|(?:your|dein\w*|ihre?)(?!.* (?:is|are|ist|sind)\b))\b.*|.* (?:if|if you|wenn du|wenn sie)|"
+        r"(?:you|du|sie) (?:will|ll|are|have|bring|need|should have|hast|bist|bringst mit|haben|sind|bringen mit)|"
+        r"(?:(?:key|main|basic|minimum|core|essential|required|role|job|primary|technical|professional|candidate|fachliche|personliche|employee|work|team|education|knowledge|experience|skills|perks|and|und) )*"
+        r"(?:requirements?|qualifi\w+|must haves?|skills|experience|background|abilities|profile?|anforderungen|voraussetzungen|responsibilities|accountabilities|tasks|duties|aufgaben|mission|benefits|perks|compensation|"
+        r"overview|description|details|salary|location|contact|kontakt|standort|areas of ownership|additional information|next steps|(?:interview|hiring|recruitment|application) process)(?: (?:and|und|at|for|what|you) .*)?)$")
+ASK_HEAD = (r"\b(?:need|bring\w*|look\w* for|requirements?|qualif\w+|qualities|profile?|toolkit|skills|background|experience|abilities|expectations|we expect|strengths|starken|kompetenzen|candidate|must haves?|fit|succeed|successful|it takes|"
+            r"you ve done|should have|about you$|(?:you|du|sie) (?:are|have|hast|bist|haben|sind)$|bist du|if(?: you)?$|wenn (?:du|sie)$|mitbring\w*|anforderung\w*|voraussetzung\w*|uberzeug\w*|auszeichne\w*|zeichnet|dich aus|wunschen|erwarten)\b")
+END_HEAD = r"^(?:why|how|our (?!.*expect))\b|\belse\b|\bnot be considered\b"
+# The working language is read in screening.py. A CV cannot prove a character trait.
+SPOKEN = r"\b(?:english|german|englisch\w*|deutsch\w*)\b"
+TRAITS = (r"\b(?:communicat\w*|stakeholders?|analytical\w*|problem solving|detail oriented|attention to detail|proactiv\w*|team ?player|interpersonal|storytell\w*|"
+          r"mindset|curio\w*|empath\w*|trust|self (?:starter|motivated|driven)|kommunikat\w*|analytisch\w*|proaktiv\w*|eigenstandig\w*|selbststandig\w*|teamfahig\w*)\b")
 
 
 def areas(text):
@@ -188,6 +202,13 @@ SHOWN = {
     "quality": r"\bquality\b",
 }
 TOOLS = ("sql", "python", "power bi", "tableau", "celonis", "signavio", "sap", "excel", "n8n")
+TOOL_NAMES = dict(zip(TOOLS, ("SQL", "Python", "Power BI", "Tableau", "Celonis", "Signavio", "SAP", "Excel", "n8n")))
+TOOL_RE = {tool: r"\b" + tool.replace(" ", " ?") + r"\b" for tool in TOOLS}  # Also "PowerBI"
+# "You excel at your work" is not the spreadsheet.
+TOOL_RE["excel"] = r"(?<!\byou )(?<!\bto )(?<!\bwho )(?<!\bwill )\bexcel\b(?! (?:at|in|as|when|by|under)\b)"
+KNOWS = (r"\b(?:required|mandatory|must|essential|proficien\w*|fluent|skill\w*|knowledge|familiar\w*|comfortable|confident|expert|advanced|"
+         r"\w*kenntnis\w*|erforderlich|zwingend|umgang|versiert)\b")
+EITHER = r"\b(?:or|oder|such as|like|similar|comparable|e g|z b|wie|ahnlich\w*|vergleichbar\w*)\b"
 
 
 def record(profile, year):
@@ -228,7 +249,7 @@ def record(profile, year):
         languages=[name for name in LANGUAGES if re.search(r"\b" + name + r"\b", low)],
         team=max(teams, default=0),
         leading=None,
-        tools=[name for name in TOOLS if re.search(r"\b" + name + r"\b", low)],
+        tools=[name for name in TOOLS if re.search(TOOL_RE[name], low)],
         budget=bool(re.search(r"\bp ?and ?l\b|\bprofit and loss\b", low)),
         executive=any(re.search(r"\b(?:director|vice president|head of|chief)\b", clean(t)) for k, t in rows if k == "role"),
         certificates=[name for name, pattern in CERTIFICATES.items() if re.search(pattern, low)],
@@ -375,6 +396,22 @@ def alternatives(raw):
     return [areas(clean(x)) for x in re.split(r",|/|\b(?:or|oder)\b", listed[1])] if listed else []
 
 
+def heading(low):
+    return len(low.split()) < 10 and bool(re.search(HEAD, low))
+
+
+@lru_cache(maxsize=600)
+def listed(text):
+    """Lines below a heading such as "Requirements" or "What you bring"."""
+    inside, found = False, set()
+    for low, raw in lines(tidy(text)):
+        if heading(low):
+            inside = bool(re.search(ASK_HEAD, low)) and not re.search(END_HEAD, low)
+        elif inside:
+            found.add(raw)
+    return frozenset(found)
+
+
 def compare(found, need, facts):
     """Best answer among the alternatives a clause offers."""
     best = MISSING
@@ -398,9 +435,10 @@ def compare(found, need, facts):
 
 def check(text, facts, title=""):
     """Return each must-have with its status and the sentence it came from."""
-    results, seen = [], set()
+    results, seen, read, asked, below = [], set(), set(), [], listed(text)
 
     def add(kind, status, label, raw):
+        read.add(raw)
         status = status if facts else UNCLEAR
         # "Experience in HR" and "5+ years in HR" are one gap, not two.
         about = (kind, re.sub(r"^(?:\d+\+ years|Experience) in ", "", label), status == MISSING)
@@ -414,6 +452,8 @@ def check(text, facts, title=""):
         need = int(years[1]) if years and int(years[1]) <= 25 else 0
         plain = re.sub(NOT_ASKS, " ", low)
         asks = (bool(need) or bool(re.search(ASKS, plain))) and not re.search(TASK, low)
+        if asks or raw in below:
+            asked.append(raw)
         if re.search(DEGREE, low) and not re.search(r"\bdegree of\b", low):
             fields = studies(low)
             # The lowest degree a sentence accepts is the one that counts.
@@ -436,8 +476,21 @@ def check(text, facts, title=""):
                 continue
         if re.search(P_AND_L, low):
             add("budget", MET if facts and facts["budget"] else MISSING, "Direct profit and loss ownership", raw)
-        if re.search(SQL, low):
+        advanced = re.search(SQL, low)
+        if advanced:
             add("tool", MET if facts and "sql" in facts["tools"] else MISSING, "Advanced SQL", raw)
+        if (asks or raw in below or re.search(KNOWS, low)) and not re.search(TASK, low):
+            # "SAP consultant" and "Python developer" are jobs and compared below.
+            jobs = areas(low)
+            tools = [t for t in TOOLS if re.search(TOOL_RE[t], low) and not (
+                t == "sql" and advanced or t == "sap" and "sap" in jobs or t == "python" and "software" in jobs)]
+            known = [t for t in tools if facts and t in facts["tools"]]
+            either = bool(re.search(EITHER, low))
+            if tools:
+                # The CV may leave out a tool, so an unnamed one is a point to check and never caps the score.
+                proven = bool(known) if either else len(known) == len(tools)
+                show = known if proven else [t for t in tools if t not in known]
+                add("tool", MET if proven else UNCLEAR, (" or " if either else " and ").join(TOOL_NAMES[t] for t in show), raw)
         if asks and re.search(EXECUTIVE, low):
             add("rank", MET if facts and facts["executive"] else MISSING, "Director or executive level experience", raw)
         if re.search(LICENCE, low) or re.search(TRADE, low) and not re.search(OPEN, low):
@@ -514,6 +567,18 @@ def check(text, facts, title=""):
             results = [r for r in results if not (r["status"] == UNCLEAR and r["label"].endswith(" in " + name))]
             results.append(dict(kind="experience", status=MISSING, label="Experience in " + name, quote="Job title: " + title[:200]))
             break  # One title is one gap.
+    # The rest stays visible, so that a high score never hides what was not compared.
+    rows = [x.strip(" -–•*") for x in tidy(text).splitlines() if len(x) < 400]
+    for raw in asked:
+        # A list item with two sentences is one must-have.
+        line = next((x for x in rows if raw in x), raw)
+        low = clean(line)
+        start = " ".join(low.split()[:8])
+        if (start.count(" ") < 2 or heading(low) or any(x in line for x in read)
+                or re.search(TRAITS, start) or re.search(ASIDE + "|" + SPOKEN, low)):
+            continue
+        read.add(line)
+        results.append(dict(kind="unread", status=UNREAD, label="Not compared", quote=line[:240]))
     return results
 
 

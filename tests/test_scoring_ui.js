@@ -14,7 +14,7 @@ const themes=['Operations','Customer experience','AI delivery','Manufacturing','
 const profile={rules:{language:'B1'},head:['Test','','',''],themes};
 const need=(status,label,quote)=>({kind:'x',status,label,quote});
 const scores={match:85,fit:55,win:20,recorded:[],checks:[],evidence:[],requirements:[need('met','Lean','Lean needed'),
- need('unclear','8+ years leading people','8 years of leadership'),need('missing','Doctorate','PhD <img src=x>')]};
+ need('unclear','8+ years leading people','8 years of leadership'),need('missing','Doctorate','PhD <img src=x>'),need('unread','Not compared','Pricing <img src=x> models')]};
 const job={id:'a',company:'Sample',title:'Process Lead',location:'Berlin',stage:'new',source:'Manual',date:'',note:'',url:'',description:'Process work. '.repeat(30)};
 let state={profile,jobs:[job],trash:[],revision:3},sent,next={fit:80,win:48};
 const areas=[{id:'sales',name:'Sales',years:null,shown:false},{id:'process',name:'Process improvement',years:9,shown:true}];
@@ -34,7 +34,8 @@ const click=async (act,id)=>{el('[data-act="'+act+'"]'+(id?'[data-id="'+id+'"]':
  assert.equal(el('.row .win b').textContent,'Low');
  await click('select','a');
  const rows=[...d.querySelectorAll('.needs li')].map(x=>x.className);
- assert.deepEqual(rows,['need-missing','need-unclear','need-met']);
+ assert.deepEqual(rows,['need-missing','need-unclear','need-met','need-unread']);
+ assert.match(el('.needs').textContent,/1 must-have the app could not compare.*Pricing/);
  assert.match(el('.need-missing').textContent,/Doctorate.*PhD/);assert(!d.querySelector('.needs img'));
  await click('go','backup');
  assert.equal(el('#factTeam').value,'60');assert.equal(el('#fact-process').value,'9');
@@ -44,5 +45,5 @@ const click=async (act,id)=>{el('[data-act="'+act+'"]'+(id?'[data-id="'+id+'"]':
  await click('go','saved');assert.equal(el('.row .win b').textContent,'High');
  next={fit:70,win:35};await click('go','backup');await click('saveFacts');await click('go','saved');
  assert.equal(el('.row .win b').textContent,'Med');assert.match(el('.row .win').getAttribute('aria-label'),/^Win Medium/);
- console.log('Scoring UI passed: duplicates, Win levels, must-haves with quotes, safe text and saved facts.');
+ console.log('Scoring UI passed: duplicates, Win levels, must-haves with quotes, lines that were not compared, safe text and saved facts.');
 })().catch(err=>{console.error(err);process.exitCode=1}).finally(()=>w.close());

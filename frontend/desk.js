@@ -275,9 +275,10 @@ function mustHaves(j){
  const list=rows.filter(n=>names[n.status]).sort((a,b)=>Object.keys(names).indexOf(a.status)-Object.keys(names).indexOf(b.status));
  const open=list.filter(n=>n.status!=='met');
  const item=n=>'<li class="need-'+e(n.status)+'"><b>'+names[n.status]+' · '+e(n.label)+'</b><small class="quote">'+e(n.quote)+'</small></li>';
- const proven=list.filter(n=>n.status==='met');
+ const proven=list.filter(n=>n.status==='met'),unread=rows.filter(n=>n.status==='unread');
  return '<div class="needs">'+(open.length?'<h4>What the posting requires</h4><ul>'+open.map(item).join('')+'</ul><p class="hint">Do you have one of these? Correct your facts under Your data. All scores update.</p>':'')+
-  (proven.length?'<details><summary>'+proven.length+' requirement'+(proven.length===1?'':'s')+' found in your profile</summary><ul>'+proven.map(item).join('')+'</ul></details>':'')+'</div>';
+  (proven.length?'<details><summary>'+proven.length+' requirement'+(proven.length===1?'':'s')+' found in your profile</summary><ul>'+proven.map(item).join('')+'</ul></details>':'')+
+  (unread.length?'<details><summary>'+unread.length+' must-have'+(unread.length===1?'':'s')+' the app could not compare</summary><ul>'+unread.map(n=>'<li class="need-unread">'+e(n.quote)+'</li>').join('')+'</ul></details>':'')+'</div>';
 }
 function previousScores(j){
  const items=['match','fit','win'].map(k=>[k,j[k]]).filter(([,v])=>v!=null&&String(v).trim()!=='');
