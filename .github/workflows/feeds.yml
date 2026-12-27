@@ -18,9 +18,5 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends fonts-liberation
-      - name: New list
-        run: python feed_check.py "$(cat new_names.txt)"
-      - name: Old list
-        run: |
-          git worktree add /tmp/old origin/main
-          cp feed_check.py /tmp/old/ && cd /tmp/old && python feed_check.py
+      - name: Debug
+        run: python debug_feeds.py "GEA|adelphi|4flow|Accenture|Circle K|eBay|Springer Nature|Ecolab|Takeda"
