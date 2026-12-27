@@ -67,7 +67,7 @@ Allow 30 minutes monthly at €20 per hour for backups, updates, failed feeds an
 At three active months the base case is €159 short. At 12 months the value is €1,200 less €639 of costs, giving €561 net value. The heavy scenario is a sensitivity test. Count only active search months.
 
 > **Calculation and decision**  
-> ROI (%) = 100 × (time value − all costs) ÷ all costs. Costs include setup and each active month. At 20 applications a month for six months, break-even requires about 13 minutes saved each. Measure actual time including review and stop counting benefits when the search ends.
+> ROI (%) = 100 × (time value − all costs) ÷ all costs. Include setup and all billed months, even when idle. At 20 applications a month for six months, break-even takes 13 minutes saved per application with AI or 12.7 without. Measure each mode separately, including review.
 
 **Sources** · [Render prices](https://render.com/pricing) · [Model rates](https://developers.openai.com/api/docs/models/gpt-6-luna) · [Project estimates](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/ecdc82174023bf6b6b79b4c6f5fe91d9ca35c58f/strategy/roi_risk_assessment.md)
 

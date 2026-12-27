@@ -51,7 +51,7 @@ If GDPR applies, evaluating the applicant’s skills with AI likely falls under 
 **02 · Recipients**  
 Confirm the roles of Render, OpenAI, Google, the alert provider and Firecrawl. Verify Article 28 contracts with processors. Check subprocessors, countries and remote access. For transfers outside the EEA, verify applicable adequacy or safeguards such as standard clauses, a transfer assessment and any extra measures needed (Arts. 44–49).
 
-**API records**  
+**03 · API records**  
 The current owner’s choice of standard processing (D32) does not cover buyers or third parties. The app sends `store=false`. OpenAI normally excludes API data from training, but abuse logs can persist for up to 30 days or longer if legally required. Verify each account’s terms and region.
 
 **04 · Retention**  
@@ -93,7 +93,7 @@ Use separate buyer-controlled hosting, credentials, data folder and email settin
 Trash allows recovery. Purge removes a board record but leaves separate readings, caches, downloaded backups and mail. Board backups include Trash. Project images have their own file. Document deletion and snapshot expiry separately for each store.
 
 **Verify erasure**  
-In an isolated test, track a fictional contact through a draft, reading and export. Purge the role, inspect each store and restore a test snapshot offline. Reapply deletions before restoring service. Record survivors and expiry dates. This production test remains open.
+In an isolated test, track a fictional contact through a draft, reading and export. Purge the role, inspect each store and restore a test snapshot offline. Reapply deletions before restoring service. Record survivors and expiry dates. This deletion test remains open.
 
 **Access and proof**  
 Check that a signed-out browser cannot read private files and a disconnected mail token fails. Protect vendor accounts with multi-factor login where available. Record acceptance, deletion and revocation without storing CV text. Any later support needs a fresh, time-limited access arrangement.
