@@ -2,7 +2,33 @@
 
 [Home](../README.md) · [Setup guide](setup_guide.md) · [Daily search](daily_search.md)
 
-Choose **Prepare application** on a saved role with the full description. The editor ranks supported achievements from project examples, employment history and profile statements. It selects up to four distinct highlights for the two-page CV. Short descriptions and missing evidence trigger review. Project names, category labels and tags alone cannot qualify as achievements. The cover letter uses the strongest examples and proposes first steps related to the role. The editor also creates an outreach message. This first draft uses local rules inside the private application and sends nothing to a job board or a language model.
+Choose **Prepare application** on a saved role with the full description. The editor ranks supported achievements from project examples, employment history and profile statements. It selects up to four distinct highlights for the two-page CV. Short descriptions and missing evidence trigger review. Project names, category labels and tags alone cannot qualify as achievements. The cover letter uses the strongest examples and proposes first steps related to the role. The editor also creates an outreach message. This first draft is written inside the private application and sends nothing to a job board or a language model.
+
+## Built around the must-haves
+
+The [AI reading](daily_search.md#the-ai-reading) has already named the must-haves of a posting and, for each one, the line of the CV that proves it. The first draft uses these stored results. It sends no new request, so it costs nothing.
+
+| Part | What it takes from the reading |
+| --- | --- |
+| Highlights | An example that proves a must-have moves up. Its label becomes the must-have in the words of the reading, but only if the example contains the topics and tools of it. The AI proposes, the code checks. |
+| Letter | Up to three paragraphs name a must-have and tell the example behind it. One of them can be partly proven, and then the letter says that this is the closest work. One more sentence names up to three must-haves that the rest of the CV proves, such as a degree or the years in an area. |
+| First steps | They follow the title first, then the must-haves, then the rest of the posting |
+| Gaps | A must-have without proof never gets into the text. **Must-haves of this posting**, above the documents, lists where each one is answered and which ones are not. |
+
+Figures of the posting stay out of the letter, because the app accepts only your own figures there. "5+ years" becomes "several years". The headline, the skill lines and the job history follow the same rules as before.
+
+The draft keeps the names of the must-haves and their examples, so a later reading never changes a saved draft. **Change evidence focus → Rebuild drafts** brings the findings into a draft that was written before the reading. Without a reading, and with AI off, the first draft comes from the written rules alone, word for word as before.
+
+**What it changes.** 103 of my saved roles had a reading on 27 December 2026. I wrote every draft twice, with the rules alone and with the reading:
+
+| | Written rules | With the reading |
+| --- | ---: | ---: |
+| Proven must-haves that a highlight answers | 96 of 182 | 152 of 182 |
+| Must-haves that the letter names, on average | 0 | 2.5 |
+| Letters that share 75% or more of their phrasing with another one | 64 | 19 |
+| Core terms of the postings that the CV contains | 873 | 873 |
+
+These numbers show that the text follows the posting more closely. They do not show that employers answer more often.
 
 ## The assistant
 
@@ -36,7 +62,7 @@ If something is wrong, the app sends the list back once and the assistant correc
 
 The checks compare words. They cannot see an exaggerated sentence or a wrong connection between two true facts. In the first test with a real posting, one summary spread the years at one employer over two employers, and no check noticed it. Only the applicant can confirm the text.
 
-**What is sent.** The posting, the CV text without name and contact details, up to 20 matching examples, the current drafts, the open checks and the chat. The outreach message goes without the recipient's name and without your first name. Email addresses, phone numbers and links are removed, also from the posting. The chat stays in the browser tab. It ends when you leave the drafts and after 30 comments.
+**What is sent.** The posting, the CV text without name and contact details, up to 20 matching examples, the must-haves of the AI reading with their proof, the current drafts, the open checks and the chat. The outreach message goes without the recipient's name and without your first name. Email addresses, phone numbers and links are removed, also from the posting. The chat stays in the browser tab. It ends when you leave the drafts and after 30 comments.
 
 ## The skill lines of the CV
 

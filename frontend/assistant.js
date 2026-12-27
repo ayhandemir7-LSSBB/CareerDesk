@@ -46,12 +46,15 @@ const Assistant=(()=>{
  };
 
  // 1. What is sent. The server also removes the name, email addresses, phone numbers and links.
- function request(j,p,d,extra,messages,open,create){
+ function request(j,p,d,extra,messages,open,create,needs=[]){
   const T=writer(), r=p.rules, k=keywords(j,p,d,extra), elsewhere=d.tailoring.sections.map(x=>x[1]).join(' ');
+  const found=T.answers(needs,p,T.sources(p,extra)); // the findings of the AI reading
   return {
    posting:['Company: '+j.company,'Title: '+j.title,'Location: '+j.location,'',j.description].join('\n'),
    career:[p.intro,...p.sections.filter(([kind])=>!['bullet','page','foot'].includes(kind)).map(x=>x[1])].join('\n'),
-   evidence:T.closest(j,p,d,extra).map(x=>'['+x.id+'] '+x.name+': '+T.sourceText(x)).join('\n'),
+   evidence:T.closest(j,p,d,extra,found).map(x=>'['+x.id+'] '+x.name+': '+T.sourceText(x)).join('\n'),
+   must_haves:found.map(n=>'- '+n.label+': '+({met:'proven',missing:'not proven'}[n.status]||'partly proven')+
+    (n.status==='missing'?'':' by '+(n.ids.map(id=>'['+id+']').join(' ')||'career'))).join('\n'),
    fixed:[r.total&&'The summary must contain '+r.total+'.',
     r.control&&!elsewhere.includes(r.control)&&'One highlight must contain '+r.control+'.',
     r.opportunity&&r.opportunity+' is an opportunity, not a result. Use the word "opportunity" in the same sentence.',

@@ -47,6 +47,26 @@ I built Career Desk to answer a question I kept asking during my job search in B
 
 **What the demo cannot do:** it runs without a server. The real app calculated its scores, search results and PDFs beforehand, and the replies of the assistant were written in advance. So your own job ad gets no score, and a document that you change gets no PDF. [How the demo is made](demo/README.md) · [Run the real app](#6-run-it)
 
+## What improved since the start
+
+These are the biggest changes from the first commit on 17 December 2026 to today, 27 December 2026, each against an earlier version.
+
+| Area | Before | Now | Improvement |
+| --- | --- | --- | --- |
+| **Search:** employer boards checked every day | [36](https://github.com/ayhandemir7-LSSBB/CareerDesk/commit/2a39996) at first, then 118 | 143 | 3.9 times as many ([sources](docs/daily_search.md#sources-and-limits)) |
+| **Search:** strong matches on the same three days | 17 | 24 | 41% more ([#24](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/24)) |
+| **Scores:** strong roles let through | 19 of 25 | 24 of 25 | 26% more ([#34](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/34), [#38](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/38)) |
+| **Scores:** long shots let through | 7 of 31 | 3 of 31 | 57% fewer ([#34](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/34)) |
+| **Scores:** must-haves judged correctly | 2 of 14 | 14 of 14 | 7 times as many ([#10](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/10)) |
+| **Scores:** must-haves dropped without a note | 46 of 63 | 11 of 63 | 76% fewer ([#32](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/32)) |
+| **AI reading:** strong roles ranked above long shots | 93% of pairs, rules only | 98% | 5 percentage points more ([#38](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/38)) |
+| **CV:** proven must-haves that a highlight answers | 96 of 182 | 152 of 182 | 58% more ([#39](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/39)) |
+| **Letter:** too similar to another letter | 64 of 103 | 19 of 103 | 70% fewer ([#39](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/39)) |
+| **Add posting:** job pages it can read | 4 of 42 | 40 of 42 | 10 times as many ([#25](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/25)), in the live test [31 of 34](docs/daily_search.md#add-a-posting-from-a-link) |
+| **Quality:** Python tests | [4](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/fff45f7/test_app.py) at first | 176, on each push | 44 times as many ([tests](tests)) |
+
+The strong roles and long shots are [56 real roles that I labelled](docs/setup_guide.md#golden-set), and a long shot misses at least one must-have. The scores were tuned on the same roles, so new roles are the real test. The CV and letter rows compare [first drafts for 103 saved roles](docs/application_drafts.md#built-around-the-must-haves), before and after they use the AI reading. AI stops at [5 US dollars a month](docs/setup_guide.md#the-monthly-limit-and-the-switch).
+
 ## What is in this repository
 
 | # | Part | Where | Status |
@@ -55,7 +75,7 @@ I built Career Desk to answer a question I kept asking during my job search in B
 | 2 | Assistant, optional | [Format and writing rules](backend/assistant_prompt.md), [connection](backend/ai.py), [checks](frontend/assistant.js), [monthly limit](backend/budget.py), [AI reading](backend/reading.py) | Live, in testing |
 | 3 | Guides | [Setup](docs/setup_guide.md), [daily search](docs/daily_search.md), [application drafts](docs/application_drafts.md) | Done |
 | 4 | Demo page and usage video | [demo](demo/README.md), [invented data](data) | Live |
-| 5 | Automated tests | [tests](tests), [how to run them](docs/setup_guide.md#run-the-checks) | 174 Python tests and 10 interface checks, run on every push |
+| 5 | Automated tests | [tests](tests), [how to run them](docs/setup_guide.md#run-the-checks) | 176 Python tests and 10 interface checks, run on every push |
 | 6 | Board and decisions | [board.md](board.md), [decision log](decisions/decision_log.md), [approvals](decisions/decision_log.md#approvals) | Current |
 | 7 | ROI and risks | [strategy](strategy/roi_risk_assessment.md) | Planned, with notes |
 | 8 | EU AI Act and GDPR | [EU AI Act](compliance/eu_ai_act_compliance.md), [GDPR](compliance/gdpr_documentation.md) | Planned, with notes |
@@ -70,19 +90,19 @@ I built Career Desk to answer a question I kept asking during my job search in B
 | 24 December | The assistant: one chat for the CV, letter and message, ATS match, separate PDFs, duplicate check. Then the fixes after the first real test. |
 | 25 December | Portfolio with two tabs. GitHub shows nine projects, now with the Net Worth Tracker. Career projects get covers, one-page summaries and process maps from a private file. The daily search uses more search words, finds AI deployment roles and reads German requirements more exactly. Add posting opens almost any public job page instead of a fixed list of sites. |
 | 26 December | A [demo](#try-the-demo) for everyone, with the real screens and an invented applicant. It runs in the browser, on a phone or a laptop. The side menu and the save bar now stay in view, and a missing line in the process maps is back. Fields have larger text on phones, so that an iPhone does not zoom in and stay there. |
-| 27 December | **Caseworker report** opens with a finished message in German and English: applications per month, current status, interviews by stage and role areas. A short note becomes a paragraph in both languages. Fit misreads fewer must-haves. The assistant reads each posting a second time, as a test. AI stops at 5 US dollars a month, and one button switches it off and on. |
+| 27 December | **Caseworker report** opens with a finished message in German and English: applications per month, current status, interviews by stage and role areas. A short note becomes a paragraph in both languages. Fit misreads fewer must-haves, and half of it now comes from an AI reading of each posting, line by line. The highlights and the letter answer the must-haves of the posting by name. The daily search covers 143 employers. The lists of roles can be sorted and filtered. AI stops at 5 US dollars a month, and one button switches it off and on. |
 
 The [board](board.md) lists every pull request with its approval, and the [decision log](decisions/decision_log.md) gives the reasons.
 
 </details>
 
-**Contents:** [1 How it works](#1-how-it-works) · [2 Where jobs come from](#2-where-jobs-come-from) · [3 What changes a score](#3-what-changes-a-score) · [4 Write for the job](#4-write-for-the-job) · [5 Follow up and learn](#5-follow-up-and-learn) · [6 Run it](#6-run-it) · [7 Data and privacy](#7-data-and-privacy) · [8 Repository map](#8-repository-map) · [9 Limits](#9-limits-and-next-steps)
+**Contents:** [What improved](#what-improved-since-the-start) · [1 How it works](#1-how-it-works) · [2 Where jobs come from](#2-where-jobs-come-from) · [3 What changes a score](#3-what-changes-a-score) · [4 Write for the job](#4-write-for-the-job) · [5 Follow up and learn](#5-follow-up-and-learn) · [6 Run it](#6-run-it) · [7 Data and privacy](#7-data-and-privacy) · [8 Repository map](#8-repository-map) · [9 Limits](#9-limits-and-next-steps)
 
 ## 1. How it works
 
 ```mermaid
 flowchart LR
-  A["Daily search<br/>118 boards, 5 feeds"] --> B{"Berlin and<br/>English?"}
+  A["Daily search<br/>143 boards, 5 feeds"] --> B{"Berlin and<br/>English?"}
   B -- no --> X["Excluded,<br/>with reason"]
   B -- yes --> C["Match, Fit,<br/>Win"]
   C --> D["Drafts and<br/>one chat"]
@@ -103,7 +123,7 @@ flowchart LR
 
 | Source | How it gets into Career Desk |
 | --- | --- |
-| **118 employer boards** | Public listings from employers such as Bosch, DeepL and GEA |
+| **143 employer boards** | Public listings from employers such as Bosch, DeepL and GEA |
 | **Five job feeds** | Arbeitnow, Berlin Startup Jobs, Remotive, Jobicy and Arbeitsagentur |
 | **Stepstone search, optional** | Off until you add your own Firecrawl key, because it [costs credits](docs/daily_search.md#arbeitsagentur-and-stepstone) |
 | **Job alerts, optional** | Forwarded from Stepstone, LinkedIn, Glassdoor or Indeed to a [separate mailbox](docs/daily_search.md#optional-job-alerts) |
@@ -178,6 +198,7 @@ Cedar Works wants fewer repeat customer contacts, so the letter uses Sam's refun
 
 - **CV:** up to four highlights from your career history and projects, on two pages.
 - **Cover letter and outreach:** relevant examples and what you could do first in the role. The letter fits one page.
+- **After the AI reading:** the highlights and the letter answer the must-haves of the posting by name. This uses the stored reading, so it costs nothing. A gap is listed for you and never written into the text.
 - **Document readiness:** an editing aid for skill coverage, evidence and repeated wording. It does not predict an employer's own system.
 
 [How drafts choose evidence](docs/application_drafts.md).
@@ -193,7 +214,7 @@ Cedar Works wants fewer repeat customer contacts, so the letter uses Sam's refun
 
 With an OpenAI key, a chat appears below the tabs CV, Cover letter and Outreach. It knows my CV and letter format from a [readable file](backend/assistant_prompt.md): a headline in three parts, a summary of two sentences, four highlights with proof, and a one-page letter that starts with the employer's problem.
 
-1. **Create CV and letter** writes both from the posting and the matching evidence. **Write message** does the same for the outreach message.
+1. **Create CV and letter** writes both from the posting, its must-haves and the matching evidence. **Write message** does the same for the outreach message.
 2. The app checks the text and sends problems back once. What is left appears below the reply.
 3. Comment in plain words, for example "make it shorter". The comment is about the open tab.
 4. **Improve ATS match** works missing terms of the posting into the CV when the evidence proves them. If there are none, it changes nothing and names the gaps. The structure and the layout stay the same.
@@ -243,6 +264,8 @@ One posting is not a measurement. Five real applications come next, with minutes
 
 - **GitHub** shows nine projects with screenshots, process maps and links to the repositories.
 - **Career projects** shows the cases from your work. Their pictures and details come from one private file that you add under **Your data**. This repository does not contain it.
+
+**Saved roles**, **Applications** and **Follow-ups** can be sorted by date, score, employer or next review and filtered by category, stage and score. Each filter says how many roles it would show.
 
 Set the stage to **Applied**. **Follow-ups** brings the role back after seven days. **Analysis** compares volume, scores and outcomes by period and employer.
 

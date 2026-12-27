@@ -1,12 +1,12 @@
 """Public-feed fixtures and isolated daily search and delivery tests."""
 import json, os, re, tempfile, unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 from datetime import datetime
 import gradio as gr
 from fastapi.testclient import TestClient
 import app
-from backend import discovery as d
+from backend import discovery as d, providers
 from backend.schedule import Search, clock, digest, eligible, ZONE
 from backend.mailer import Mail
 from backend.jobs import resolve_public
@@ -76,6 +76,33 @@ class DiscoveryTests(unittest.TestCase):
             self.assertEqual(next(d.feed('Berlin Startup Jobs'))['company'],'N26')
         with patch('socket.getaddrinfo',side_effect=OSError()):
             self.assertRaises(ValueError,resolve_public,'https://jobs.ashbyhq.com.bad.org/n8n/12')
+    def workday(self,*pages):
+        """The rows of a Workday employer. Each page is a list of jobs with the total that the site names, or an error code."""
+        answers=[]
+        for page in pages:
+            answer=MagicMock(status_code=page if isinstance(page,int) else 200);answer.__enter__.return_value=answer
+            if not isinstance(page,int):answer.raw.read.return_value=json.dumps(dict(total=page[0],jobPostings=page[1])).encode()
+            answers.append(answer)
+        found=[]
+        with patch.object(providers.requests,'post',side_effect=answers) as post,patch.object(providers.time,'sleep') as sleep:
+            try:found.extend(providers.listings('Example','Workday','example.wd3.myworkdayjobs.com/Careers'))
+            except ValueError as error:found.append(str(error))
+        return found,[call.kwargs['json']['offset'] for call in post.call_args_list],sum(call.args[0] for call in sleep.call_args_list)
+    def test_workday_jobs_in_several_places(self):
+        rows=[('AI Lead','/job/Berlin/AI-Lead_R1','13 Locations'),('Process Manager','/job/Germany-Berlin/Manager_R2',None),
+              ('Process Excellence Lead','/job/Hamburg/Lead_R3','2 Locations'),('AI Transformation Lead','/job/Hamburg/Lead_R4','Berlin, Germany')]
+        found,_,_=self.workday((4,[dict(title=t,externalPath=path,**({'locationsText':place} if place else {})) for t,path,place in rows]))
+        self.assertEqual([j['location'] for j in found],['Berlin','Germany Berlin','Hamburg','Berlin, Germany'])
+        self.assertEqual([bool(d.match(j,d.options({}))) for j in found],[True,True,False,True])
+        self.assertEqual(found[0]['url'],'https://example.wd3.myworkdayjobs.com/Careers/job/Berlin/AI-Lead_R1')
+    def test_workday_reads_all_pages_and_waits_when_asked(self):
+        def jobs(count):return [dict(title='AI Lead',externalPath='/job/Berlin/Lead_R1',locationsText='Berlin')]*count
+        # Only the first page names the total. "Too many requests" is asked again after a pause.
+        found,asked,waited=self.workday((45,jobs(20)),429,(0,jobs(20)),(0,jobs(5)))
+        self.assertEqual((len(found),asked,waited),(45,[0,20,20,40],5))
+        # After three pauses the pages read so far count, and the search names the source as partial.
+        found,asked,waited=self.workday((45,jobs(20)),429,429,429,429)
+        self.assertEqual((len(found),found[-1],waited),(21,'Workday search unavailable',30))
     def test_partial_dedup(self):
         def fake(source):
             if source=='Arbeitnow':yield vacancy(2,source=source,company='N26 GmbH',title='Process Excellence Manager (m/f/d)')

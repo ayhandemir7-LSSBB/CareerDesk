@@ -24,6 +24,7 @@ from requests.utils import requote_uri
 from .jobs import plain, read_board
 
 # Tested against public board responses. Slugs are case-sensitive.
+# Workday employers are only listed if the robots.txt of their job site allows robots.
 CATALOG = {
     "Accor": ("SmartRecruiters", "AccorHotel"),
     "Alan": ("Ashby", "alan"),
@@ -98,9 +99,34 @@ CATALOG = {
     "Everphone": ("Personio", "everphone"),
     "voiio": ("Personio", "voiio"),
     "Solactive": ("Personio", "solactive"),
-    "adelphi": ("Personio", "adelphi"),
     "Instaffo": ("Personio", "instaffo"),
     "Ergotopia": ("Personio", "ergotopia"),
+    "Accenture": ("Workday", "accenture.wd103.myworkdayjobs.com/AccentureCareers"),
+    "Airbnb": ("Greenhouse", "airbnb"),
+    "Amcor": ("SuccessFactors", "jobs-sf.amcor.com"),
+    "BestSecret": ("SuccessFactors", "careersportal.bestsecret.com"),
+    "BEW Berliner Energie und Wärme": ("SmartRecruiters", "BEW"),
+    "BLP Digital": ("Ashby", "blp-digital"),
+    "Circle K": ("Workday", "circlek.wd3.myworkdayjobs.com/CircleKStoreJobs"),
+    "Clariness": ("Greenhouse", "clariness"),
+    "EPI Company": ("Teamtailor", "careers.epicompany.eu"),
+    "Holafly": ("Teamtailor", "careers.holafly.com"),
+    "immowelt": ("Ashby", "immowelt"),
+    "IONOS": ("Greenhouse", "ionos2"),
+    "LGC Group": ("SmartRecruiters", "LGCGroup"),
+    "NiCE": ("Greenhouse", "nice"),
+    "Prior Labs": ("Ashby", "prior-labs"),
+    "rebuy": ("Recruitee", "rebuy"),
+    "Resonance": ("Ashby", "resonance"),
+    "Rohlik Group": ("Ashby", "rohlik"),
+    "Shine": ("Teamtailor", "careers.shine.co"),
+    "Solaris": ("Greenhouse", "solarisbank"),
+    "Springer Nature": ("Workday", "springernature.wd3.myworkdayjobs.com/SpringerNatureCareers"),
+    "Sunday Natural": ("Ashby", "sunday-natural"),
+    "Takeda": ("Workday", "takeda.wd502.myworkdayjobs.com/External"),
+    "Vestas": ("SuccessFactors", "careers.vestas.com"),
+    "Voyfai": ("Ashby", "voyfai"),
+    "yoummday": ("Ashby", "yoummday"),
 }
 TYPES = {"Workday", "Personio", "SuccessFactors", "Amazon", "Teamtailor", "Workable", "Recruitee"}
 PAGES = {
@@ -126,6 +152,9 @@ PAGES = {
     "careers.salesforce.com": "Salesforce",
     "jobs.pwc.de": "PwC",
     "careers.ey.com": "EY",
+    "jobs-sf.amcor.com": "Amcor",
+    "careersportal.bestsecret.com": "BestSecret",
+    "careers.vestas.com": "Vestas",
 }
 SLUG = r"[a-z0-9][a-z0-9-]{0,61}"
 TIMEOUT = (8, 12)
@@ -289,7 +318,9 @@ def listings(company, provider, slug):
         host, site = slug.split("/")
         tenant = host.split(".")[0]
         base = "https://" + host
-        for offset in range(0, 400, 20):
+        offset, total = 0, 0
+        pauses = [15, 10, 5]  # Seconds to wait when the site answers "too many requests". After that, the pages read so far are used.
+        while offset < 400:
             with requests.post(
                 base + "/wday/cxs/" + tenant + "/" + site + "/jobs",
                 json=dict(appliedFacets={}, limit=20, offset=offset, searchText="Berlin"),
@@ -297,20 +328,29 @@ def listings(company, provider, slug):
                 allow_redirects=False,
                 stream=True,
             ) as resp:
-                if resp.status_code != 200:
-                    raise ValueError("Workday search unavailable")
-                raw = resp.raw.read(2_000_001, decode_content=True)
-                if len(raw) > 2_000_000:
-                    raise ValueError("Search response too large")
-                data = json.loads(raw)
+                status = resp.status_code
+                raw = resp.raw.read(2_000_001, decode_content=True) if status == 200 else b""
+            if status == 429 and pauses:
+                time.sleep(pauses.pop())
+                continue
+            if status != 200:
+                raise ValueError("Workday search unavailable")
+            if len(raw) > 2_000_000:
+                raise ValueError("Search response too large")
+            data = json.loads(raw)
             for j in data["jobPostings"]:
                 path = j.get("externalPath", "")
                 if not path.startswith("/job/"):
                     continue
-                yield d.row(
-                    company, j["title"], j["locationsText"], base + "/" + site + path, provider, ref="page"
-                )
-            if not data["jobPostings"] or offset + len(data["jobPostings"]) >= int(data["total"]):
+                # A job in several places only says "13 Locations", and some employers name no place here.
+                # Then the main city comes from the address: /job/Berlin/AI-Transformation-Lead_R1
+                place = j.get("locationsText") or ""
+                if not place or re.fullmatch(r"\d+ Locations", place):
+                    place = path.split("/")[2].replace("-", " ")
+                yield d.row(company, j["title"], place, base + "/" + site + path, provider, ref="page")
+            offset += 20
+            total = max(total, int(data["total"]))  # Only the first page names the number, the others say 0.
+            if not data["jobPostings"] or offset >= total:
                 return
         raise ValueError("Workday result limit reached")
     elif provider == "Workable":

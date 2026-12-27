@@ -20,6 +20,7 @@ Ayhan approved each pull request from #14 on in the chat. #1 to #13 were merged 
 
 | Merged | Pull request | Card | Decisions | Approved by Ayhan |
 | --- | --- | --- | --- | --- |
+| 27 Dec 2026 | #39 | More employers in the daily search (FIND-02), sort and filter in the lists of roles (LIST-01), highlights and letter built around the must-haves of the reading (DRAFT-01), README section with the biggest improvements (DOC-04) | D47 to D49 | 27 Dec, merge and deploy |
 | 27 Dec 2026 | #38 | The AI half of Fit is balanced with the real results, and a missing degree always caps Fit (SCORE-01) | D46 | 27 Dec, merge and deploy |
 | 27 Dec 2026 | #37 | The AI reads each posting line by line, with one verdict for each bullet. While AI is on, half of Fit comes from this reading, and a role shows one list (SCORE-01) | D44, D45 | 27 Dec, merge and deploy |
 | 27 Dec 2026 | #36 | The skill lines of the CV can be changed under Your data, and a line for tools stays in every CV (CV-01) | D43 | 27 Dec, merge and deploy |

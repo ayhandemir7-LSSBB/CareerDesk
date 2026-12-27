@@ -13,7 +13,7 @@ Does Career Desk save more time than it costs, compared with searching and tailo
 | Fact | Source |
 | --- | --- |
 | Hosting is one paid Render service (plan `starter`) with a 1 GB disk | [render.yaml](../render.yaml) |
-| Search, Match, half of Fit and first drafts use no language model, so they have no model costs | [backend](../backend) |
+| Search, Match, half of Fit and first drafts send no request to a language model, so they have no model costs. First drafts use the stored AI reading. | [backend](../backend) |
 | The optional assistant, the duplicate check and the AI reading of postings pay OpenAI for each use. The app stops them at 5 US dollars a month. | [connection](../backend/ai.py), [monthly limit](../backend/budget.py) |
 | Optional Stepstone search uses about 660 Firecrawl credits in a month with 22 working days | [Daily search](../docs/daily_search.md#arbeitsagentur-and-stepstone) |
 
