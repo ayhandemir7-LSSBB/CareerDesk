@@ -8,8 +8,7 @@ Status: To do > In progress > Review > Approved > Done. Only Ayhan sets Approved
 
 | ID | Card | Where | Status | Next step |
 | --- | --- | --- | --- | --- |
-| EVAL-01 | Golden set: roles that Ayhan labelled, to measure every change of the scores | [docs/daily_search.md](docs/daily_search.md#match-fit-and-win) | In progress | Start with 22 checked labels. They stay out of this repository. |
-| DUP-02 | Check duplicates every morning | [docs/daily_search.md](docs/daily_search.md#schedule-and-email) | To do | After EVAL-01 |
+| FIX-04 | Must-haves that the golden set showed as misread | [backend/requirements.py](backend/requirements.py) | In progress | 13 small fixes, measured before and after |
 | READ-01 | The assistant reads the must-haves of each new ad, in the background | [backend/ai.py](backend/ai.py) | To do | 4 to 17 January. Today's scores stay in charge. |
 | SCORE-01 | Only knock-out must-haves cap Fit, five questions for Match | [backend/discovery.py](backend/discovery.py) | To do | 4 to 17 January |
 | EVAL-02 | Blind mix of the old and the new score | [docs/daily_search.md](docs/daily_search.md) | To do | Go or no-go on 17 January |
@@ -24,6 +23,7 @@ Ayhan approved each pull request from #14 on in the chat. #1 to #13 were merged 
 
 | Merged | Pull request | Card | Decisions | Approved by Ayhan |
 | --- | --- | --- | --- | --- |
+| 27 Dec 2026 | #33 | Golden set: 56 labelled roles measure every change of the scores. They stay out of this repository (EVAL-01). The daily duplicate check is dropped (DUP-02) | D38, D39 | 27 Dec, merge |
 | 27 Dec 2026 | #32 | Fit compares nine tools, lists the must-haves it could not compare and never calls an ad Strong when nothing was compared (FIX-03) | D36, D37 | 27 Dec, merge and deploy |
 | 27 Dec 2026 | #31 | Caseworker report opens with a message for the job centre in German and English (MSG-01) | D35 | 27 Dec, merge and deploy |
 | 26 Dec 2026 | #28 | Public demo with the real screens and an invented applicant, and a tour of it in the README (DEMO-01) | D33, D34 | 26 Dec, merge, publish and deploy |
