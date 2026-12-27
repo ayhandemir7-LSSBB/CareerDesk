@@ -122,6 +122,39 @@ async function lists(){
 (async()=>{
  open();
  el('.sk-jobs');start();await step();
+ assert.equal(button('refresh').previousElementSibling,button('go','backup'));
+ const swipe=async (target,x=150,y=10,cancel=false)=>{
+  const touch=(type,points)=>target.dispatchEvent(Object.assign(new w.Event(type,{bubbles:true}),{
+   touches:points,changedTouches:[{identifier:1,clientX:x,clientY:y}]}));
+  touch('touchstart',[{identifier:1,clientX:20,clientY:10}]);
+  touch('touchmove',[{identifier:1,clientX:x,clientY:y}]);
+  if(cancel)touch('touchcancel',[]);
+  touch('touchend',[]);await step();
+ };
+ await click('go','saved');await click('select','job0');
+ const canvas=el('#canvas');
+ await swipe(canvas,30,170);await swipe(canvas,60);await swipe(canvas,150,10,true);
+ const table=d.createElement('div');table.style.overflowX='auto';canvas.append(table);
+ Object.defineProperty(table,'scrollWidth',{value:500});await swipe(table);
+ assert.ok(button('back'));
+ await click('draft');
+ assert.match(button('back').textContent,/Back to role/);
+ await swipe(el('#canvas'));
+ assert.ok(button('draft'));
+ await swipe(el('#canvas'));
+ assert.ok(button('select','job0'));
+ await click('add');
+ const field=el('#canvas input');
+ await swipe(field);
+ assert.ok(button('back'));
+ let prompts=0;w.confirm=()=>{prompts++;return false};
+ field.dispatchEvent(new w.Event('input',{bubbles:true}));
+ await click('refresh');await swipe(el('#canvas'));
+ assert.equal(prompts,2);assert.ok(button('back'));
+ w.confirm=()=>true;await swipe(el('#canvas'));
+ assert.ok(button('select','job0'));
+ await click('go','analysis');await click('anNew');await swipe(el('#canvas'));
+ assert.ok(button('anNew'));
  await click('go','active');
  assert.equal(button('select','legacy').querySelector('.win b').textContent,'≈Low');
  await click('more','legacy');

@@ -8,7 +8,7 @@ const stages={new:'New',shortlisted:'Shortlisted',applied:'Applied',interview:'I
 const closed=['rejected','withdrawn','dismissed'];
 const pillars={P1:'Strategic leadership',P2:'Portfolio & delivery',P3:'Process excellence',P4:'AI & transformation',P5:'People & culture'};
 const title={analysis:'Analysis',today:'Today',active:'Applications',new:'New',shortlisted:'Shortlist',drafts:'Drafts',saved:'Saved roles',follow:'Follow-ups',closed:'Archive',all:'All roles',find:'Find jobs',stories:'Portfolio',guide:'How it works',backup:'Your data'};
-const paths={more:'M5 12h.01 M12 12h.01 M19 12h.01',edit:'M15 5l4 4 M4 20l5-1L21 7l-4-4L5 15z',trash:'M3 6h18 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7 M14 10v7',draft:'M5 3h10l4 4v14H5z M14 3v5h5 M9 12h6 M9 16h6',analysis:'M3 3v18h18 M8 16v-5 M13 16V4 M18 16V8',log:'M12 3v12 M7 10l5 5 5-5 M4 15v5h16v-5',today:'M3 10l9-7 9 7v10h-7v-7h-4v7H3z',saved:'M6 4h12v17l-6-4-6 4z',guide:'M12 2a10 10 0 1 1 0 20a10 10 0 1 1 0-20 M9 9a3 3 0 1 1 4 2.8q-1 .5-1 2 M12 17v.2',arrow:'M4 12h16l-6-6 M20 12l-6 6',next:'M9 5l7 7-7 7',stories:'M4 5h6v6H4z M14 5h6v6h-6z M4 15h6v5H4z M14 15h6v5h-6z',active:'M4 7h16v13H4z M9 7V4h6v3 M4 12h16 M10 12v2h4v-2',new:'M3 5h18v14H3z M3 13h5l2 3h4l2-3h5',shortlisted:'M6 4h12v17l-6-4-6 4z',follow:'M5 6h14v14H5z M9 3v5 M15 3v5 M5 10h14 M9 15l2 2 4-4',closed:'M3 4h18v5H3z M5 9v11h14V9 M10 13h4',all:'M5 6h14 M5 12h14 M5 18h14',find:'M10 3a7 7 0 1 0 0 14a7 7 0 1 0 0-14 M15 15l6 6',backup:'M5 5h14v15H5z M9 5v6h6V5 M9 20v-5h6v5',add:'M12 5v14 M5 12h14',back:'M19 12H5l6-6 M5 12l6 6',link:'M4 7h7M4 7v13h13v-7 M14 4h6v6 M20 4l-10 10'};
+const paths={refresh:'M20 5v6h-6 M20 11a8 8 0 1 0-2 6',more:'M5 12h.01 M12 12h.01 M19 12h.01',edit:'M15 5l4 4 M4 20l5-1L21 7l-4-4L5 15z',trash:'M3 6h18 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7 M14 10v7',draft:'M5 3h10l4 4v14H5z M14 3v5h5 M9 12h6 M9 16h6',analysis:'M3 3v18h18 M8 16v-5 M13 16V4 M18 16V8',log:'M12 3v12 M7 10l5 5 5-5 M4 15v5h16v-5',today:'M3 10l9-7 9 7v10h-7v-7h-4v7H3z',saved:'M6 4h12v17l-6-4-6 4z',guide:'M12 2a10 10 0 1 1 0 20a10 10 0 1 1 0-20 M9 9a3 3 0 1 1 4 2.8q-1 .5-1 2 M12 17v.2',arrow:'M4 12h16l-6-6 M20 12l-6 6',next:'M9 5l7 7-7 7',stories:'M4 5h6v6H4z M14 5h6v6h-6z M4 15h6v5H4z M14 15h6v5h-6z',active:'M4 7h16v13H4z M9 7V4h6v3 M4 12h16 M10 12v2h4v-2',new:'M3 5h18v14H3z M3 13h5l2 3h4l2-3h5',shortlisted:'M6 4h12v17l-6-4-6 4z',follow:'M5 6h14v14H5z M9 3v5 M15 3v5 M5 10h14 M9 15l2 2 4-4',closed:'M3 4h18v5H3z M5 9v11h14V9 M10 13h4',all:'M5 6h14 M5 12h14 M5 18h14',find:'M10 3a7 7 0 1 0 0 14a7 7 0 1 0 0-14 M15 15l6 6',backup:'M5 5h14v15H5z M9 5v6h6V5 M9 20v-5h6v5',add:'M12 5v14 M5 12h14',back:'M19 12H5l6-6 M5 12l6 6',link:'M4 7h7M4 7v13h13v-7 M14 4h6v6 M20 4l-10 10'};
 const icon=k=>'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[k]+'"/></svg>';
 const btn=(a,t,c='',id='',pressed=null)=>'<button type="button" class="'+c+'" data-act="'+a+'" data-id="'+e(id)+'"'+
  (pressed===null?'':' aria-pressed="'+pressed+'"')+'>'+t+'</button>';
@@ -192,7 +192,8 @@ function frame(){
  ui.close();
  root.innerHTML='<div class="shell"><aside>'+brand+
  '<nav aria-label="Workspace" data-glide="workspace">'+nav('today')+nav('find')+nav('saved',true)+nav('active',true)+nav('follow',true)+nav('analysis')+'<hr>'+nav('stories')+'</nav>'+
- '<nav class="extras" aria-label="Settings and help" data-glide="settings">'+nav('guide')+nav('backup')+btn('logout',icon('back')+'Sign out')+'</nav>'+
+ '<nav class="extras" aria-label="Settings and help" data-glide="settings">'+nav('guide')+nav('backup')+
+ '<button type="button" data-act="refresh" aria-label="Refresh" title="Refresh Career Desk">'+icon('refresh')+'<span>Refresh</span></button>'+btn('logout',icon('back')+'Sign out')+'</nav>'+
  '<div class="who"><b>'+e(initial(state.profile.head[0]))+'</b><div>'+e(state.profile.head[0])+'<small>Berlin · Private workspace</small></div></div></aside>'+
  '<main id="canvas" tabindex="-1" aria-label="Career Desk workspace"></main></div><div id="taskStatus" role="status"></div><div id="notice" role="status" hidden></div>';
  const current=q('nav .current');
@@ -232,7 +233,7 @@ function home(){
 }
 function guide(){
  const step=(n,label,desc,action)=>'<div class="step"><b>'+n+'</b><div><h3>'+label+'</h3><p>'+desc+'</p>'+action+'</div></div>';
- q('#canvas').innerHTML=top('Start wherever you are in your job search.',false)+'<section class="guide">'+
+ q('#canvas').innerHTML=top('Swipe right on a page with a Back button to return. Refresh reloads Career Desk with your latest saved data.',false)+'<section class="guide">'+
  step(1,'Bring in a job','Use Add posting for a link or copied job text. Use Find jobs to search employer feeds and job boards. Choose a focus or start with your profile. Save your preferred filters under Daily search.',btn('add','Add posting','quiet')+btn('go','Find jobs','quiet','find'))+
  step(2,'Decide whether to apply','Choose a saved role. Check the original requirements and any language or location gaps. Shortlist a good fit or dismiss it. The match is a keyword guide. Check duplicates marks roles that you applied to before.',btn('go','See saved roles','quiet','saved'))+
  step(3,'Prepare your documents','Open the role and choose Prepare application. '+(ai?'Ask the assistant to write or change the CV and letter. Check the facts, then download each PDF.':'Review your evidence, edit the CV and letter, then download each PDF.')+' You can also copy a message for outreach.',btn('go','Find a saved draft','quiet','drafts')+btn('go','Explore projects','quiet','stories'))+
@@ -1602,6 +1603,13 @@ async function action(a,id,update){
  if(['previewHistory','applyHistory'].includes(a)&&view==='backup')return analysis.historyAction(a);
  if(a.startsWith('an')&&view==='analysis'&&!mode)return analysis.handle(a,id);
  if(['go','add','select','back','draft','edit','existing','later','shortlist','resume'].includes(a)){if(!allow())return;dirty=false}
+ if(a==='refresh'){
+   if(!dirty||confirm('Refresh Career Desk and discard unsaved changes?')){
+     dirty=false;
+     window.location.reload();
+   }
+   return;
+ }
  if(a==='logout'){if(allow()){dirty=false;window.location.replace('/logout')}return}
  if(a==='import'){
    const f=q('#import').files[0];if(!f||f.size>24000000)throw Error('Choose a Career Desk JSON file under 24 MB.');
