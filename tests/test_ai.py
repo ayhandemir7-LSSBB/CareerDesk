@@ -65,6 +65,20 @@ class TestAssistant(unittest.TestCase):
         for figure in ("2018 - 2026", "10,000 (2024 / 2025)", "0.75%", "05/2021", "01/02/2026", "$147,000,000"):
             self.assertEqual(ai.private(figure, NAME), figure)
 
+    def test_note_for_the_caseworker(self):
+        note = "Course at Contoso, 3 days. Sam Taylor wrote to mia@example.org and called +49 170 1234567."
+        answer = {"german": "Ich habe einen Kurs \u2014 3 Tage \u2014 besucht.", "english": "I took a **course** in 2026."}
+        with patch.object(requests, "post", return_value=reply(answer)) as post:
+            result = ai.report_paragraph(note, NAME)
+        sent = post.call_args.kwargs["json"]
+        self.assertEqual(sent["input"], [{"role": "user", "content": "Course at Contoso, 3 days. [name] wrote to [email] and called [phone]."}])
+        self.assertIs(sent["store"], False)
+        self.assertEqual(result, {"german": "Ich habe einen Kurs, 3 Tage, besucht.", "english": "I took a course in 2026.", "check": ["2026"]})
+        for note in ("  ", "x" * 2001):
+            with self.assertRaises(ValueError), patch.object(requests, "post") as post:
+                ai.report_paragraph(note, NAME)
+            post.assert_not_called()
+
     def test_answer_is_ready_for_the_editor(self):
         result, _ = self.ask(reply({**EMPTY, "headline": "Lead \u00b7 Returns", "skills": ["Analysis:  SQL \u2014 Excel"], "highlights": [
             {"text": "Faster **returns**: cut the wait \u2014 two days", "sources": ["returns"]}],
@@ -206,10 +220,17 @@ class TestActions(unittest.TestCase):
         self.assertEqual({j["id"] for j in result["state"]["trash"]}, {"one", "two"})
         self.assertIn("sent", {j["id"] for j in result["state"]["jobs"]})
 
+    def test_the_note_for_the_caseworker_stays_on_the_board(self):
+        note = {"note": "Course", "german": "Kurs", "english": "Course"}
+        app.command({"action": "save", "state": {**self.state, "caseworker": note}, "expected": 0})
+        app.command({"action": "trash_saved", "ids": ["one"], "expected": 1})
+        self.assertEqual(app.command({"action": "load"})["state"]["caseworker"], note)
+
     def test_the_chat_stays_hidden_without_a_key(self):
         with patch.dict(os.environ, {"OPENAI_API_KEY": ""}):
             self.assertIs(app.command({"action": "load"})["ai"], False)
             self.assertIn("needs an OpenAI key", app.command({"action": "chat", **request()})["error"])
+            self.assertIn("needs an OpenAI key", app.command({"action": "report_paragraph", "note": "Course"})["error"])
             self.assertEqual({m["id"] for m in app.command({"action": "check_duplicates"})["marks"]}, {"one", "two"})
         with patch.dict(os.environ, {"OPENAI_API_KEY": "test-only"}):
             loaded = app.command({"action": "load"})

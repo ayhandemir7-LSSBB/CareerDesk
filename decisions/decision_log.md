@@ -42,6 +42,7 @@ D1 to D12 were collected on 23 December 2026 from the commit messages, pull requ
 | D32 | 25 Dec 2026 | The standard OpenAI service, without processing in Europe, is acceptable for Ayhan's own CV. This is his choice for his own data. The questions in the GDPR file stay open. (#27) |
 | D33 | 26 Dec 2026 | The public demo is one page on GitHub Pages, like the demo of the Net Worth Tracker. It opens the real files from `frontend/`, and the real app prepares the answers. Scoring in the browser with Python (Pyodide) and a second copy on Render were the other options. (#28) |
 | D34 | 26 Dec 2026 | The demo holds invented data only. Its PDFs belong to the invented applicant and sit in one data file. The private file with career projects stays out. So does El Oído Plus, because its repository is private. (#28) |
+| D35 | 27 Dec 2026 | The caseworker report opens with a message instead of the log, because the job centre needs a summary. The app counts and writes everything except one paragraph, so no number comes from the model. One prompt for the whole text was the other option. Interviews now leave the private workspace, but only as a count for each stage. Scores, employer names and reasons for rejection stay out. (#31) |
 
 ## Approvals
 
