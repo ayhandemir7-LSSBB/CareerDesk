@@ -108,7 +108,7 @@ The file has one object, `projects`. Its keys are the IDs of the career projects
 The assistant writes and changes the CV and letter, finds duplicate roles with other wording, reads postings that you add and writes one paragraph of the caseworker report. It also reads each complete posting line by line in the background, and [half of Fit](daily_search.md#the-ai-reading) comes from there. Without a key, the chat stays hidden, **Check duplicates** uses the written rules only, **Add posting** reads only pages that label their job data and **Caseworker report** has no field for a note.
 
 1. Create a project on the [OpenAI platform](https://platform.openai.com) and add a payment method. The model GPT-6 Luna has no free tier.
-2. In the project settings under **Limits**, set a monthly spend limit and turn on [Enforce a hard limit](https://developers.openai.com/api/docs/guides/spend-limits). Without that switch, OpenAI only sends an alert and keeps charging. The [cost estimate](../strategy/roi_risk_assessment.md#notes-on-the-assistant) for the chat is below 3 US dollars a month, even at high use. The app also has [a limit of its own](#the-monthly-limit-and-the-switch).
+2. In the project settings under **Limits**, set a monthly spend limit and turn on [Enforce a hard limit](https://developers.openai.com/api/docs/guides/spend-limits). Without that switch, OpenAI only sends an alert and keeps charging. The [cost scenarios](../strategy/roi_risk_assessment.md#notes-on-the-assistant) assume light AI use. Background readings, retries and chat all count toward your bill. The app also has [a limit of its own](#the-monthly-limit-and-the-switch).
 3. Create an API key and add it in Render under **Environment** as `OPENAI_API_KEY`. For a local start, use `export OPENAI_API_KEY=...` in the same terminal. Never put the key in a file of this repository or in a chat.
 4. Deploy again. **Prepare application** now shows the assistant.
 
@@ -193,6 +193,8 @@ It prints each role with its scores and PASS or FAIL for three targets: at least
 
 The original board regressions in `tests/test.js` and `tests/test_ui.js` need a specific private snapshot. The public demo has different records. With the original fixture available, run `node tests/test.js` before the Python suite to generate the document cases. Live feeds and delivery require separate checks.
 
-## Planned documentation
+<a id="planned-documentation"></a>
 
-[ROI and risks](../strategy/roi_risk_assessment.md), [EU AI Act](../compliance/eu_ai_act_compliance.md) and [GDPR](../compliance/gdpr_documentation.md) are outlines with notes. No assessment is complete yet. The [board](../board.md) has the cards. Use fictional or anonymised examples in public documentation.
+## Assessments and personal handover
+
+Read the [EU AI Act](../compliance/eu_ai_act_compliance.md) and [GDPR](../compliance/gdpr_documentation.md) assessments before enabling AI. They distinguish private use from a paid handover. See [ROI and risks](../strategy/roi_risk_assessment.md) for the setup scope, ongoing buyer costs and validation plan. Use a fresh data directory for each person. The buyer should enter their own credentials and optional API key and control access after handover. The [board](../board.md) has the cards. Use fictional or anonymised examples in public documentation.

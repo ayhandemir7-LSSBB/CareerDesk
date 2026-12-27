@@ -1,80 +1,103 @@
 # ROI and risk assessment
 
-[Home](../README.md) · [Board, card ROI-01](../board.md)
+[Home](../README.md) · [EU AI Act](../compliance/eu_ai_act_compliance.md) · [GDPR](../compliance/gdpr_documentation.md) · [Board](../board.md)
 
-**Status on 25 December 2026: planned, not started.** This page is an outline with notes. The model costs below are estimates. There is no ROI result yet.
+**27 December 2026** · Berlin, Germany · Single-user edition · [Release ecdc821](https://github.com/ayhandemir7-LSSBB/CareerDesk/tree/ecdc82174023bf6b6b79b4c6f5fe91d9ca35c58f)
 
-## The question to answer
+This is a project assessment. It makes no certification or legal compliance claim.
 
-Does Career Desk save more time than it costs, compared with searching and tailoring by hand?
+## One setup fee, then the buyer runs the app
 
-## What is already known
+Sell one personalised installation to one applicant. The buyer owns the accounts, pays providers directly and handles routine upkeep. There is no monthly seller subscription. All prices and delivery times are illustrative planning assumptions.
 
-| Fact | Source |
-| --- | --- |
-| Hosting is one paid Render service (plan `starter`) with a 1 GB disk | [render.yaml](../render.yaml) |
-| Search, Match, half of Fit and first drafts send no request to a language model, so they have no model costs. First drafts use the stored AI reading. | [backend](../backend) |
-| The optional assistant, the duplicate check and the AI reading of postings pay OpenAI for each use. The app stops them at 5 US dollars a month. | [connection](../backend/ai.py), [monthly limit](../backend/budget.py) |
-| Optional Stepstone search uses about 660 Firecrawl credits in a month with 22 working days | [Daily search](../docs/daily_search.md#arbeitsagentur-and-stepstone) |
+### What the buyer receives
 
-## Notes on the assistant
+**Setup scope**  
+Agree the target roles, location, languages and evidence. Adapt search logic, scoring, CV validation, portfolio and PDF layout to the buyer. Test the search, backup, restore and both exports with fictional data. Include a walkthrough and one correction round. Quote new integrations separately.
 
-Written on 24 December 2026. Price of GPT-6 Luna on that day: 0.10 US dollars for one million input tokens and 0.50 US dollars for one million output tokens ([OpenAI pricing](https://developers.openai.com/api/docs/pricing)).
+**Handover**  
+Deliver a clean version, configuration guide, account inventory, cost sheet and update contact. The buyer enters credentials privately, accepts the tests and removes seller access. Never copy a previous board. Agree software use rights and check third-party licences before sale.
 
-**Model cost (estimate)**
+**No AI**  
+Without an API key the app can search, score with rules, build template drafts, track applications and export PDFs. No OpenAI fee applies. Local use avoids a hosting bill but requires the buyer’s machine to be running for scheduled work.
 
-| Level | Applications a month | Comments for each | Duplicate checks a month | Cost a month | Cost in 12 months |
+**Optional AI**  
+The buyer supplies their own OpenAI API key and pays usage charges, including background readings. The app pauses new AI calls when estimated monthly spend reaches USD 5 by default. It does not cap the provider invoice. Hosting, upkeep and optional search services remain separate.
+
+### Illustrative seller economics per installation
+
+**Price test**  
+At €399 total including assumed 19% VAT, net revenue is €335.29. Four hours at €50 cost €200. Reserve €45 for handover costs, corrections and updates. Contribution is €90.29, or 26.9% of net revenue, before fixed costs, acquisition and income tax.
+
+**Time limit**  
+At the same cost rate, contribution reaches zero at 5.81 hours. Six hours lose €9.71. If delivery takes six hours, a total price of about €549 restores roughly a 25% contribution margin. Confirm actual VAT, delivery effort and support costs before quoting.
+
+> **German consumer sales**  
+> Quote the total consumer price. A one-time sale of customised software can still require necessary updates, including security updates, and notice to buyers. Plan an update channel and reserve even without ongoing account access.
+
+**Sources** · [German BGB §327](https://www.gesetze-im-internet.de/bgb/__327.html) · [BGB §327f](https://www.gesetze-im-internet.de/bgb/__327f.html) · [Price rules](https://www.gesetze-im-internet.de/pangv_2022/__3.html) · [VAT example](https://www.gesetze-im-internet.de/ustg_1980/__12.html)
+
+**Evidence** · [Setup guide](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/ecdc82174023bf6b6b79b4c6f5fe91d9ca35c58f/docs/setup_guide.md#change-the-search-and-scoring) · [Validation](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/ecdc82174023bf6b6b79b4c6f5fe91d9ca35c58f/frontend/engine.js) · [Budget](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/ecdc82174023bf6b6b79b4c6f5fe91d9ca35c58f/backend/budget.py) · [Hosting](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/ecdc82174023bf6b6b79b4c6f5fe91d9ca35c58f/render.yaml)
+
+<a id="notes-on-the-assistant"></a>
+
+## Five active months to recover €399 in the base case
+
+At 20 applications a month and 15 minutes saved per application, the buyer recovers five hours. At €20 per hour, that time is worth €100 per month. After €20 in running costs and upkeep, €80 remains. The calculation values time saved. It assumes no increase in income.
+
+### Monthly cost paid or absorbed by the buyer
+
+**Hosting**  
+The reference Render setup costs about USD 7 for compute and USD 0.25 for a 1 GB disk each month. Allow €8 for planning. Actual exchange rates, taxes and overages vary. A local installation avoids this charge.
+
+**AI and search**  
+Allow €2 a month for light AI use or €0 without AI. At USD 0.10 per million input tokens and USD 0.50 per million output tokens, the first 150 readings averaged about USD 0.00065 each (3,018 input and 696 output tokens). Chat, retries and rereading after CV edits are extra. Optional Firecrawl is excluded. Its project estimate is 660 credits per 22 working days.
+
+**Upkeep**  
+Allow 30 minutes monthly at €20 per hour for backups, updates, failed feeds and score checks. With this €10 time cost, hosted use totals €18 without AI or €20 with AI. These are assumptions. Any hired maintenance replaces the relevant time cost.
+
+### Buyer scenarios assuming continuous hosted AI use
+
+| Scenario | Applications per month | Minutes saved per application | Payback | 12-month ROI | 36-month ROI |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Conservative | 10 | 5 | 4 | 0.11 USD | 1.28 USD |
-| Expected | 20 | 10 | 10 | 0.42 USD | 5.00 USD |
-| High | 40 | 25 | 30 | 2.14 USD | 25.70 USD |
+| Low | 10 | 5 | None | −69% | −46% |
+| Base | 20 | 15 | 4.99 months | 88% | 222% |
+| Heavy | 40 | 25 | 1.27 months | 526% | 972% |
 
-Assumptions, not measured: 11,300 input tokens for the first comment (rules 2,000, posting 1,500, CV 2,000, evidence 4,500, draft and keywords 1,300), 150 more for each later comment, 1,500 output tokens for each answer, no discount for repeated text. One duplicate check of 145 roles costs about 0.003 US dollars. Processing in Europe costs 10% more.
+At three active months the base case is €159 short. At 12 months the value is €1,200 less €639 of costs, giving €561 net value. The heavy scenario is a sensitivity test. Count only active search months.
 
-The first ten real calls on 24 December used 6,823 to 7,456 input tokens and 304 to 1,437 output tokens, about 0.0012 US dollars each. One duplicate check of 150 roles used 16,011 input and 175 output tokens, about 0.0017 US dollars. So the table is on the safe side, even with the extra call for corrections.
+> **Calculation and decision**  
+> ROI (%) = 100 × (time value − all costs) ÷ all costs. Include setup and all billed months, even when idle. At 20 applications a month for six months, break-even takes 13 minutes saved per application with AI or 12.7 without. Measure each mode separately, including review.
 
-Since 25 December, Add posting can also use the model. One posting needs at most about 7,400 input and 600 output tokens, about 0.001 US dollars (estimate). The first seven real calls used 410 to 5,789 input and 46 to 347 output tokens, at most 0.0006 US dollars each. Pages with labelled job data need no model.
+**Sources** · [Render prices](https://render.com/pricing) · [Model rates](https://developers.openai.com/api/docs/models/gpt-6-luna) · [Project estimates](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/ecdc82174023bf6b6b79b4c6f5fe91d9ca35c58f/strategy/roi_risk_assessment.md)
 
-Since 27 December, the model reads each complete posting [in the background](../docs/daily_search.md#the-ai-reading). Measured with the first 150 postings: 3,018 input and 696 output tokens on average, 0.00065 US dollars each. At this rate, 104 roles on the board cost about 0.07 US dollars, also each time the CV changes, and 10, 25 or 60 new postings a day cost 0.19, 0.49 or 1.17 US dollars a month.
+**Evidence** · [Hosting](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/ecdc82174023bf6b6b79b4c6f5fe91d9ca35c58f/render.yaml) · [Budget](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/ecdc82174023bf6b6b79b4c6f5fe91d9ca35c58f/backend/budget.py) · [Search](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/ecdc82174023bf6b6b79b4c6f5fe91d9ca35c58f/docs/daily_search.md) · [AI requests](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/ecdc82174023bf6b6b79b4c6f5fe91d9ca35c58f/backend/ai.py#L99-L148)
 
-**Time saved (assumed)**
+## Moderate in private use. High before a first sale.
 
-| Level | Minutes saved for each application | Hours saved a month | 3 hours of setup and testing are paid back after |
-| --- | ---: | ---: | ---: |
-| Conservative | 5 | 0.8 | 36 applications |
-| Expected | 15 | 5.0 | 12 applications |
-| High | 25 | 16.7 | 8 applications |
+Ratings reflect judgement after existing controls. High means a credible risk of serious disclosure, legal exposure or material loss. Moderate means a recurring but recoverable error. A first sale adds untested handover and compliance obligations.
 
-The model cost is too small to decide the ROI. The minutes decide it, and nobody has measured them yet.
+### Likelihood and impact for the proposed sale
 
-**What to measure in card AI-03**
+| Risk | Likelihood | Impact | Consequence and control |
+| --- | --- | --- | --- |
+| Data exposure | Possible | high | Backups and separate AI readings can retain personal data. The seller should use an empty buyer-owned installation, prove isolation, clear temporary copies and revoke access. The buyer should encrypt exports and test recovery. |
+| Wrong profile | Likely | high if only the CV changes | Previous scoring assumptions can hide suitable jobs or insert another person’s claims. The seller should check eligibility, language rules, locked figures, portfolio, notifications and PDF identity against a buyer-approved sample. |
+| Poor advice | Possible | high | AI may inflate a genuine figure or repeat generic wording. The buyer should compare every claim to its source, inspect lower-ranked jobs and review letters before manual submission. Switch AI off when quality drops. |
+| Service changes | Likely | moderate | Job feeds, model behaviour and prices change. The buyer should check failed sources monthly, maintain an import fallback, reconcile bills and apply security updates. The seller needs a way to send critical notices. |
+| Scope overrun | Possible | high | Extra edits or ongoing support can consume the margin. Agree a fixed scope, confirm assumptions before quoting and log all delivery hours. The seller should reprice work likely to exceed the time limit. |
 
-1. Minutes for one application: five with the rule-based draft, five with the assistant.
-2. Comments until the letter is good enough to send.
-3. Wrong facts: found by the app, and found only by me.
-4. Duplicate check: right marks, wrong marks, missed roles.
-5. Tokens for each call in the Render log, and the monthly amount in the OpenAI account.
+### Evidence required for the commercial decision
 
-**Keep it if** the five tests save at least 10 minutes on average, no invented fact slips past the checks and I would send at least four of the five applications. Otherwise use the chat only for the letter or remove the key.
+**Pilot measure**  
+Time five matched applications with rules and with AI against a manual baseline. Count rework, wrong facts, duplicate errors, actual provider bills and maintenance. Require the buyer to approve both exports. Do not promise employment outcomes.
 
-## Sections to fill
+**Seller recovery**  
+Divide unrecovered development costs by actual contribution per sale and round up. At €2,000 assumed fixed cost and €90.29 contribution, recovery takes 23 sales. No verified development ledger, buyer time study or paid pilot was available.
 
-| Section | Input needed | Status |
-| --- | --- | --- |
-| Upfront costs | Hours spent building, hourly rate | To collect |
-| Ongoing costs | Monthly Render, Firecrawl and OpenAI invoices, maintenance hours | To collect |
-| Business value | Minutes per search day and per application, by hand and with the app | To measure |
-| ROI after 12 and 36 months | Conservative, expected and high case | After the inputs |
-| Break-even | Minutes saved per application to cover the costs | After the inputs |
-| Assumptions | One line per assumption with its source | After the inputs |
-| Risk register | Risk, likelihood, impact, what reduces it | To write |
+> **Before accepting payment**  
+> Resolve privacy and AI provider duties, consumer terms, update delivery and licence rights. Test a clean handover and verify hours and margin. If the buyer can’t recover the fee during their expected search, recommend a lower-cost option.
 
-## Risks the guides already name
+**Sources** · [AI Act](https://eur-lex.europa.eu/eli/reg/2024/1689/oj/eng) · [GDPR](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng) · [BGB §327f](https://www.gesetze-im-internet.de/bgb/__327f.html) · [Article 50 guidance](https://digital-strategy.ec.europa.eu/en/faqs/transparency-obligations-under-article-50-ai-act)
 
-- A rule misreads unusual wording and hides a good role.
-- A job source changes its interface or stops answering.
-- A claim in a draft is wrong and is not checked before sending. The assistant raises this risk, because its text sounds convincing.
-- The assistant makes a claim stronger than the evidence. The checks compare figures, tools and names, not the strength of a sentence.
-- Letters from the same model start to sound alike. The app warns only when two drafts share the same phrases.
-- OpenAI changes the price, the terms or the model. The model name is one setting, but the format file needs a new test.
-- A backup file with personal data ends up in the wrong place.
+**Evidence** · [Setup guide](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/ecdc82174023bf6b6b79b4c6f5fe91d9ca35c58f/docs/setup_guide.md#change-the-search-and-scoring) · [Export tests](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/ecdc82174023bf6b6b79b4c6f5fe91d9ca35c58f/tests/test_tailoring.js) · [Reading tests](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/ecdc82174023bf6b6b79b4c6f5fe91d9ca35c58f/tests/test_reading.py) · [Decision log](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/ecdc82174023bf6b6b79b4c6f5fe91d9ca35c58f/decisions/decision_log.md)
