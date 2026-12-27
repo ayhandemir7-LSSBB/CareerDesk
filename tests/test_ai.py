@@ -29,6 +29,7 @@ def reply(answer, status=200, **changes):
 def request(comment="Shorter, please."):
     return {"open": "cover letter", "posting": "Company: Cedar Works\nCall Mia on\n030 1234567 or write to jobs@cedar.example",
             "career": "Service lead, 05/2021 - 06/2026, 10,000 cases, 0.75% rework", "evidence": "[returns] Faster returns",
+            "must_haves": "- Returns in the Sam Taylor method: proven by [returns]\n- SAP: not proven",
             "fixed": "The summary must contain $5M.", "draft": "Letter:\nSincerely,\nSAM TAYLOR\nhttps://example.org/sam or sam-taylor.example",
             "keywords": "Missing but proven: SQL", "checks": "", "messages": [{"role": "user", "text": "Create both."}, {"role": "assistant", "text": "Done."},
                                        {"role": "user", "text": comment}]}
@@ -58,6 +59,9 @@ class TestAssistant(unittest.TestCase):
             self.assertIn(fact, text)
         self.assertEqual([m["role"] for m in sent["json"]["input"]], ["user", "user", "assistant", "user"])
         self.assertTrue(sent["json"]["input"][-1]["content"].endswith("My comment: Shorter, please."))
+        facts = json.loads(sent["json"]["input"][0]["content"])
+        self.assertEqual(list(facts), ["posting", "career", "evidence", "must_haves", "fixed"])
+        self.assertIn("proven by [returns]\n- SAP: not proven", facts["must_haves"])
 
     def test_phone_numbers(self):
         for phone in ("+49 170 1234567", "0049 170 1234567", "030/12345678", "(030) 1234 567"):

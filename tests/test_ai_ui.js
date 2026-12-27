@@ -242,6 +242,35 @@ async function switchAndLimit(){
  late.q('nav [data-id="backup"]').click();for(let i=0;i<6;i++)await wait();
  A.match(late.q('#aiPanel').textContent,/^AI · paused until 1 January.*used up.*go on with the written rules/);A.equal(late.d.querySelector('[data-act=aiSwitch]'),null);late.w.close();
 }
+// The drafts are built around the must-haves of the AI reading, and the assistant gets them too.
+async function reading(){
+ const line='Designed a customer service knowledge base for the service teams to reduce repeat contacts.', need=(label,status,proof='')=>({kind:'reading',label,quote:label,status,proof});
+ const list=[need('Knowledge base for service teams','met',line),need('Six Sigma <img src=x>','missing'),need('Travel','unread')];
+ const owner={...skilled,sections:[['bullet',line],...skilled.sections]};
+ // Before the reading the server sends the must-haves of the written rules. They have no CV line, so the drafts do not use them.
+ let jobs=[saved,applied,twin], ratings={a1:{match:80,fit:75,win:30,recorded:[],checks:[],evidence:[],requirements:list},z9:{reading:{at:'2026-12-20 08:10'}}};
+ const start=()=>open(true,[{...nothing,reply:'Done.'}],evidence,{},{load:()=>({state:{version:1,profile:owner,evidence,jobs:structuredClone(jobs),trash:[],revision:0,boards:''},ratings,ai:true,limits:{}})});
+ // Not read yet: the draft uses the written rules and says what to do later.
+ let page=await start();await editor(page);
+ A.match(page.q('#draftReview').textContent,/There is no AI reading of this posting yet/);A.ok(!page.q('#draftReview').textContent.includes('Must-haves of this posting'));A.ok(!page.q('#b0').value.startsWith('Knowledge base for'));
+ await page.click('saveDraft');const before=page.board().jobs[0].draft;page.w.close();
+ // Where the AI reads nothing, as in the demo, there is no such note.
+ ratings={};page=await start();await editor(page);A.ok(!page.q('#draftReview').textContent.includes('AI reading'));page.w.close();
+ // Read: the draft answers it by name, shows the gap and never writes it into the text.
+ ratings={a1:{match:80,fit:75,win:30,recorded:[],checks:[],evidence:[],reading:{at:'2026-12-20 08:10',rules:70,ai:80},requirements:list}};
+ page=await start();await editor(page);
+ const report=page.q('#draftReview').textContent;
+ A.match(report,/Must-haves of this posting · 1 of 2 answered/);A.match(report,/Six Sigma <img src=x>Not in your profile, so not in the text/);A.ok(!page.d.querySelector('#draftReview img'));
+ A.match(page.q('#b0').value,/^Knowledge base for service teams: designed/);
+ await page.click('tab','letter');A.ok(page.q('#letter').value.includes('You ask for knowledge base for service teams.'));A.ok(!page.q('#letter').value.includes('Sigma'));
+ await page.click('chatStart');
+ A.equal(page.sent.at(-1).must_haves,'- Knowledge base for service teams: proven by [a]\n- Six Sigma <img src=x>: not proven');A.ok(page.sent.at(-1).evidence.startsWith('[a] '));page.w.close();
+ // A draft from before the reading stays as it is. The page says how to use the findings.
+ jobs=[{...saved,draft:before},applied,twin];
+ page=await start();await editor(page);
+ A.match(page.q('#draftReview').textContent,/written before the AI read the posting/);A.equal(page.q('#b0').value,before.bullets[0]);
+ await page.click('regenerate');A.match(page.q('#b0').value,/^Knowledge base for service teams:/);page.w.close();
+}
 function checks(){
  D.personalise(profile);
  // The app's own drafts must not raise a false alarm.
@@ -276,6 +305,6 @@ function checks(){
  A.ok(!S.complete({total:0,possible:[],gaps:[]})&&!S.complete({total:2,possible:['SAP'],gaps:[]})); // without known terms only the model can help
  A.deepEqual(says('Cedar','I have not worked with it. I use evidence.'),[]);
 }
-(async()=>{checks();await withoutKey();await chat();await format();await internalNames();await outreach();await atsMatch();await duplicates();await switchAndLimit();
- console.log("Assistant passed. No key, the switch, the monthly limit, one card, separate PDFs, corrections, undo, own edits, invented facts, employer's name, internal names, outreach, ATS match, errors and duplicates.");
+(async()=>{checks();await withoutKey();await chat();await format();await internalNames();await outreach();await atsMatch();await duplicates();await switchAndLimit();await reading();
+ console.log("Assistant passed. No key, the switch, the monthly limit, one card, separate PDFs, corrections, undo, own edits, invented facts, employer's name, internal names, outreach, ATS match, errors, duplicates and drafts from the AI reading.");
 })().catch(err=>{console.error(err);process.exit(1)});

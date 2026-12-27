@@ -47,8 +47,80 @@ const el=s=>{const node=d.querySelector(s);assert.ok(node,s+' missing. '+d.query
 const button=(act,id)=>el('[data-act="'+act+'"]'+(id===undefined?'':'[data-id="'+id+'"]'));
 const click=async (act,id)=>{button(act,id).click();await step()};
 const key=k=>d.activeElement.dispatchEvent(new w.KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true}));
+const open=()=>w.eval(['tailoring','engine','interactions','desk'].map(f=>fs.readFileSync('frontend/'+f+'.js','utf8')).join('\n'));
+const choose=(name,value)=>{const field=el(name==='sort'?'#sortBy':'[data-filter='+name+']');field.focus();field.value=value;field.dispatchEvent(new w.Event('input',{bubbles:true}))};
+const chosen=name=>el('[data-filter='+name+']').selectedOptions[0].textContent;
+
+// Sort by and Filter by. Every letter is one invented role. The categories come from the titles, only Fig has one set by hand.
+async function lists(){
+ const roles=Object.fromEntries([
+  ['d','Dune','Head of Strategy','offer','2025-03-01','',[60,49,50]],
+  ['a','Birch','Process Manager','applied','2025-03-01','',[40,80,30]],
+  ['b','Äpfel <img src=x>','Project Manager <b>x</b>','applied','2025-03-10','2099-12-30',[90,64,50]],
+  ['c','Cedar','AI Transformation Lead','interview','2025-02-05','2025-03-01',[60,50,10]],
+  ['e','Elm','Colleague','applied','',''],
+  ['f','Fig','Process Manager','applied','2025-01-20','',[70,65,30],{pillar:'P5'}],
+  ['g','Grove','Operations Lead','rejected','2025-03-05','2025-03-12',[50,70,20]],
+  ['h','Hazel','Lean Manager','new','','',[50,70,20]],
+  ['i','Ivy','Talent Lead','shortlisted','','',[55,70,40]],
+  ['k','Kelp','Colleague','new','','']
+ ].map(([id,company,title,stage,date,next,points,more])=>[id,{points,job:{id,company,title,stage,date,next,note:'',location:'Berlin',url:'',source:'Manual',description:'We look for a kind person.',fit:'',win:'',...more}}]));
+ const ratings=Object.fromEntries(Object.values(roles).filter(x=>x.points).map(({job,points:[match,fit,win]})=>[job.id,{match,fit,win,recorded:[],checks:[]}]));
+ w.server={command:async data=>data.action==='load'?{state:{profile,revision:0,jobs:Object.values(roles).map(x=>x.job)},ratings}:
+  data.action==='save'?{revision:data.expected+1,ratings}:assert.fail('Unexpected request '+data.action)};
+ w.element.innerHTML='<div id="career-desk"></div>';open();await step();
+ const shown=()=>[...d.querySelectorAll('.row')].map(x=>x.dataset.id).join(''),line=()=>el('#shown').textContent;
+ const options=name=>[...el('[data-filter='+name+']').options].map(x=>x.textContent);
+
+ // Every order. Roles without a value come last, equal values keep the usual order.
+ await click('go','active');assert.equal(el('#sortBy').value,'date');assert.equal(shown(),'badcfe');
+ for(const [order,ids] of Object.entries({fit:'afbcde',match:'bfdcae',win:'bdafce',company:'bacdef',next:'fcabde',date:'badcfe'})){choose('sort',order);assert.equal(shown(),ids,order)}
+ choose('sort','next');assert.match(button('select','a').textContent,/Review due8 Mar 2025$/);assert.match(button('select','b').textContent,/AppliedReview 30 Dec$/);
+ assert.match(button('select','d').textContent,/Offer1 Mar 2025$/);
+ await click('go','all');assert.equal(shown(),'fcabgdehik'); // the old review date of a closed role does not count
+ await click('go','saved');assert.equal(el('#sortBy').value,'fit');assert.equal(shown(),'ihk');
+ await click('go','follow');assert.equal(el('#sortBy').value,'next');assert.equal(shown(),'fca');
+
+ // Every filter alone and together. The numbers follow the other filters and the search word.
+ await click('go','active');assert.equal(el('#sortBy').value,'next');choose('sort','date');
+ assert.deepEqual([...d.querySelectorAll('.tools select')].map(x=>x.labels[0].firstChild.textContent),['Sort by','Filter by category','Filter by stage','Filter by score']);
+ assert.deepEqual(options('category'),['All categories (6)','Strategic leadership (1)','Portfolio & delivery (1)','Process excellence (1)','AI & transformation (1)','People & culture (1)','Not classified (1)']);
+ assert.deepEqual(options('stage'),['All stages (6)','Applied (4)','Interview (1)','Offer (1)']);
+ assert.deepEqual(options('score'),['All scores (6)','Fit 65+ (2)','Fit 50 to 64 (2)','Fit below 50 (1)','No score (1)']);
+ assert.equal(line(),'');
+ for(const [name,groups] of Object.entries({category:{P1:'d',P2:'b',P3:'a',P4:'c',P5:'f',none:'e'},stage:{applied:'bafe',interview:'c',offer:'d'},score:{high:'af',middle:'bc',low:'d',none:'e'}})){
+  for(const [value,ids] of Object.entries(groups)){choose(name,value);assert.equal(shown(),ids,name+' '+value);assert.equal(d.activeElement,el('[data-filter='+name+']'))}
+  choose(name,'');assert.equal(shown(),'badcfe');
+ }
+ choose('stage','applied');assert.equal(line(),'4 of 6 rolesClear filters');assert.deepEqual(options('stage'),['All stages (6)','Applied (4)','Interview (1)','Offer (1)']);
+ assert.deepEqual(options('score'),['All scores (4)','Fit 65+ (2)','Fit 50 to 64 (1)','Fit below 50 (0)','No score (1)']);
+ choose('score','high');assert.equal(shown(),'af');choose('category','P5');assert.equal(shown(),'f');assert.equal(chosen('stage'),'Applied (1)');
+ const search=word=>{el('#search').value=word;el('#search').dispatchEvent(new w.Event('input',{bubbles:true}))};
+ search('birch');assert.equal(shown(),'');assert.equal(chosen('category'),'People & culture (0)');assert.equal(line(),'0 of 6 roles');
+ assert.equal(el('.empty').textContent,'There is no role like this here, so try fewer filters or another search word.Clear filters');
+ await click('clearFilters');assert.equal(shown(),'badcfe');assert.equal(line(),'');assert.equal(el('#search').value,'');assert.equal(chosen('stage'),'All stages (6)');
+ assert.equal(d.activeElement,button('select','b'));
+ search('lead');assert.equal(line(),'1 of 6 rolesClear filters');search('');
+
+ // Back keeps the filters, another section forgets them and only keeps its order.
+ choose('sort','company');choose('stage','applied');choose('score','high');await click('select','f');await click('back');
+ assert.equal(shown(),'af');assert.equal(chosen('stage'),'Applied (2)');assert.equal(line(),'2 of 6 rolesClear filters');
+ await click('go','saved');assert.equal(shown(),'ihk');assert.deepEqual(options('stage'),['All stages (3)','New (2)','Shortlisted (1)']);
+ await click('go','shortlisted');choose('score','high');assert.equal(line(),'1 of 1 roleClear filters');
+ await click('go','active');assert.equal(shown(),'bacdef');assert.equal(line(),'');
+
+ // A role that changes its stage or its review date can leave the filter or the whole list. Back still shows it.
+ const change=async (id,stage)=>{await click('select',id);el('#stage').value=stage;await click('track');await click('back')};
+ choose('category','P3');choose('stage','applied');await change('a','interview');
+ assert.equal(shown(),'a');assert.equal(chosen('category'),'Process excellence (1)');assert.deepEqual(options('stage'),['All stages (1)','Applied (0)','Interview (1)','Offer (0)']);
+ choose('category','P1');choose('stage','offer');await change('d','withdrawn');assert.equal(shown(),'dg');assert.equal(line(),'');
+ await click('go','follow');choose('stage','applied');assert.equal(shown(),'f');await click('select','f');await click('later');
+ assert.equal(shown(),'c');assert.equal(chosen('stage'),'All stages (1)');assert.equal(line(),'');
+ await click('go','active');await click('go','all');assert.match(button('select','b').textContent,/Äpfel <img src=x>Project Manager <b>x<\/b>/);assert.equal(d.querySelector('.list :is(img,strong *)'),null);
+}
+
 (async()=>{
- w.eval(['tailoring','engine','interactions','desk'].map(f=>fs.readFileSync('frontend/'+f+'.js','utf8')).join('\n'));
+ open();
  el('.sk-jobs');start();await step();
  await click('go','active');
  assert.equal(button('select','legacy').querySelector('.win b').textContent,'≈Low');
@@ -66,10 +138,9 @@ const key=k=>d.activeElement.dispatchEvent(new w.KeyboardEvent('keydown',{key:k,
  assert.match(el('.axScore small').textContent,/3 of 3 included/);
  assert.match(el('.axScore b').textContent,/74.0/);
  await click('go','active');
- button('stageFilter','interview').focus();
- await click('stageFilter','interview');
- assert.equal(d.activeElement,button('stageFilter','interview'));
- assert.equal(el('.stageBar [aria-pressed=true]').textContent,'Interview');
+ choose('stage','interview');
+ assert.equal(d.activeElement,el('[data-filter=stage]'));
+ assert.equal(chosen('stage'),'Interview (1)');
  assert.equal(d.querySelectorAll('.jobRow').length,1);
  assert.equal(el('.row').dataset.id,'job3');
  await click('more');
@@ -128,5 +199,6 @@ const key=k=>d.activeElement.dispatchEvent(new w.KeyboardEvent('keydown',{key:k,
  assert.equal(d.querySelector('.sk-scores'),null);
  assert.equal(button('preview').getAttribute('aria-busy'),null);
  assert.match(el('#notice').textContent,/Preview failed/);
- console.log('Passed switches, stage selection, menu navigation, score previews, progress and retries.');
+ await lists();
+ console.log('Passed switches, sorting, filters with counts, menu navigation, score previews, progress and retries.');
 })().catch(err=>{console.error(err);process.exitCode=1}).finally(()=>w.close());
