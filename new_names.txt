@@ -1,1 +1,1 @@
-4flow|Accenture|Airbnb|Amcor|BestSecret|BEW Berliner Energie und Wärme|BLP Digital|Circle K|Clariness|eBay|Ecolab|EPI Company|Holafly|immowelt|IONOS|LGC Group|NiCE|Prior Labs|rebuy|Resonance|Rohlik Group|Shine|Solaris|Springer Nature|Sunday Natural|Takeda|Vestas|Voyfai|yoummday
+Accenture|Airbnb|Amcor|BestSecret|BEW Berliner Energie und Wärme|BLP Digital|Circle K|Clariness|EPI Company|Holafly|immowelt|IONOS|LGC Group|NiCE|Prior Labs|rebuy|Resonance|Rohlik Group|Shine|Solaris|Springer Nature|Sunday Natural|Takeda|Vestas|Voyfai|yoummday

@@ -18,5 +18,5 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends fonts-liberation
-      - name: Debug
-        run: python debug_feeds.py
+      - name: New list
+        run: python feed_check.py "$(cat new_names.txt)|GEA"
