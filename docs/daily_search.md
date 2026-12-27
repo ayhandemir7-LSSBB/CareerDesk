@@ -49,6 +49,7 @@ With an OpenAI key, the assistant reads each complete posting in the background,
 | What is read | Every role on the board with its full text, then the daily results that are not excluded, incomplete or in a nearby town. After a change of your CV or your facts, everything is read again. The older reading counts until the new one is there. |
 | Where you see it | A role shows one list under **What the posting requires**, from the reading or, without one, from the rules. **How to read the scores** names both halves. **Your data → AI → Download reading results** gives you all readings in one private file. |
 | Morning email | It waits for the readings of the day, at most half an hour. |
+| Drafts | The highlights and the cover letter are [built around the must-haves](application_drafts.md#built-around-the-must-haves) of the reading, without a new request. |
 | Pace and cost | One after the other, at most 300 a day, about 0.07 US cents each (measured with 150 postings on 27 December). It stops at 80% of the [monthly limit](setup_guide.md#the-monthly-limit-and-the-switch), so the rest stays free for your drafts. After a problem it waits 15 minutes. After three problems with the same posting it waits until the next day. |
 
 **What is sent.** The posting, the lines of your CV and the facts for scoring. Your name, the contact line, notes, email addresses, phone numbers and links stay in the app.

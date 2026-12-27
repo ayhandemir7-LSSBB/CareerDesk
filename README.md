@@ -178,6 +178,7 @@ Cedar Works wants fewer repeat customer contacts, so the letter uses Sam's refun
 
 - **CV:** up to four highlights from your career history and projects, on two pages.
 - **Cover letter and outreach:** relevant examples and what you could do first in the role. The letter fits one page.
+- **After the AI reading:** the highlights and the letter answer the must-haves of the posting by name. This uses the stored reading, so it costs nothing. A gap is listed for you and never written into the text.
 - **Document readiness:** an editing aid for skill coverage, evidence and repeated wording. It does not predict an employer's own system.
 
 [How drafts choose evidence](docs/application_drafts.md).
@@ -193,7 +194,7 @@ Cedar Works wants fewer repeat customer contacts, so the letter uses Sam's refun
 
 With an OpenAI key, a chat appears below the tabs CV, Cover letter and Outreach. It knows my CV and letter format from a [readable file](backend/assistant_prompt.md): a headline in three parts, a summary of two sentences, four highlights with proof, and a one-page letter that starts with the employer's problem.
 
-1. **Create CV and letter** writes both from the posting and the matching evidence. **Write message** does the same for the outreach message.
+1. **Create CV and letter** writes both from the posting, its must-haves and the matching evidence. **Write message** does the same for the outreach message.
 2. The app checks the text and sends problems back once. What is left appears below the reply.
 3. Comment in plain words, for example "make it shorter". The comment is about the open tab.
 4. **Improve ATS match** works missing terms of the posting into the CV when the evidence proves them. If there are none, it changes nothing and names the gaps. The structure and the layout stay the same.
