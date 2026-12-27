@@ -166,7 +166,8 @@ const Tailoring = (() => {
     p.points.forEach((v,i)=>add('profile-'+i,'Profile highlight '+(i+1),[],v,'','Profile'));
     return rows;
   }
-  const metrics=s=>s.match(/(?:[$€£]\s*)?\d+(?:[.,]\d+)*(?:%|[KMB]+\b)?\+?/gi)||[];
+  // Business model abbreviations are not amounts. Keep standalone 2B and $2B subject to review.
+  const metrics=s=>s.replace(/\b(?:B2B2C|B2B|B2C|B2G|C2C|C2B|D2C)\b/gi,' ').match(/(?:[$€£]\s*)?\d+(?:[.,]\d+)*(?:%|[KMB]+\b)?\+?/gi)||[];
   function sameExample(a,b){
     if(a.section>=0&&a.section===b.section)return true;
     if(a.section>=0&&b.id==='experience-'+a.section||b.section>=0&&a.id==='experience-'+b.section)return true;

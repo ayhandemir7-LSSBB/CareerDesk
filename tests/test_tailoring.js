@@ -105,6 +105,14 @@ function evidenceRegression(){
  A.ok(!current.letter.includes('Celonis'));
  A.equal(current.bullets.filter(v=>v.includes('assistant')).length,1);
  A.deepEqual(T.review(role,p,current,extras).unknown,[]);
+ // The assistant and the export review must agree, including when a letter accompanies a CV.
+ const terms='B2B, b2c / B2B2C, B2G, C2C, C2B and D2C';
+ A.deepEqual(T.missing(terms,''),[]);
+ A.deepEqual(T.missing('B2B $2.1B, 2B, $2B and 99%', '$2.1B'),['2B','$2B','99%']);
+ A.deepEqual(T.missing('2B','B2B'),['2B']);
+ const business={...current,intro:current.intro+' B2B.',letter:current.letter+'\n\n'+terms};
+ A.deepEqual(T.review(role,p,business,extras).unknown,[]);
+ A.deepEqual(T.review(role,p,{...business,letter:business.letter+' $2B'},extras).unknown,['$2B']);
  A.ok(T.review(role,p,current,extras).refs.every(x=>x.verified));
  const rows=D.pages(role,p,current).cv, text=rows.map(r=>r.text);
  A.equal(rows.find(r=>r.kind==='bullet').text,detailed.detail);

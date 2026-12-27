@@ -57,6 +57,7 @@ D1 to D12 were collected on 23 December 2026 from the commit messages, pull requ
 | D47 | 27 Dec 2026 | The daily search covers 143 employers instead of 118. An employer is added only if one of the existing connectors can read its public feed. Three more were left out, because the `robots.txt` of their Workday site keeps robots away, and one old entry was removed, because its job page no longer exists. The Workday connector now reads all pages instead of two, waits when the site answers "too many requests" and finds the main city of a job with several places. (#39) |
 | D48 | 27 Dec 2026 | The lists of roles can be sorted and filtered by category, stage and score. The filter by stage replaces the row of stage buttons. The categories are the five role areas of the Analysis, and the usual order of each list stays the default. (#39) |
 | D49 | 27 Dec 2026 | The highlights and the letter are built around the must-haves of the AI reading. The results are already stored, so this needs no new request. The AI proposes and the code checks: a must-have becomes the label of a highlight only if the example contains its topics and tools, one without proof is never mentioned, and figures of the posting stay out of the letter. The draft keeps the list, so a later reading never changes it. Without a reading the drafts stay word for word as before. (#39) |
+| D50 | 27 Dec 2026 | Ignore standalone B2B, B2C, B2B2C, B2G, C2C, C2B and D2C when checking figures in drafts and evidence. Keep checking standalone 2B and currency amounts. (#41) |
 
 ## Approvals
 
@@ -89,3 +90,4 @@ Nothing goes live without a yes from Ayhan. With a pull request he also approves
 | 27 Dec 2026 | #37 | Merge and deploy, after a report | One verdict for a bullet instead of pieces was his idea. The new score goes live at once, for all postings, and is adjusted with the results. |
 | 27 Dec 2026 | #38 | Merge and deploy, after a report with the real results | The new score stays live until 17 January and is tested on new roles. |
 | 27 Dec 2026 | #39 | Merge and deploy, given with the list of tasks | Four tasks in one merge and one deploy: more employers, sort and filter for the lists, CV highlights and a letter that use the AI results without extra cost, and a README section that shows the improvements with numbers. |
+| 27 Dec 2026 | #41 | Implement, merge and deploy | Fix the false 2B warning on PDF export while preserving evidence checks. |
