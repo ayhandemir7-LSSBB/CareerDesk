@@ -511,6 +511,13 @@ ANSWERS = [
                 "teams, and tests workflow automation on synthetic cases before a wider rollout, with $5M in verified savings.",
         highlights=[TRIAL, RETURNS, OWNER, CAUSES])),
 ]
+# The note for the caseworker report and the paragraph that belongs to it
+REPORT = dict(
+    note="Two job fairs in Berlin, a call with a recruiter for logistics, online course on returns software. Next: more customer service teams in January.",
+    german="Ich habe zwei Jobmessen in Berlin besucht und mit einer Personalvermittlung für Logistik telefoniert. Außerdem habe ich einen "
+           "Onlinekurs zu Retourensoftware gemacht. Im Januar bewerbe ich mich bei weiteren Teams im Kundenservice.",
+    english="I went to two job fairs in Berlin and had a call with a recruiter for logistics. I also took an online course on returns software. "
+            "In January I will apply to more customer service teams.")
 OTHER_COMMENT = ("The demo has no language model, so I can only show prepared answers for Cedar Works: use the buttons, or ask for a shorter letter, "
                  "a short call or more AI projects. In the real app, GPT-6 Luna answers every comment.")
 OTHER_ROLE = ("The demo has no language model. My prepared answers belong to the role at Cedar Works. The drafts for this role are real: the app "

@@ -815,6 +815,7 @@ const analysis = (()=>{
  const periods={all:'All time',seven:'Last 7 days',thirty:'Last 30 days',month:'This month',previous:'Last month',recent:'Last 90 days',custom:'Custom dates'};
  const initial=()=>({period:'all',from:'',to:'',stage:'',text:'',part:null,limit:12,review:false,grain:'',running:false,metric:'fit',includeEstimates:false,reach:'',band:'',firm:'',label:'',allFirms:false});
  let f=initial(),editing=null,preview=false;
+ let own=null,built=''; // the note with its two paragraphs, and the message before any change by hand
  const dateOK=s=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s&&s<=today();
  const named=j=>!['','position not named in email','unknown','unknown role','title unknown','role unknown','position unknown','n/a','tbd'].includes(j.title.trim().toLowerCase().replace(/\s+/g,' '));
  const reportable=j=>dateOK(j.date)&&j.company.trim()&&named(j);
@@ -1177,23 +1178,149 @@ const analysis = (()=>{
    (past?'<section><h3>Tracking changes</h3>'+past+'</section>':'')+'</div>';
   q('#logDate').max=today();
  }
+ // The message for the caseworker. The app fills in every number. A line without a value disappears, and so does
+ // a part that has only its heading left. The assistant writes nothing but {own}.
+ const letter={
+  german:`Guten Tag,
+
+hier ist eine Zusammenfassung meiner Stellensuche vom {from} bis zum {to}.
+
+BEWERBUNGEN
+- Verschickt: {all} an {employers} Arbeitgeber
+- Pro Monat: {months}
+Die meisten Bewerbungen habe ich im {peak} verschickt.
+
+AKTUELLER STAND
+- In Bearbeitung: {open}
+- Absagen: {rejected}
+- Von mir zurückgezogen: {withdrawn}
+- Angebote: {offers}
+Bei {waiting} warte ich noch auf eine Antwort.
+Bei {talking} laufen gerade Gespräche.
+
+VORSTELLUNGSGESPRÄCHE
+{stages}
+Eingeladen wurde ich bei {invited}. Jede ist nur einmal gezählt, bei der letzten Stufe, die ich erreicht habe.
+
+TÄTIGKEITSBEREICHE
+{areas}
+Am häufigsten bewerbe ich mich im Bereich {area}.
+
+WAS ICH AUSSERDEM GETAN HABE
+{own}
+
+Die vollständige Liste meiner Bewerbungen schicke ich Ihnen auf Wunsch gern.
+
+Mit freundlichen Grüßen
+{name}`,
+  english:`Hello,
+
+Here is a summary of my job search from {from} to {to}.
+
+APPLICATIONS
+- Sent: {all} to {employers}
+- Per month: {months}
+I sent the most applications in {peak}.
+
+CURRENT STATUS
+- In progress: {open}
+- Rejections: {rejected}
+- Withdrawn by me: {withdrawn}
+- Offers: {offers}
+I am still waiting for a reply to {waiting}.
+Interviews are ongoing for {talking}.
+
+INTERVIEWS
+{stages}
+I was invited for {invited}. Each one is counted once, at the last stage I reached.
+
+ROLE AREAS
+{areas}
+Most often I apply for roles in {area}.
+
+WHAT ELSE I DID
+{own}
+
+I can send you the full list of my applications on request.
+
+Kind regards
+{name}`};
+ const words={
+  german:{locale:'de-DE',percent:' %',month:' im ',many:n=>n+(n===1?' Bewerbung':' Bewerbungen'),firms:n=>n,other:'Andere Bereiche',
+   rounds:{2:'Erstgespräch',3:'Gespräch mit der Führungskraft',4:'Fallaufgabe',5:'Endrunde',6:'Angebot'},
+   areas:{P1:'Strategie und Leitung',P2:'Projekt- und Programmmanagement',P3:'Prozessverbesserung (Process Excellence)',P4:'KI und digitale Transformation',P5:'Personal und Unternehmenskultur'}},
+  english:{locale:'en-GB',percent:'%',month:' in ',many:n=>n+(n===1?' application':' applications'),firms:n=>n+(n===1?' employer':' employers'),other:'Other areas',
+   rounds:{2:'First conversation',3:'Hiring manager',4:'Assignment',5:'Final round',6:'Offer'},
+   areas:{P1:'strategy and leadership',P2:'project and programme management',P3:'process excellence',P4:'AI and digital transformation',P5:'people and culture'}}};
+ // Filters of the dashboard do not count here, or the message would say something wrong about the period.
+ const reported=range=>applicable().filter(j=>reportable(j)&&inside(j,range)).sort((a,b)=>a.date.localeCompare(b.date));
+ function message(range){
+  const rows=reported(range),count=test=>rows.filter(test).length;
+  const months=buckets(range,rows,'month'),top=list=>list.length>1&&list[0][1]===list[1][1]?'':list[0]?.[0]||'';
+  const areas=Object.keys(pillars).map(k=>[k,count(j=>valueFor(j,'pillar')===k)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
+  return Object.keys(letter).map(key=>{
+   const w=words[key],date=(s,parts)=>new Date(time(s)).toLocaleDateString(w.locale,{month:'long',timeZone:'UTC',...parts});
+   const month=b=>date(b.start,range.start.slice(0,4)===range.end.slice(0,4)?{}:{year:'numeric'});
+   const share=n=>n+' ('+Math.round(n*100/rows.length)+w.percent+')',line=(label,n)=>'- '+label[0].toUpperCase()+label.slice(1)+': '+n;
+   const first=areas.slice(0,3),rest=rows.length-sum(first.map(x=>x[1])),some=n=>n?w.many(n):'',full={day:'numeric',year:'numeric'};
+   const value={from:date(range.start,full),to:date(range.end,full),name:state.profile.head[0],own:own[key],
+    all:w.many(rows.length),employers:w.firms(employers(rows).length),
+    months:months.length>1?months.map(b=>b.count+w.month+month(b)).join(', '):'',
+    peak:months.length>1?top(months.map(b=>[month(b),b.count]).sort((a,b)=>b[1]-a[1])):'',
+    open:share(count(j=>['applied','interview'].includes(j.stage))),rejected:share(count(j=>j.stage==='rejected')),
+    withdrawn:share(count(j=>j.stage==='withdrawn')),offers:String(count(j=>j.stage==='offer')),
+    waiting:some(count(j=>j.stage==='applied')),talking:some(count(j=>j.stage==='interview')),invited:some(count(j=>milestone(j)>1)),
+    stages:Object.entries(w.rounds).map(([k,label])=>[label,count(j=>milestone(j)===Number(k))]).filter(x=>x[1]).map(x=>line(...x)).join('\n'),
+    areas:first.map(([k,n])=>line(w.areas[k],n)).concat(first.length&&rest?line(w.other,rest):[]).join('\n'),area:w.areas[top(areas)]||''};
+   return letter[key].split('\n\n').map(part=>{
+    const all=part.split('\n'),lines=all.filter(x=>[...x.matchAll(/\{(\w+)\}/g)].every(([,k])=>value[k]!==''));
+    return all.length>1&&lines.length<2?'':lines.join('\n').replace(/\{(\w+)\}/g,(_,k)=>value[k]);
+   }).filter(Boolean).join('\n\n');
+  }).join('\n\n---\n\n');
+ }
+ // The paragraph as it stands in the message now, so that a correction by hand is remembered too.
+ function paragraph(text,key){
+  const parts=letter[key].split('\n\n'),at=parts.findIndex(x=>x.includes('{own}')),heading=parts[at].replace('{own}','');
+  const start=text.indexOf(heading),end=text.indexOf('\n\n'+parts[at+1],start);
+  return start<0?'':end<0?own[key]:text.slice(start+heading.length,end).trim();
+ }
+ function countLetters(){
+  const n=q('#anMessage').value.length,over=n-5000,box=q('#anCount'); // 5,000 is the limit of the agency's message form
+  box.textContent=n.toLocaleString('en-GB')+' of 5,000 characters'+(over>0?'. Shorten it by '+over+'.':'');
+  box.className=over>0?'check':'';
+ }
  function review(){
   const m=model();
   if(m.invalid||f.review||!m.rows.length){preview=false;return screen()}
+  own||={note:'',german:'',english:'',...state.caseworker};
+  built=message(m.range);
+  const total=reported(m.range),unknown=total.filter(j=>closed.includes(j.stage)&&!milestone(j)).length;
   q('#canvas').innerHTML='<div class="analysis">'+btn('anCancel',icon('back')+'Back to analysis','quiet')+
-   '<h1>Review your application log</h1><p>'+e(state.profile.head[0])+' · '+labelRange(m.range)+' · '+m.rows.length+' applications</p>'+
+   '<h1>Caseworker report</h1><p>'+labelRange(m.range)+' · '+total.length+' applications</p>'+
+   '<section id="anLetter"><h3>Message in German and English</h3>'+
+   (ai?input('anNote','What else did you do? (optional)',own.note,'For example: finished an AI course, talked to two recruiters. Next: more applications in Berlin.',4)+
+    '<p class="hint">The assistant turns this note into a paragraph in both languages. Only the note goes to OpenAI, without your name.</p>'+
+    '<div class="actions">'+btn('anWrite','Write paragraph','outline')+'</div>':'')+
+   input('anMessage','Message',built,'',14)+'<small id="anCount"></small>'+
+   '<div class="actions">'+btn('anCopy','Copy message','primary')+'</div>'+
+   '<p class="hint">Change what you like before you copy. You send it yourself.'+(ai?' Copying also remembers your note.':'')+'</p>'+
+   (unknown?'<p class="check">'+unknown+' closed application'+(unknown===1?' has':'s have')+' no furthest stage. Was there an interview? Then add it in the full list below, so it counts.</p>':'')+'</section>'+
+   '<details class="fold" id="anFull"><summary>Full list: PDF or CSV</summary>'+
    (f.band||f.text||f.stage||f.firm||f.reach||f.label?'<div class="anReview">This report has extra filters. '+btn('anAllReport','Include all in this date range','quiet')+'</div>':'')+
    '<section class="anExport"><h3>Nachweis der Bewerbungen / Application log</h3><p>German and English · '+e(groups[f.stage])+(f.text?' · Search “'+e(f.text)+'”':'')+'</p>'+
-   '<p>The caseworker PDF opens with charts of applications over time, cumulative activity and current status. It includes a blank line for your customer number. Private scores, stages reached, links and notes stay out of every export. Nothing is sent.</p>'+
+   '<p>The caseworker PDF opens with charts of applications over time, cumulative activity and current status. It includes a blank line for your customer number. Private scores, stages reached, links and notes stay out of these files. Nothing is sent.</p>'+
    (m.missing.length?'<p>'+m.missing.length+' incomplete records excluded across all dates.</p>':'')+
    '<div class="actions">'+btn('anDownload',icon('log')+'Download PDF with charts','primary','pdf')+btn('anDownload','Log only PDF','','log_pdf')+btn('anDownload','Download CSV','','csv')+'</div></section>'+
    '<section class="axPreview"><h3>Activity summary · '+m.rows.length+' applications</h3><p>'+employers(m.rows).length+' employers · '+new Set(m.rows.map(j=>j.date)).size+' days with applications</p></section>'+
    '<section id="anLog"><div class="anHead"><h3>Included records</h3><p>Check the employer, title and status before sharing. Select a row to correct it.</p></div>'+
-   [...m.rows].sort((a,b)=>a.date.localeCompare(b.date)||a.company.localeCompare(b.company)).map(row).join('')+'</section></div>';
+   [...m.rows].sort((a,b)=>a.date.localeCompare(b.date)||a.company.localeCompare(b.company)).map(row).join('')+'</section></details></div>';
+  countLetters();
  }
  function inputChange(target){
   if(!target.closest('.analysis')||editing)return false;
   const id=target.id;
+  if(id==='anNote'){own.note=target.value;return true}
+  if(id==='anMessage'){countLetters();return true}
   f.limit=12;
   if(id==='anEvidence'){f.includeEstimates=target.value==='all';draw()}
   if(id==='anBand'){f.band=target.value;draw()}
@@ -1226,6 +1353,26 @@ const analysis = (()=>{
    const reply=await api('application_log',{format:id,revision:state.revision,ids:m.rows.map(j=>j.id),...m.range});
    download(Uint8Array.from(atob(reply.bytes),c=>c.charCodeAt(0)), (id==='log_pdf'?'Liste_':'Bewerbungen_')+m.range.start+'_'+m.range.end+'.'+(id==='csv'?'csv':'pdf'),id!=='csv'?'application/pdf':'text/csv;charset=utf-8');
    return notice('Downloaded '+m.rows.length+' applications. Nothing was sent.');
+  }
+  if(a==='anWrite'){
+   const box=q('#anMessage');
+   if(!val('anNote'))throw Error('Write a short note first.');
+   if(box.value!==built&&!confirm('This replaces your own changes in the message. Continue?'))return;
+   const reply=await api('report_paragraph',{note:val('anNote')});
+   own={...own,german:reply.german,english:reply.english};
+   box.value=built=message(model().range);countLetters();
+   return notice(reply.check.length?'Check these numbers, they are not in your note: '+reply.check.join(', '):'Paragraph added. Read both languages before you copy.',!!reply.check.length);
+  }
+  if(a==='anCopy'){
+   const box=q('#anMessage'),text=box.value;
+   try{await navigator.clipboard.writeText(text)}
+   catch{box.focus();box.select();throw Error('Your browser blocked the copy. The message is selected, so copy it by hand.')}
+   own={note:ai?val('anNote'):own.note,german:paragraph(text,'german'),english:paragraph(text,'english')};
+   const known={note:'',german:'',english:'',...state.caseworker};
+   if(ai&&Object.keys(own).some(k=>own[k]!==known[k])){
+    try{await save({...state,caseworker:own})}catch(err){return notice('Message copied. Your note was not saved: '+err.message,true)}
+   }
+   return notice('Message copied. Paste it into your message to the caseworker.');
   }
   if(a==='anSave'){
    const j={...editing,company:val('logCompany'),title:val('logTitle'),date:val('logDate'),location:val('logLocation'),furthest:Number(val('furthest')),stage:val('logStage')};
@@ -1525,7 +1672,7 @@ root.addEventListener('click',async ev=>{
  ev.preventDefault();
  const glide=ui.glideFrom(b),act=b.dataset.act;
  const labels={scan:'Starting search…',preview:'Evaluating…',reevaluate:'Checking…',ocr:'Reading…',
-   extract:'Reading text…',post:'Saving…',scheduleSave:'Saving…',saveDraft:'Saving…',anDownload:'Preparing…',
+   extract:'Reading text…',post:'Saving…',scheduleSave:'Saving…',saveDraft:'Saving…',anDownload:'Preparing…',anWrite:'Writing…',
    chatSend:'Writing…',chatStart:'Writing…',chatAts:'Writing…',chatOutreach:'Writing…',checkDuplicates:'Comparing…'};
  const update=label=>ui.working(trigger,label);
  busy=true;

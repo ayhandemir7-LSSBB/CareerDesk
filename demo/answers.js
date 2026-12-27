@@ -143,6 +143,10 @@ function demoServer(prepared, read) {
       if (!role || !posting.startsWith(`Company: ${role.company}\nTitle: ${role.title}\n`)) return chat.other;
       return chat.answers.find(([words]) => new RegExp(`\\b${words}\\b`, 'i').test(comment))?.[1] || chat.comment;
     },
+    async report_paragraph({ note }) {
+      await wait(1400);
+      return note === prepared.report.note ? prepared.report : fail('The demo has no language model. It has a paragraph only for the note that Sam wrote. The real app writes one for every note.');
+    },
     async pdf({ kind, rows }) {
       const found = await file(kind, rows);
       return found.bytes ? found : fail('The demo has a PDF only for the unchanged texts of the saved roles. The real app turns every text into a PDF.');

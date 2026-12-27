@@ -10,10 +10,10 @@ I built Career Desk to answer a question I kept asking during my job search in B
 | --- | --- |
 | Use case | One person's job search in Berlin, from the morning search to the interview |
 | Stack | Python, Gradio 6 and plain JavaScript, in Docker on Render |
-| AI | An optional assistant (OpenAI GPT-6 Luna) writes and changes the CV, letter and outreach message in one chat, improves the ATS match, finds duplicate roles and reads postings that you add. Search, scores and checks follow rules you can read in the code. |
+| AI | An optional assistant (OpenAI GPT-6 Luna) writes and changes the CV, letter and outreach message in one chat, improves the ATS match, finds duplicate roles, reads postings that you add and writes one paragraph of the message for the job centre. Search, scores and checks follow rules you can read in the code. |
 | Who decides | The app recommends and drafts. I check the facts and submit every application myself. |
 | Data | My board stays in a private folder, never in this repository. |
-| Status on 26 December 2026 | Live for my own search, and the final version for now. No new features are planned. The first tests with [a real posting](#what-the-first-real-test-changed) and with [34 job sites](#add-a-job-you-found-yourself) are done. Still open on the [board](board.md): five real applications with the assistant, then ROI, EU AI Act and GDPR. Those three files hold notes, no results yet. |
+| Status on 27 December 2026 | Live for my own search, and the final version for now. No new features are planned. The first tests with [a real posting](#what-the-first-real-test-changed) and with [34 job sites](#add-a-job-you-found-yourself) are done. Still open on the [board](board.md): five real applications with the assistant, then ROI, EU AI Act and GDPR. Those three files hold notes, no results yet. |
 
 ![Today shows Sam's next step, the Cedar Works role, with Match 87, Fit 92 and a high Win. Below it are one follow-up, two saved roles and one active application.](screenshots/01_today.png)
 
@@ -43,7 +43,7 @@ I built Career Desk to answer a question I kept asking during my job search in B
 | 4 | Open **Find jobs**, then **Excluded** | The app checked 19 job ads. Oak Bank is out, and the card quotes the sentence that requires fluent German. |
 | 5 | Open **Saved roles**, then **Check duplicates** | One saved role that Sam applied to before |
 | 6 | Choose **Add posting**, then **Fill from link** | The form fills itself from the link that is already there. You see the scores before you save. |
-| 7 | Open **Analysis**, then **Caseworker report** | All applications as a PDF for the job centre, in German and English |
+| 7 | Open **Analysis**, then **Caseworker report**, then **Write paragraph** | A finished message for the job centre, German first and English below. The app counts every number, and Sam's short note becomes a paragraph in both languages. |
 
 **What the demo cannot do:** it runs without a server. The real app calculated its scores, search results and PDFs beforehand, and the replies of the assistant were written in advance. So your own job ad gets no score, and a document that you change gets no PDF. [How the demo is made](demo/README.md) · [Run the real app](#6-run-it)
 
@@ -55,7 +55,7 @@ I built Career Desk to answer a question I kept asking during my job search in B
 | 2 | Assistant, optional | [Format and writing rules](backend/assistant_prompt.md), [connection](backend/ai.py), [checks](frontend/assistant.js) | Live, in testing |
 | 3 | Guides | [Setup](docs/setup_guide.md), [daily search](docs/daily_search.md), [application drafts](docs/application_drafts.md) | Done |
 | 4 | Demo page and usage video | [demo](demo/README.md), [invented data](data) | Live |
-| 5 | Automated tests | [tests](tests), [how to run them](docs/setup_guide.md#run-the-checks) | 139 Python tests and 9 interface checks, run on every push |
+| 5 | Automated tests | [tests](tests), [how to run them](docs/setup_guide.md#run-the-checks) | 141 Python tests and 10 interface checks, run on every push |
 | 6 | Board and decisions | [board.md](board.md), [decision log](decisions/decision_log.md), [approvals](decisions/decision_log.md#approvals) | Current |
 | 7 | ROI and risks | [strategy](strategy/roi_risk_assessment.md) | Planned, with notes |
 | 8 | EU AI Act and GDPR | [EU AI Act](compliance/eu_ai_act_compliance.md), [GDPR](compliance/gdpr_documentation.md) | Planned, with notes |
@@ -70,6 +70,7 @@ I built Career Desk to answer a question I kept asking during my job search in B
 | 24 December | The assistant: one chat for the CV, letter and message, ATS match, separate PDFs, duplicate check. Then the fixes after the first real test. |
 | 25 December | Portfolio with two tabs. GitHub shows nine projects, now with the Net Worth Tracker. Career projects get covers, one-page summaries and process maps from a private file. The daily search uses more search words, finds AI deployment roles and reads German requirements more exactly. Add posting opens almost any public job page instead of a fixed list of sites. |
 | 26 December | A [demo](#try-the-demo) for everyone, with the real screens and an invented applicant. It runs in the browser, on a phone or a laptop. The side menu and the save bar now stay in view, and a missing line in the process maps is back. Fields have larger text on phones, so that an iPhone does not zoom in and stay there. |
+| 27 December | **Caseworker report** opens with a finished message in German and English: applications per month, current status, interviews by stage and role areas. A short note becomes a paragraph in both languages. |
 
 The [board](board.md) lists every pull request with its approval, and the [decision log](decisions/decision_log.md) gives the reasons.
 
@@ -245,7 +246,9 @@ One posting is not a measurement. Five real applications come next, with minutes
 
 Set the stage to **Applied**. **Follow-ups** brings the role back after seven days. **Analysis** compares volume, scores and outcomes by period and employer.
 
-The **Caseworker report** exports a German and English PDF or a CSV with the date, employer, title and status of each application. Scores, notes and interview history stay private.
+The **Caseworker report** opens with a message for the job centre, German first and English below: applications per month, current status, interviews by stage and role areas. The app counts every number. With an OpenAI key, a short note about courses or job fairs becomes a paragraph in both languages. I change what I like, copy the message and send it myself. Scores and employer names stay out.
+
+Below the message is the full list, as a PDF or a CSV with the date, employer, title and status of each application. Scores, notes and interview history stay out of these files.
 
 <details>
 <summary><strong>See eight weeks of applications</strong></summary>
@@ -284,7 +287,7 @@ Never submit the sample documents. Their jobs and achievements are invented. No 
 
 - **Your board** (CV, applications, notes, drafts) stays in your own data folder. On Render, that is a private disk in Frankfurt.
 - **Search, scores and first drafts** run inside the app.
-- **The assistant, optional,** sends text to OpenAI only when you use it. The chat sends the posting, your CV text and matching evidence, without your name and contact details. The duplicate check sends company, title, city, date, status and the start of each posting. Add posting sends pasted text, and the text of a page that does not label its job data, without your name and contact details. OpenAI does [not train on API data by default](https://developers.openai.com/api/docs/guides/your-data) and can keep logs for up to 30 days.
+- **The assistant, optional,** sends text to OpenAI only when you use it. The chat sends the posting, your CV text and matching evidence, without your name and contact details. The duplicate check sends company, title, city, date, status and the start of each posting. Add posting sends pasted text, and the text of a page that does not label its job data, without your name and contact details. The caseworker report sends only the note that you write for it, also without your name. OpenAI does [not train on API data by default](https://developers.openai.com/api/docs/guides/your-data) and can keep logs for up to 30 days.
 - **Search requests** go to the job sites in section 2. A link that you add is opened by the server.
 - **The optional morning email** goes to your own Google account. The connection cannot read your inbox.
 - **Backups** are readable files. Keep them out of GitHub.

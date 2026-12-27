@@ -56,6 +56,7 @@ def board():
     state = json.loads((ROOT / "data/demo_board.json").read_text(encoding="utf-8"))
     state["jobs"] += [role(key, stage=stage, date=day, **({"furthest": 1} if day else {}) | more) for key, stage, day, more in sam.BOARD]
     state["trash"] = [role(key, stage=stage, date=day, **more) for key, stage, day, more in sam.TRASH]
+    state["caseworker"] = dict(note=sam.REPORT["note"], german="", english="")
     state["profile"].update(github=sam.GITHUB, builds=[dict(role="", process="", result="", year="2026", tags=[]) | item for item in sam.PROJECTS])
     return state
 
@@ -134,7 +135,7 @@ def make_answers():
         link = discovery.row(link["company"], link["title"], link["location"], link["url"], "example.org", link["description"])
         return dict(
             today=Clock.time + "+01:00", state=loaded["state"], ratings=loaded["ratings"] | app.board_ratings(dict(state, jobs=state["trash"])),
-            limits=ai.LIMITS, facts=ask("facts")["facts"], duplicates=ask("check_duplicates"),
+            limits=ai.LIMITS, facts=ask("facts")["facts"], duplicates=ask("check_duplicates"), report=sam.REPORT | {"check": []},
             link=dict(job=link, scores=ask("preview_posting", job=link)["scores"]),
             search=dict(prefs=daily["prefs"], catalog=daily["catalog"], sources=daily["report"]["sources"],
                         listings=[dict(listing(ad, facts, rejected), source=source) for source, found in ads.items() for ad in found]),

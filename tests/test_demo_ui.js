@@ -57,7 +57,11 @@ async function visit(phone){
  await go('saved');A.match(text('nav [data-id=saved] small'),/6/);
 
  // The report of the unchanged applications, the portfolio and the messages of the demo.
- await go('analysis');await click('[data-act=anPreview]');for(const kind of ['pdf','log_pdf','csv'])await click('[data-act=anDownload][data-id='+kind+']');
+ await go('analysis');await click('[data-act=anPreview]');
+ A.match(q('#anMessage').value,/^Guten Tag,[^]*- Verschickt: 14 Bewerbungen an 14 Arbeitgeber\n[^]*Kind regards\nSam Taylor$/);A.doesNotMatch(q('#anMessage').value,/Jobmessen/);
+ await click('[data-act=anWrite]');await until(()=>/zwei Jobmessen[^]*two job fairs/.test(q('#anMessage').value),'The paragraph');
+ q('#anNote').value='My own note';q('#anNote').dispatchEvent(new w.Event('input',{bubbles:true}));await click('[data-act=anWrite]');await until(()=>/only for the note that Sam wrote/.test(text('#notice')),'The refusal');q('#notice').className='';
+ for(const kind of ['pdf','log_pdf','csv'])await click('[data-act=anDownload][data-id='+kind+']');
  A.equal(files.length,6);
  await go('stories');await until(()=>w.document.querySelectorAll('.ghCover img').length===8,'Eight covers');
  A.doesNotMatch(text('#cases'),/El Oído/);

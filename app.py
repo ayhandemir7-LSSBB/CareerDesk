@@ -352,6 +352,8 @@ def command(payload):
             return {"state":data, "ratings":board_ratings(data) if data else {}, "ai":ai.enabled(), "limits":ai.LIMITS}
         if action == "chat":
             return ai.chat(payload, read()["profile"]["head"][0])
+        if action == "report_paragraph":
+            return ai.report_paragraph(payload["note"], read()["profile"]["head"][0])
         if action == "check_duplicates":
             data = read()
             return ai.duplicates(data["jobs"], data["profile"]["head"][0])

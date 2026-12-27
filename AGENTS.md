@@ -29,7 +29,7 @@ All checks pass on GitHub, README and guides match the app, board.md is updated,
 ## Never
 - Never commit a real board, CV, backup, project picture file, PDF, password or key. Use the fictional demo data.
 - Never write a claim into a draft that the profile does not support. This also applies to the assistant.
-- Never send the name, contact details, notes or a backup to a language model.
+- Never send the name, contact details, notes or a backup to a language model. The one note that may go is the one written for the caseworker report.
 - Never let the assistant save, delete or submit anything by itself.
 - Never remove a check from open_page() in backend/providers.py. It keeps the link import away from private addresses.
 - Never use colour in the CV and letter PDFs. They are always black and white.

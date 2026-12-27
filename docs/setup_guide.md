@@ -105,7 +105,7 @@ The file has one object, `projects`. Its keys are the IDs of the career projects
 
 ## Turn on the assistant
 
-The assistant writes and changes the CV and letter, finds duplicate roles with other wording and reads postings that you add. Without a key, the chat stays hidden, **Check duplicates** uses the written rules only and **Add posting** reads only pages that label their job data.
+The assistant writes and changes the CV and letter, finds duplicate roles with other wording, reads postings that you add and writes one paragraph of the caseworker report. Without a key, the chat stays hidden, **Check duplicates** uses the written rules only, **Add posting** reads only pages that label their job data and **Caseworker report** has no field for a note.
 
 1. Create a project on the [OpenAI platform](https://platform.openai.com) and add a payment method. The model GPT-6 Luna has no free tier.
 2. In the project settings under **Limits**, set a monthly spend limit and turn on [Enforce a hard limit](https://developers.openai.com/api/docs/guides/spend-limits). Without that switch, OpenAI only sends an alert and keeps charging. The [cost estimate](../strategy/roi_risk_assessment.md#notes-on-the-assistant) is below 3 US dollars a month, even at high use.
@@ -134,6 +134,17 @@ Analysis groups submissions by Berlin date. Weeks start on Monday. Activity aver
 
 Discipline fit is a separate editable label for direct, transferable or mismatched experience. Changing it leaves numerical scores intact. **Your data → Check history** can fill missing classifications and milestones from a matching Job Match Board export. ID, employer, title and application date must agree. Review incomplete entries before producing a caseworker report.
 
+**Caseworker report** writes a message from all applications of the chosen period. The other filters change only the full list below it.
+
+| Part of the message | Where it comes from |
+| --- | --- |
+| In progress | The stages Applied and Interview |
+| Interviews | **Furthest stage reached**, once for each application. Set it for rejected applications too, or their interviews are missing. |
+| Role areas | The role category of each application, the same as in Analysis |
+| What else I did | Your note. The assistant turns it into a paragraph, and the app names every number that your note does not have. |
+
+The sentences are two templates in [desk.js](../frontend/desk.js), search for `Guten Tag`. A line without a value disappears by itself. The counter warns above 5,000 characters, the limit of the message form of the Arbeitsagentur in December 2026. **Copy message** also saves your note and its paragraphs on your board.
+
 ## Run the checks
 
 From the repository root with the Python environment active, run `python -m unittest discover -s tests -t .`. One PDF regression requires private fixtures. The following interface checks use fictional data and need Node.js 22 or later with `jsdom` available.
@@ -146,6 +157,7 @@ node tests/test_search_ui.js
 node tests/test_tailoring.js
 node tests/test_tailoring_ui.js
 node tests/test_ai_ui.js
+node tests/test_caseworker_ui.js
 node tests/test_demo_ui.js
 TEST_OLD_DRAFT=1 node tests/test_tailoring_ui.js
 ```

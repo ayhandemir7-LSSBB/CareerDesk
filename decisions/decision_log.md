@@ -42,6 +42,7 @@ D1 to D12 were collected on 23 December 2026 from the commit messages, pull requ
 | D32 | 25 Dec 2026 | The standard OpenAI service, without processing in Europe, is acceptable for Ayhan's own CV. This is his choice for his own data. The questions in the GDPR file stay open. (#27) |
 | D33 | 26 Dec 2026 | The public demo is one page on GitHub Pages, like the demo of the Net Worth Tracker. It opens the real files from `frontend/`, and the real app prepares the answers. Scoring in the browser with Python (Pyodide) and a second copy on Render were the other options. (#28) |
 | D34 | 26 Dec 2026 | The demo holds invented data only. Its PDFs belong to the invented applicant and sit in one data file. The private file with career projects stays out. So does El Oído Plus, because its repository is private. (#28) |
+| D35 | 27 Dec 2026 | The caseworker report opens with a message instead of the log, because the job centre needs a summary. The app counts and writes everything except one paragraph, so no number comes from the model. One prompt for the whole text was the other option. Interviews now leave the private workspace, but only as a count for each stage. Scores, employer names and reasons for rejection stay out. (#31) |
 
 ## Approvals
 
@@ -65,3 +66,4 @@ Nothing goes live without a yes from Ayhan. With a pull request he also approves
 | 26 Dec 2026 | #28 | Merge, publish and deploy, after a preview | A demo like the one of the Net Worth Tracker (option 1 of 3). The README had to show readers how to use it first. |
 | 26 Dec 2026 | #29 | Fix both display faults, then merge, publish and deploy | Both were found while building the demo: the side menu and the save bar scrolled away, and one process map line was missing. |
 | 26 Dec 2026 | #30 | Make the field text 16 px on phones, then merge and deploy | On Ayhan's iPhone the page stayed enlarged after the sign-in. An iPhone enlarges the page around a field with smaller text. Zooming by hand stays possible, because some readers need it. |
+| 27 Dec 2026 | #31 | Merge and deploy, after a preview | The app counts and the assistant writes one paragraph from a note (option B of 3). No reasons for rejection. In the message: interviews by stage, applications per month and role areas, as bullets with one sentence for each part. It stands at the top of the report, can be changed before copying, and the note is remembered. |
