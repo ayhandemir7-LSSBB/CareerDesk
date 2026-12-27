@@ -20,6 +20,7 @@ Ayhan approved each pull request from #14 on in the chat. #1 to #13 were merged 
 
 | Merged | Pull request | Card | Decisions | Approved by Ayhan |
 | --- | --- | --- | --- | --- |
+| 27 Dec 2026 | #38 | The AI half of Fit is balanced with the real results, and a missing degree always caps Fit (SCORE-01) | D46 | 27 Dec, merge and deploy |
 | 27 Dec 2026 | #37 | The AI reads each posting line by line, with one verdict for each bullet. While AI is on, half of Fit comes from this reading, and a role shows one list (SCORE-01) | D44, D45 | 27 Dec, merge and deploy |
 | 27 Dec 2026 | #36 | The skill lines of the CV can be changed under Your data, and a line for tools stays in every CV (CV-01) | D43 | 27 Dec, merge and deploy |
 | 27 Dec 2026 | #35 | The assistant reads each complete posting once in the background, as a test that changes no score. AI stops at 5 US dollars a month, and one button switches it off and on (READ-01) | D41, D42 | 27 Dec, merge and deploy |

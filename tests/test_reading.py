@@ -175,10 +175,14 @@ class TestReading(PrivateFolder):
 
     def test_the_half_of_the_ai(self):
         half = reading.half(row(("5 years in operations", "met"), ("Six Sigma tools", "partly"), ("SAP", "missing"), ("Teamwork", "missing", "soft"), ("Power BI", "unproven")))
-        self.assertEqual((half["fit"], half["knock_out"]), (50, False))  # 2 + 0.5 + 0 + 0.5 of 5, less 10 because the model is more generous
+        self.assertEqual((half["fit"], half["knock_out"]), (55, False))  # 2 + 0.5 + 0 + 0.5 of 5, less 5 because the model is more generous
         self.assertEqual([(need["label"], need["status"], need["proof"]) for need in half["requirements"]], [
             ("5 years in operations", "met", "Proof"), ("Six Sigma tools", "unclear", "Proof"), ("SAP", "missing", ""), ("Teamwork", "unread", ""), ("Power BI", "unclear", "")])
         self.assertTrue(reading.half(row(("Tax adviser", "missing", "knock_out")))["knock_out"])
+        # A missing degree stops an application, whatever the model calls it, unless the posting accepts another one.
+        master, bachelor = ("Master's degree in business", "missing"), ("Bachelor's degree or an apprenticeship", "met")
+        self.assertEqual([reading.half(row(*needs))["knock_out"] for needs in ((master,), (master, ("SAP", "met")), (master, bachelor), (bachelor,))],
+                         [True, True, False, False])
         self.assertEqual(reading.half(row(("SAP", "missing")))["fit"], 0)
         for nothing in (row(), row(("Teamwork", "met", "soft")), row(("SAP", "met"), complete=False)):
             self.assertIsNone(reading.half(nothing))
@@ -189,8 +193,8 @@ class TestReading(PrivateFolder):
         # The lines of Cedar Works: 7 is Lean Six Sigma, 8 is Power BI, 9 is German.
         self.assertEqual(len(self.read_all(found((7, "Lean Six Sigma experience", "must", "met", 15), (8, "Power BI", "must", "missing", 0)))), 4)
         cedar = self.ratings()["demo-cedar"]
-        self.assertEqual(cedar["reading"], dict(at=cedar["reading"]["at"], rules=88, ai=57))
-        self.assertEqual((cedar["fit"], cedar["match"], cedar["checks"][0]), (72, before["demo-cedar"]["match"], "Missing: Power BI"))
+        self.assertEqual(cedar["reading"], dict(at=cedar["reading"]["at"], rules=88, ai=62))
+        self.assertEqual((cedar["fit"], cedar["match"], cedar["checks"][0]), (75, before["demo-cedar"]["match"], "Missing: Power BI"))
         self.assertEqual([(need["status"], need["quote"]) for need in cedar["requirements"]],
                          [("met", "Lean Six Sigma experience is required."), ("missing", "Power BI is required for weekly reporting.")])
         # The switch brings the scores of the written rules back, and so does the monthly limit.
