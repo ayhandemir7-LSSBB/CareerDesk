@@ -250,12 +250,12 @@ def trash_saved(ids, expected):
         return {"state": data, "ratings": ratings}
 
 
-def board_rating(job, facts=None, rejected=0):
+def board_rating(job, facts=None, rejected=0, reading=None):
     """Compare the vacancy with the private career profile. Keep historical values intact."""
     current = {key: job.get(key, "") for key in
                ("title", "location", "description", "snippet", "source", "preferencePoints")}
     named = named_role(current["title"]) and any(c.isalpha() for c in current["title"])
-    score = rate(current, allow_partial=named, facts=facts, rejections=rejected)
+    score = rate(current, allow_partial=named, facts=facts, rejections=rejected, reading=reading)
     if score["full"]:
         basis = "posting"
     elif not named:
@@ -278,7 +278,7 @@ def board_ratings(data):
         # An entry never counts against itself.
         own = rejections([job], date.today())
         count = history.get(company_name(job.get("company")), 0) - sum(own.values())
-        result[job["id"]] = board_rating(job, facts, count)
+        result[job["id"]] = board_rating(job, facts, count, readings.score(job))
     return result
 
 
@@ -351,10 +351,11 @@ def check_score_coverage(data):
 search = Search(DATA, read, CLOUD)
 mail = Mail(search)
 readings = Readings(DATA, read, search)
+search.reading, mail.ready = readings.score, readings.ready
 
 
 def ai_status():
-    """The panel "AI" under Your data: the switch, this month's estimated cost and the second reading."""
+    """The panel "AI" under Your data: the switch, this month's estimated cost and the AI reading."""
     now = budget.status() if os.getenv("OPENAI_API_KEY") else {"state": "none"}
     return {**now, **readings.status(), "paused": ai.paused()}
 
@@ -390,10 +391,7 @@ def command(payload):
             return ai_status()
         if action == "ai_switch":
             budget.switch(payload["on"] is True)
-            return ai_status()
-        if action == "reading":
-            job = next((job for job in read()["jobs"] if job["id"] == payload["id"]), None)
-            return {"reading": readings.of(job)}
+            return {**ai_status(), "ratings": board_ratings(read())}
         if action == "readings":
             return {"readings": list(readings.rows.values())}
         if action == "chat":

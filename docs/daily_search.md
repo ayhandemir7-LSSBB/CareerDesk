@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Setup guide](setup_guide.md) · [Application drafts](application_drafts.md)
 
-**On this page:** [Eligibility](#eligibility) · [The second reading](#the-second-reading-a-test) · [Schedule and email](#schedule-and-email) · [Sources and limits](#sources-and-limits) · [Add a posting from a link](#add-a-posting-from-a-link) · [Optional job alerts](#optional-job-alerts) · [Arbeitsagentur and Stepstone](#arbeitsagentur-and-stepstone) · [Verification](#verification)
+**On this page:** [Eligibility](#eligibility) · [The AI reading](#the-ai-reading) · [Schedule and email](#schedule-and-email) · [Sources and limits](#sources-and-limits) · [Add a posting from a link](#add-a-posting-from-a-link) · [Optional job alerts](#optional-job-alerts) · [Arbeitsagentur and Stepstone](#arbeitsagentur-and-stepstone) · [Verification](#verification)
 
 ## Eligibility
 
@@ -17,12 +17,12 @@ Unspecified working language has the same numerical treatment as English. German
 | Score | How the points add up | Main caps |
 | --- | --- | --- |
 | **Match** | Title 30, topics 40, tasks 30 | Mandatory German 30, relocation 20, unconfirmed location 69 |
-| **Fit** | Must-haves 50, main tasks 30, level 20 | One missing must-have 55, two or more 35, provisional 62 |
+| **Fit** | Must-haves 50, main tasks 30, level 20. While AI is on, that is one half, and [the AI reading](#the-ai-reading) is the other half. | Written rules: one missing must-have 55, two or more 35, provisional 62 |
 | **Win** | Starts from Fit, then deductions | One missing must-have 20, two or more 10 |
 
 Match counts the title (30 points), the range of topics (40) and the share of tasks on those topics (30). German requirements without a level or above B2 cap Match at 30. Relocation caps it at 20 and an unconfirmed location at 69. Berlin and the working language are entry conditions and earn no points.
 
-Fit counts the must-haves found in your profile (50 points), the main tasks (30) and the level (20). The app reads degrees, years in a field, languages, licences, team size, budget ownership and tools from the posting and compares them with the facts in your CV. One missing must-have caps Fit at 55 and Win at 20. Two or more cap Fit at 35 and Win at 10. The job title counts too. A Head of Fund Operations needs experience in finance, even if the text only speaks of processes. Optional sections, negations and contact with other teams are left out. A course without dates adds no years to the facts. An unclear requirement is shown with its sentence and never caps the score, for example any one of several industries. SQL, Python, Power BI, Tableau, Celonis, Signavio, SAP, Excel and n8n count as unclear when your CV does not name them. Only advanced SQL counts as missing. Power BI in your CV covers reports, not DAX, data models or advanced Power BI. Those are a point to check. Must-haves the app could not compare are listed on the role and change no score. Correct the facts under **Your data → Facts for scoring**. They stay in the private board.
+For Fit, the written rules count the must-haves found in your profile (50 points), the main tasks (30) and the level (20). The app reads degrees, years in a field, languages, licences, team size, budget ownership and tools from the posting and compares them with the facts in your CV. One missing must-have caps their Fit at 55 and Win at 20. Two or more cap their Fit at 35 and Win at 10. The job title counts too. A Head of Fund Operations needs experience in finance, even if the text only speaks of processes. Optional sections, negations and contact with other teams are left out. A course without dates adds no years to the facts. An unclear requirement is shown with its sentence and never caps the score, for example any one of several industries. SQL, Python, Power BI, Tableau, Celonis, Signavio, SAP, Excel and n8n count as unclear when your CV does not name them. Only advanced SQL counts as missing. Power BI in your CV covers reports, not DAX, data models or advanced Power BI. Those are a point to check. Must-haves the app could not compare are listed on the role and change no score. Correct the facts under **Your data → Facts for scoring**. They stay in the private board.
 
 Win starts from Fit. It drops for unclear requirements, a stretch in seniority, a posting written in German and each rejection by the same employer in the last six months. A note asks you to confirm the working language when the text is German and names no level. A certificate that answers the job title, such as KI-Manager (IHK), raises it. The app shows Win as low, medium or high until ten interviews are recorded. Daily recommendations require a full posting. The app treats a description of at least 180 characters as full unless it is flagged as a snippet or archived summary. Check the source text for missing requirements even when the length check passes. A posting in which no must-have could be compared reaches **Check** at best.
 
@@ -36,19 +36,32 @@ A strong recommendation requires Match ≥ 60, Fit ≥ 65, Win ≥ 15 and at lea
 
 Feedback on a role can hide it. Positive and negative votes adjust scores for shared focus areas by two points per vote, up to eight either way. Language and location feedback affects the individual role only. Undo from the same role, including in Excluded. Votes do not override location or German requirements.
 
-### The second reading, a test
+### The AI reading
 
-With an OpenAI key, the assistant reads each complete posting once in the background and compares it with your profile. **It changes no score, no order and no email.** The written rules stay in charge until both are compared on the golden set and on new roles.
+With an OpenAI key, the assistant reads each complete posting in the background, line by line, and compares it with your profile. **While AI is on, half of Fit comes from this reading and half from the written rules.** Match stays with the rules, and Win follows Fit. A role without a reading keeps the Fit of the rules. **Your data → AI → Switch AI off** brings the scores of the written rules back for every role. The monthly limit does the same.
 
 | Point | How it works |
 | --- | --- |
-| What is read | Every role on the board with its full text, then the daily results that are not excluded, incomplete or in a nearby town |
-| What comes back | Each must-have in the words of the posting with the line of your profile that proves it, knock-outs, five yes or no answers about the tasks, and what the posting says about German |
-| What the app checks | A quote that is not in the posting is dropped. A must-have that is met without a line of your profile becomes **Please check**. |
-| Where you see it | On a role, the button **Second reading (test)**. **Your data → AI → Download reading results** gives you all of them in one private file. |
-| Pace and cost | One after the other, at most 150 a day, about 0.1 US cents each (estimate). It stops at 80% of the [monthly limit](setup_guide.md#the-monthly-limit-and-the-switch), so the rest stays free for your drafts. After a problem it waits 15 minutes. After three problems with the same posting it waits until the next day. |
+| One line, one verdict | The app cuts the posting into its lines, so a bullet stays whole. Only running text, with three or more sentences in a line, is cut into sentences. The model gives one verdict for each line that asks for something. The main requirement of the line decides. |
+| Points | In your profile 1, partly 0.5, not there 0. A line that asks for experience, years or a degree counts double. Soft skills and working conditions such as travel are listed and earn no points. The result is the share of all points, less 10, because the model is more generous than the rules. |
+| Cap | A missing degree, licence or language that the posting insists on caps Fit at 55 and Win at 20. |
+| What the app checks | The model returns line numbers. The app looks up the sentence of the posting and the line of your profile, so neither can be invented. A must-have that is met without a line of your profile becomes **Please check**. |
+| What is read | Every role on the board with its full text, then the daily results that are not excluded, incomplete or in a nearby town. After a change of your CV or your facts, everything is read again. The older reading counts until the new one is there. |
+| Where you see it | A role shows one list under **What the posting requires**, from the reading or, without one, from the rules. **How to read the scores** names both halves. **Your data → AI → Download reading results** gives you all readings in one private file. |
+| Morning email | It waits for the readings of the day, at most half an hour. |
+| Pace and cost | One after the other, at most 300 a day, about 0.07 US cents each (measured with 150 postings on 27 December). It stops at 80% of the [monthly limit](setup_guide.md#the-monthly-limit-and-the-switch), so the rest stays free for your drafts. After a problem it waits 15 minutes. After three problems with the same posting it waits until the next day. |
 
 **What is sent.** The posting, the lines of your CV and the facts for scoring. Your name, the contact line, notes, email addresses, phone numbers and links stay in the app.
+
+**How good it is.** Test on 27 December with the [golden set](setup_guide.md#golden-set) and the first 150 readings, merged to one verdict for each line:
+
+| | Written rules | Half rules, half reading |
+| --- | ---: | ---: |
+| Strong roles still recommended | 23 of 25 | 23 of 25 |
+| Long shots that pass as strong | 3 of 31 | 1 of 31 |
+| Fit ranks a strong role above a long shot | 93% | 99% |
+
+The mix was chosen on the same roles, and the instruction for the model changed after these readings. So the next readings and new roles are the real test.
 
 ## Schedule and email
 

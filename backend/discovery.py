@@ -543,11 +543,12 @@ def win_band(value):
 def complete(j):
     return not j.get('snippet') and len(str(j.get('description') or '').strip())>=180 and j.get('source')!='Archived summary'
 
-def rate(j, *, allow_partial=False, facts=None, rejections=0):
+def rate(j, *, allow_partial=False, facts=None, rejections=0, reading=None):
     """Score one posting. Facts come from the private profile, never from this file.
 
     Match: does the posting describe your kind of work?
     Fit:   can you show what it asks for? A missing must-have caps the score.
+           With an AI reading (backend/reading.py), half of Fit comes from there.
     Win:   how strong would the application look? It is not a probability.
     """
     title=norm(j.get('title',''))
@@ -599,11 +600,12 @@ def rate(j, *, allow_partial=False, facts=None, rejections=0):
 
     asked=requirements.check(body[:25000],facts,str(j.get('title') or ''))
     needs=[n for n in asked if n['status']!=requirements.UNREAD]
-    bare=bool(facts and full and not needs and not blocked)  # For example a short teaser
+    bare=bool(facts and full and not needs and not blocked and not reading)  # For example a short teaser
     missing=[n for n in needs if n['status']==requirements.MISSING]
     unclear=[n for n in needs if n['status']==requirements.UNCLEAR]
-    screens+=['Missing: '+n['label'] for n in missing]
-    checks+=['Check: '+n['label'] for n in unclear[:3]]
+    if reading:asked=reading['requirements']  # The role shows one list. The caps below stay with the written rules.
+    screens+=['Missing: '+n['label'] for n in asked if n['status']==requirements.MISSING]
+    checks+=['Check: '+n['label'] for n in asked if n['status']==requirements.UNCLEAR][:3]
     # A posting written in German suggests a German interview, even without a stated level.
     german=eligibility['languageState']=='unknown' and requirements.german_text(body)
     if german:checks.append('Posting is in German. Ask about the working language')
@@ -639,10 +641,16 @@ def rate(j, *, allow_partial=False, facts=None, rejections=0):
     proof=(sum(weight[n['status']] for n in needs)+.7)/(len(needs)+1)
     level=8 if junior else 10 if stretch else 20 if target else 15 if 'manager' in title else 8
     fit=50*proof+30*share(CORE,.4)+level-10*int(adjacent)
-    if junior:fit=min(45,fit)
-    if wrong:fit=min(35,fit)
     if len(missing)==1:fit=min(ONE_MISSING['fit'],fit)
     if len(missing)>1:fit=min(TWO_MISSING['fit'],fit)
+    halves={}
+    if reading:
+        rules=max(0,min(100,round(fit)))
+        halves=dict(reading=dict(at=reading['at'],rules=rules,ai=reading['fit']))
+        fit=(rules+reading['fit'])/2
+        if reading['knock_out']:fit=min(ONE_MISSING['fit'],fit)
+    if junior:fit=min(45,fit)
+    if wrong:fit=min(35,fit)
     if blocked:fit=min(39,fit)
     if not full:fit=min(62,fit)
     fit=max(0,min(100,round(fit)))
@@ -656,7 +664,7 @@ def rate(j, *, allow_partial=False, facts=None, rejections=0):
     win-=12*min(2,rejections)
     if german:win-=10
     if wrong or junior:win=min(15,win)
-    if len(missing)==1:win=min(ONE_MISSING['win'],win)
+    if len(missing)==1 or reading and reading['knock_out']:win=min(ONE_MISSING['win'],win)
     if len(missing)>1:win=min(TWO_MISSING['win'],win)
     if blocked:win=min(15,win)
     if rejections:checks.append('Rejected by this employer in the last six months')
@@ -665,7 +673,7 @@ def rate(j, *, allow_partial=False, facts=None, rejections=0):
     stored=[name for name,value in [('Fit',priorFit),('Win',priorWin)] if value is not None]
     win=priorWin if priorWin is not None else win
     return dict(match=match,fit=priorFit if priorFit is not None else fit,win=win,winBand=win_band(win),recorded=stored,
-                evidence=active,german=german,checks=screens+checks,requirements=asked,bare=bare,full=full,work=eligibility,parts=parts,feedback=feedback)
+                evidence=active,german=german,checks=screens+checks,requirements=asked,bare=bare,full=full,work=eligibility,parts=parts,feedback=feedback,**halves)
 
 def below_target(title):
     if re.search(JUNIOR,title):
@@ -736,10 +744,10 @@ def rejections(jobs,today):
             counts[name]=counts.get(name,0)+1
     return counts
 
-def rated_report(report,facts=None,history=None):
+def rated_report(report,facts=None,history=None,reading=lambda job:None):
     results=[]
     for j in report['jobs']:
-        item=dict(j,scores=rate(j,facts=facts,rejections=(history or {}).get(company_name(j['company']),0)))
+        item=dict(j,scores=rate(j,facts=facts,rejections=(history or {}).get(company_name(j['company']),0),reading=reading(j)))
         item['tier']=tier(item)
         results.append(item)
     results.sort(key=priority,reverse=True)

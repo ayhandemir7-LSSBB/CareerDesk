@@ -10,7 +10,7 @@ I built Career Desk to answer a question I kept asking during my job search in B
 | --- | --- |
 | Use case | One person's job search in Berlin, from the morning search to the interview |
 | Stack | Python, Gradio 6 and plain JavaScript, in Docker on Render |
-| AI | An optional assistant (OpenAI GPT-6 Luna) writes and changes the CV, letter and outreach message in one chat, improves the ATS match, finds duplicate roles, reads postings that you add and writes one paragraph of the message for the job centre. As a test, it also compares each posting with my CV in the background and changes no score. Search, scores and checks follow rules you can read in the code, so the app also works without AI. |
+| AI | An optional assistant (OpenAI GPT-6 Luna) writes and changes the CV, letter and outreach message in one chat, improves the ATS match, finds duplicate roles, reads postings that you add and writes one paragraph of the message for the job centre. It also compares each posting with my CV, line by line in the background, and half of the Fit score comes from this reading. Search, the other scores and the checks follow rules you can read in the code, so the app also works without AI. |
 | Who decides | The app recommends and drafts. I check the facts and submit every application myself. |
 | Data | My board stays in a private folder, never in this repository. |
 | Status on 27 December 2026 | Live for my own search. I am now improving the search and the scores, one card at a time. The first tests with [a real posting](#what-the-first-real-test-changed) and with [34 job sites](#add-a-job-you-found-yourself) are done. Also open on the [board](board.md): five real applications with the assistant, then ROI, EU AI Act and GDPR. Those three files hold notes, no results yet. |
@@ -52,10 +52,10 @@ I built Career Desk to answer a question I kept asking during my job search in B
 | # | Part | Where | Status |
 | --- | --- | --- | --- |
 | 1 | The app | [app.py](app.py), [backend](backend), [frontend](frontend) | Live |
-| 2 | Assistant, optional | [Format and writing rules](backend/assistant_prompt.md), [connection](backend/ai.py), [checks](frontend/assistant.js), [monthly limit](backend/budget.py), [second reading](backend/reading.py) | Live, in testing |
+| 2 | Assistant, optional | [Format and writing rules](backend/assistant_prompt.md), [connection](backend/ai.py), [checks](frontend/assistant.js), [monthly limit](backend/budget.py), [AI reading](backend/reading.py) | Live, in testing |
 | 3 | Guides | [Setup](docs/setup_guide.md), [daily search](docs/daily_search.md), [application drafts](docs/application_drafts.md) | Done |
 | 4 | Demo page and usage video | [demo](demo/README.md), [invented data](data) | Live |
-| 5 | Automated tests | [tests](tests), [how to run them](docs/setup_guide.md#run-the-checks) | 166 Python tests and 10 interface checks, run on every push |
+| 5 | Automated tests | [tests](tests), [how to run them](docs/setup_guide.md#run-the-checks) | 174 Python tests and 10 interface checks, run on every push |
 | 6 | Board and decisions | [board.md](board.md), [decision log](decisions/decision_log.md), [approvals](decisions/decision_log.md#approvals) | Current |
 | 7 | ROI and risks | [strategy](strategy/roi_risk_assessment.md) | Planned, with notes |
 | 8 | EU AI Act and GDPR | [EU AI Act](compliance/eu_ai_act_compliance.md), [GDPR](compliance/gdpr_documentation.md) | Planned, with notes |
@@ -152,7 +152,7 @@ In a test on the live app on 25 December 2026, 31 of 34 sites filled the form, w
 
 ## 3. What changes a score
 
-Take the **Operational Excellence Lead** role at Cedar Works from the [demo board](data/demo_board.json). Keep the title, tasks and Berlin location. Change only the final sentence.
+Take the **Operational Excellence Lead** role at Cedar Works from the [demo board](data/demo_board.json). Keep the title, tasks and Berlin location. Change only the final sentence. The table shows the written rules alone, without AI.
 
 | Final sentence | Match | Fit | Win | Result |
 | --- | ---: | ---: | ---: | --- |
@@ -165,10 +165,10 @@ Take the **Operational Excellence Lead** role at Cedar Works from the [demo boar
 | Score | The question it answers | Good to know |
 | --- | --- | --- |
 | **Match** | Does the posting describe my kind of work? | Counts the title, the topics and the tasks |
-| **Fit** | What does my profile prove? | Compares must-haves such as degrees, years and tools with your CV facts. One missing must-have caps Fit at 55. |
+| **Fit** | What does my profile prove? | Compares must-haves such as degrees, years and tools with your CV facts. One missing must-have caps Fit at 55. While AI is on, this is half of Fit. The other half is the [AI reading](docs/daily_search.md#the-ai-reading) of the posting. |
 | **Win** | How strong is my position? | Starts from Fit and drops for open points and recent rejections by the same employer. It is **not** a chance of getting hired. |
 
-**Strong** needs a complete posting, Berlin-compatible work, no mandatory German, no missing must-have, at least one must-have the app could compare and at least 60 Match, 65 Fit and 15 Win. [Read all scoring rules](docs/daily_search.md#eligibility).
+**Strong** needs a complete posting, Berlin-compatible work, no mandatory German, at least one must-have the app could compare and at least 60 Match, 65 Fit and 15 Win. [Read all scoring rules](docs/daily_search.md#eligibility).
 
 ## 4. Write for the job
 
@@ -287,7 +287,7 @@ Never submit the sample documents. Their jobs and achievements are invented. No 
 
 - **Your board** (CV, applications, notes, drafts) stays in your own data folder. On Render, that is a private disk in Frankfurt.
 - **Search, scores and first drafts** run inside the app.
-- **The assistant, optional,** sends text to OpenAI when you use it. The chat sends the posting, your CV text and matching evidence, without your name and contact details. The duplicate check sends company, title, city, date, status and the start of each posting. Add posting sends pasted text, and the text of a page that does not label its job data, without your name and contact details. The caseworker report sends only the note that you write for it, also without your name. The [second reading](docs/daily_search.md#the-second-reading-a-test) runs in the background and sends each complete posting once with the lines of your CV, without your name, contact details and notes. One button stops all of it. OpenAI does [not train on API data by default](https://developers.openai.com/api/docs/guides/your-data) and can keep logs for up to 30 days.
+- **The assistant, optional,** sends text to OpenAI when you use it. The chat sends the posting, your CV text and matching evidence, without your name and contact details. The duplicate check sends company, title, city, date, status and the start of each posting. Add posting sends pasted text, and the text of a page that does not label its job data, without your name and contact details. The caseworker report sends only the note that you write for it, also without your name. The [AI reading](docs/daily_search.md#the-ai-reading) runs in the background and sends each complete posting with the lines of your CV, without your name, contact details and notes. It does so once, and again after a change of your CV. One button stops all of it. OpenAI does [not train on API data by default](https://developers.openai.com/api/docs/guides/your-data) and can keep logs for up to 30 days.
 - **Search requests** go to the job sites in section 2. A link that you add is opened by the server.
 - **The optional morning email** goes to your own Google account. The connection cannot read your inbox.
 - **Backups** are readable files. Keep them out of GitHub.

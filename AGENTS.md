@@ -22,7 +22,7 @@ app.py (server, login) | backend (search, screening, scoring, PDFs, email, assis
 - A new file the app needs at runtime must be added to .dockerignore and tested. PRs 2 and 8 fixed files that were missing in the Docker build.
 - The demo page opens the real files from frontend/, and the real app prepares its answers. After a change of the rules, the drafts or the demo texts, run `python demo/make_answers.py`. A new action in app.py also needs an answer in demo/answers.js.
 - After a scoring change, recalculate the table in README section 3 and update docs/daily_search.md and the screenshots.
-- Before and after a scoring change, run the golden set and name its three results in the report (docs/setup_guide.md, section "Golden set"). Ayhan has the private file.
+- Before and after a scoring change, run the golden set and name its three results in the report, without and with the AI readings (docs/setup_guide.md, section "Golden set"). Ayhan has the private files.
 
 ## Definition of Done
 All checks pass on GitHub, README and guides match the app, board.md is updated, Ayhan has merged.
@@ -31,7 +31,7 @@ All checks pass on GitHub, README and guides match the app, board.md is updated,
 - Never commit a real board, CV, backup, project picture file, PDF, password or key. Use the fictional demo data.
 - Never write a claim into a draft that the profile does not support. This also applies to the assistant.
 - Never send the name, contact details, notes or a backup to a language model. The one note that may go is the one written for the caseworker report.
-- Never let the assistant change the board, save a draft, delete or submit anything by itself. The second reading writes only its own file, readings.json, and changes no score before Ayhan approves it.
+- Never let the assistant change the board, save a draft, delete or submit anything by itself. The AI reading writes only its own file, readings.json. The code calculates the scores from it, never the model. With AI off, the written rules decide alone.
 - Never let the daily search, the scores, the email or the PDFs need a model. They must go on when AI is off.
 - Never remove a check from open_page() in backend/providers.py. It keeps the link import away from private addresses.
 - Never use colour in the CV and letter PDFs. They are always black and white.

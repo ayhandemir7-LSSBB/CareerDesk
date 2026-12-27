@@ -55,6 +55,7 @@ class Mail:
         self.base=os.getenv('RENDER_EXTERNAL_URL','').rstrip('/')
         self.file=search.path/'delivery.json'
         self.config=search.read('delivery',{})
+        self.ready=lambda report:True  # app.py lets the email wait a little for the AI reading.
     def status(self):
         return {'supported':bool(re.fullmatch(r'https://[a-z0-9-]+\.onrender\.com',self.base)),
                 'active':bool(self.config.get('hash')),'connected':self.config.get('connected',''),
@@ -115,7 +116,7 @@ class Mail:
                 self.config['delivered']=key
                 self.save()
                 return reply({})
-            if not self.enabled():return reply({})
+            if not self.enabled() or not self.ready(report):return reply({})
             return reply(digest(self.search.decorate(report),self.base))
     def route(self):
         return Route('/daily-summary',self.endpoint,methods=['POST'])

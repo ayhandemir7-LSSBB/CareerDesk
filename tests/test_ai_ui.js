@@ -219,16 +219,19 @@ async function switchAndLimit(){
  const words={on:'',off:'AI is switched off.',limit:'The AI limit of 5 US dollars for December is used up.'};
  const status=()=>({state,usd:.0601,limit:5,month:'December',until:'1 January',read:3,waiting:2,paused:words[state]});
  const facts={leading:3,team:48,level:'bachelor',budget:false,languages:[],tools:[],areas:[],certificates:[],choices:{languages:[],tools:[]}};
- const more={ai_status:status,ai_switch:({on})=>{state=on?'on':'off';return status()},facts:()=>({facts}),readings:()=>({readings:[{title:'One'}]})};
+ const rated=fit=>({a1:{match:80,fit,win:40,recorded:[],checks:[],evidence:[]}});
+ const more={ai_status:status,ai_switch:({on})=>{state=on?'on':'off';return {...status(),ratings:rated(on?72:88)}},facts:()=>({facts}),readings:()=>({readings:[{title:'One'}]})};
  const page=await open(true,[],evidence,{},more),{d,q,click,sent}=page,panel=()=>q('#aiPanel').textContent;
  const data=async()=>{q('nav [data-id="backup"]').click();for(let i=0;i<6;i++)await wait()};
- await data();A.match(panel(),/^AI · on.*0\.06 of 5\.00 US dollars used in December.*by itself.*3 postings read, 2 waiting/);
+ await data();A.match(panel(),/^AI · on.*0\.06 of 5\.00 US dollars used in December.*by itself.*AI reading · 3 postings read, 2 waiting.*half of Fit/);
  // One button. It keeps what is typed next to it.
  page.type('factLeading','4');
- await click('aiSwitch');A.deepEqual({...sent.at(-1)},{action:'ai_switch',on:false});A.match(panel(),/^AI · off/);A.equal(q('#factLeading').value,'4');
+ await click('aiSwitch');A.deepEqual({...sent.at(-1)},{action:'ai_switch',on:false});A.match(panel(),/^AI · off.*Fit comes from the written rules alone/);A.equal(q('#factLeading').value,'4');
  A.equal(d.querySelectorAll('#aiPanel [data-act=aiSwitch]').length,1);
  await click('readings');A.equal(sent.at(-1).action,'readings');
  // Without AI the drafts go on. The place of the chat says why it is gone.
+ // The scores follow the switch at once.
+ q('nav [data-id="saved"]').click();await wait();A.equal(q('[data-id=a1] .fit b').textContent,'88');
  await editor(page);A.equal(d.querySelector('#draftChat'),null);A.match(q('.draftPanel').textContent,/AI is switched off/);
  page.type('intro',summary);await click('saveDraft');A.equal(page.board().jobs[0].draft.intro,summary);
  await data();await click('aiSwitch');A.match(panel(),/^AI · on/);await editor(page);q('#draftChat');page.w.close();
@@ -238,20 +241,6 @@ async function switchAndLimit(){
  await editor(late);A.match(late.q('.draftPanel').textContent,/The AI limit of 5 US dollars/);
  late.q('nav [data-id="backup"]').click();for(let i=0;i<6;i++)await wait();
  A.match(late.q('#aiPanel').textContent,/^AI · paused until 1 January.*used up.*go on with the written rules/);A.equal(late.d.querySelector('[data-act=aiSwitch]'),null);late.w.close();
-}
-async function secondReading(){
- const row=(quote,status,fact='',knock_out=false)=>({quote,status,fact,knock_out});
- const readings={a1:{at:'2026-12-27 17:05',complete:false,german:'optional',german_quote:'German is a plus',work:{process:true,ai:false,change:false,operations:true,level:false},
-  must_haves:[row('SQL','met','Used SQL <b>daily</b>'),row('A licence <img src=x>','missing','',true),row('Five years','partly','Two years'),row('Power BI','unproven')]}};
- const page=await open(true,[],evidence,{},{reading:({id})=>({reading:readings[id]||null})}),{d,q,click,sent}=page;
- q('nav [data-id="saved"]').click();await wait();await click('select','a1');
- A.ok(!sent.some(x=>x.action==='reading'));const scores=q('.roleScores').innerHTML;
- await click('reading');A.equal(sent.at(-1).id,'a1');
- A.deepEqual([...d.querySelectorAll('#reading li b')].map(x=>x.textContent),['Not in your profile · knock-out','Please check','Partly in your profile','In your profile']);
- A.match(q('#reading').textContent,/27 Dec 2026\. It changes no score\. The posting looks incomplete.*1 requirement found.*improves processes or quality, runs or improves operations\. German is a plus/);
- A.equal(d.querySelector('#reading img'),null);A.equal(q('.roleScores').innerHTML,scores);
- await click('back');await click('select','t1');await click('reading');A.match(q('#reading').textContent,/Not read yet/);page.w.close();
- const none=await open(false);none.q('nav [data-id="saved"]').click();await wait();await none.click('select','a1');A.equal(none.d.querySelector('#reading'),null);none.w.close();
 }
 function checks(){
  D.personalise(profile);
@@ -287,6 +276,6 @@ function checks(){
  A.ok(!S.complete({total:0,possible:[],gaps:[]})&&!S.complete({total:2,possible:['SAP'],gaps:[]})); // without known terms only the model can help
  A.deepEqual(says('Cedar','I have not worked with it. I use evidence.'),[]);
 }
-(async()=>{checks();await withoutKey();await chat();await format();await internalNames();await outreach();await atsMatch();await duplicates();await switchAndLimit();await secondReading();
- console.log("Assistant passed. No key, the switch, the monthly limit, the second reading, one card, separate PDFs, corrections, undo, own edits, invented facts, employer's name, internal names, outreach, ATS match, errors and duplicates.");
+(async()=>{checks();await withoutKey();await chat();await format();await internalNames();await outreach();await atsMatch();await duplicates();await switchAndLimit();
+ console.log("Assistant passed. No key, the switch, the monthly limit, one card, separate PDFs, corrections, undo, own edits, invented facts, employer's name, internal names, outreach, ATS match, errors and duplicates.");
 })().catch(err=>{console.error(err);process.exit(1)});

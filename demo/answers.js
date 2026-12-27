@@ -105,7 +105,6 @@ function demoServer(prepared, read) {
     ai_status: () => ({ state: ai ? 'on' : 'off', usd: 0, limit: 5, month: 'December', until: '1 January', read: 0, waiting: 0,
       paused: ai ? '' : 'AI is switched off. You can switch it on under Your data.' }),
     ai_switch({ on }) { ai = on; return answers.ai_status(); },
-    reading: () => ({ reading: null }),
     readings: () => ({ readings: [] }),
     save: ({ state: next, expected }) => ({ revision: expected + 1, ratings: change(next, expected).ratings }),
     trash: ({ id, expected }) => move(id, expected, 'jobs', 'trash'),

@@ -13,8 +13,8 @@ Does Career Desk save more time than it costs, compared with searching and tailo
 | Fact | Source |
 | --- | --- |
 | Hosting is one paid Render service (plan `starter`) with a 1 GB disk | [render.yaml](../render.yaml) |
-| Search, scores and first drafts use no language model, so they have no model costs | [backend](../backend) |
-| The optional assistant, the duplicate check and the second reading of postings pay OpenAI for each use. The app stops them at 5 US dollars a month. | [connection](../backend/ai.py), [monthly limit](../backend/budget.py) |
+| Search, Match, half of Fit and first drafts use no language model, so they have no model costs | [backend](../backend) |
+| The optional assistant, the duplicate check and the AI reading of postings pay OpenAI for each use. The app stops them at 5 US dollars a month. | [connection](../backend/ai.py), [monthly limit](../backend/budget.py) |
 | Optional Stepstone search uses about 660 Firecrawl credits in a month with 22 working days | [Daily search](../docs/daily_search.md#arbeitsagentur-and-stepstone) |
 
 ## Notes on the assistant
@@ -35,7 +35,7 @@ The first ten real calls on 24 December used 6,823 to 7,456 input tokens and 304
 
 Since 25 December, Add posting can also use the model. One posting needs at most about 7,400 input and 600 output tokens, about 0.001 US dollars (estimate). The first seven real calls used 410 to 5,789 input and 46 to 347 output tokens, at most 0.0006 US dollars each. Pages with labelled job data need no model.
 
-Since 27 December, each complete posting gets a [second reading](../docs/daily_search.md#the-second-reading-a-test) in the background. Estimate: 3,500 input and 1,000 output tokens, about 0.0009 US dollars. That is about 0.09 US dollars once for 104 roles on the board, and 0.25, 0.64 or 1.53 US dollars a month for 10, 25 or 60 new postings a day.
+Since 27 December, the model reads each complete posting [in the background](../docs/daily_search.md#the-ai-reading). Measured with the first 150 postings: 3,018 input and 696 output tokens on average, 0.00065 US dollars each. At this rate, 104 roles on the board cost about 0.07 US dollars, also each time the CV changes, and 10, 25 or 60 new postings a day cost 0.19, 0.49 or 1.17 US dollars a month.
 
 **Time saved (assumed)**
 

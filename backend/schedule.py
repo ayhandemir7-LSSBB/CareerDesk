@@ -41,7 +41,7 @@ def digest(report,url):
     if not report['baseline']:body.append('First search includes earlier postings.')
     if not count:body.append('No new roles cleared all requirements today.')
     body+=['', 'Review the daily results',url.rstrip('/')+'/?view=find&daily=1','',
-           'Strong matches require Berlin eligibility, no mandatory German, no missing must-have, Match ≥ {}, Fit ≥ {} and Win ≥ {}. Unspecified language has no penalty.'.format(d.MIN_MATCH,d.MIN_FIT,d.MIN_WIN),
+           'Strong matches require Berlin eligibility, no mandatory German, Match ≥ {}, Fit ≥ {} and Win ≥ {}. Unspecified language has no penalty.'.format(d.MIN_MATCH,d.MIN_FIT,d.MIN_WIN),
            'Scores are estimates. Win is not a probability.','']
     items=fresh[:10]+review[:min(3,10-len(fresh[:10]))]
     for j in items:
@@ -72,6 +72,7 @@ class Search:
         self.path=path/'discovery'
         self.board=board
         self.hosted=hosted
+        self.reading=lambda job:None  # app.py puts the AI reading here. Without it the written rules decide alone.
         self.lock=RLock()
         self.running=None
         self.error=''
@@ -104,7 +105,7 @@ class Search:
             results.append(item)
         board=self.board() or {}
         return d.rated_report(dict(report,jobs=results),d.owner_facts(board.get('profile')),
-                              d.rejections(board.get('jobs',[]),clock().date()))
+                              d.rejections(board.get('jobs',[]),clock().date()),self.reading)
 
     def feedback(self,kind,url,reason):
         with self.lock:
@@ -241,7 +242,7 @@ def email_html(body,fresh,count,report,url):
         '<h1 style="font-size:26px;margin:6px 0">'+str(count)+' new '+('match' if count==1 else 'matches')+'</h1>',
         esc(body[2])+' '+esc(body[3])+'</div><p>'+link(url.rstrip('/')+'/?view=find&daily=1','Review daily results in Career Desk')+'</p>']
     if not report['baseline']:parts.append('<p>Your first report includes earlier postings seen for the first time.</p>')
-    parts.append('<p style="font-size:14px"><b>Match</b> asks whether the posting describes your kind of work. <b>Fit</b> asks what your profile proves. One missing must-have caps it at 55. <b>Win</b> starts from Fit and drops for open requirements and recent rejections. Match and Fit are estimates out of 100. Win is not a probability. A dash means the posting needs more detail.</p>')
+    parts.append('<p style="font-size:14px"><b>Match</b> asks whether the posting describes your kind of work. <b>Fit</b> asks what your profile proves. While AI is on, half of it is the AI reading of the posting. <b>Win</b> starts from Fit and drops for open requirements and recent rejections. Match and Fit are estimates out of 100. Win is not a probability. A dash means the posting needs more detail.</p>')
     last=None
     for j in fresh:
         if j['tier']!=last:
