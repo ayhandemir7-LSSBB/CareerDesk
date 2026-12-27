@@ -84,3 +84,4 @@ Nothing goes live without a yes from Ayhan. With a pull request he also approves
 | 27 Dec 2026 | #35 | Merge and deploy, before it was built | The reading runs in the background and AI stops at 5 US dollars a month. At the limit the app switches to its version without AI, with one button, so that it keeps doing the daily tasks. |
 | 27 Dec 2026 | #36 | Merge and deploy, then add a line for tools to the CV | Tools that he uses belong in the CV. The next step of the plan (SCORE-01) waits for his separate yes. |
 | 27 Dec 2026 | #37 | Merge and deploy, after a report | One verdict for a bullet instead of pieces was his idea. The new score goes live at once, for all postings, and is adjusted with the results. |
+| 27 Dec 2026 | #38 | Merge and deploy, after a report with the real results | The new score stays live until 17 January and is tested on new roles. |
