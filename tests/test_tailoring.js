@@ -60,7 +60,8 @@ function run(){
  A.equal(T.review(gap,profile,D.draft(gap,profile)).score,null);
  A.equal(T.display('🌐 Test — Role'),'Test - Role');
  evidenceRegression();
- console.log('Tailoring passed. Evidence, role swaps, optional skills, gaps, stale drafts, duplicate warnings, manual edits and locked figures.');
+ findings();
+ console.log('Tailoring passed. Evidence, role swaps, optional skills, gaps, stale drafts, duplicate warnings, manual edits, locked figures and the findings of the AI reading.');
 }
 function evidenceRegression(){
  const p=structuredClone(profile);
@@ -130,6 +131,54 @@ function evidenceRegression(){
  A.equal(blank.bullets.length,0);
  A.ok(D.validate(blank).length);
  A.ok(T.review(role,gap,blank).flags.some(s=>s.includes('Fewer than four')));
+ D.personalise(profile);
+}
+// The findings of the AI reading, in the form that the server sends. Everything is fictional.
+function findings(){
+ const lines=['Designed a customer service knowledge base with twelve team leads, which reduced repeat contacts in two markets.',
+  'Led a Lean Six Sigma programme for continuous improvement in four warehouses.'];
+ const p=structuredClone(profile);
+ p.sections=[...lines.map(text=>['bullet',text]),['section','CORE SKILLS'],['skill','Analysis: SQL · Excel'],['section','EDUCATION'],['body','B.Eng. Industrial Engineering'],...p.sections];
+ const story='I designed one knowledge base with the team leads, because two teams gave different answers. We measured repeat contacts every week.';
+ const extras=T.pack({format:'career-evidence-v1',projects:[...pack.projects.filter(x=>'bc'.includes(x.id)),
+  {id:'base',name:'Knowledge base',tags:['customer service'],claim:'Service content: designed a knowledge base with the team leads for customer service in two markets.',story,
+   anchor:'Designed a customer service knowledge base',detail:'Designed a customer service knowledge base with twelve team leads. Repeat contacts fell in two markets.'}]});
+ const need=(label,status='met',proof=lines[0])=>({kind:'reading',label,quote:'- '+label,status,proof:status==='missing'?'':proof});
+ const needs=[need('Knowledge base design for service teams'),need('5+ years in continuous improvement','met','Process improvement: 9 years'),need('Lean or Six Sigma methods','unclear',lines[1]),
+  need('Engineering degree','met','B.Eng. Industrial Engineering'),need('Salesforce administration','missing'),need('Willingness to travel','unread','')];
+ D.personalise(p);
+ const plain=D.draft(job,p,'',extras), draft=D.draft(job,p,'',extras,needs), letter=draft.letter;
+ // Without a reading nothing changes.
+ A.ok(!('needs' in plain.tailoring));A.ok(!/You ask for|Your posting/.test(plain.letter));A.deepEqual(D.draft(job,p,'',extras,[]),plain);
+ A.equal(draft.bullets[0],'Knowledge base design for service teams: designed a knowledge base with the team leads for customer service in two markets.');
+ A.ok(letter.includes('You ask for knowledge base design for service teams. '+story));
+ A.ok(letter.includes('You also ask for Lean or Six Sigma methods. The closest work I can show is this. I led a Lean Six Sigma programme'));
+ A.ok(letter.includes('Your posting also names several years in continuous improvement, and an engineering degree. I meet these points as well.'));
+ // A gap is never claimed, and no figure of the posting gets into the letter.
+ for(const word of ['Salesforce','travel','5+'])A.ok(!JSON.stringify([draft.bullets,letter]).includes(word),word);
+ // The draft keeps the names and the examples, so it stays valid when the reading changes or AI is off.
+ A.deepEqual(draft.tailoring.needs.map(n=>[n.status,n.ids.join()]),[['met','base'],['met',''],['unclear','experience-1'],['met',''],['missing','']]);
+ A.ok(!JSON.stringify(draft.tailoring.needs).includes('repeat contacts'));
+ const report=T.review(job,p,draft,extras);
+ A.equal(report.edited,false);A.deepEqual(report.unknown,[]);A.ok(report.refs.every(x=>x.verified));A.deepEqual(report.refs[0].answering,['Knowledge base design for service teams']);
+ A.deepEqual(report.needs.map(n=>n.where.map(x=>x.replace(/ \d/,'')).join()),['Highlight,Letter','Letter,Rest of the CV','Highlight,Letter','Letter,Rest of the CV','']);
+ A.deepEqual(T.review(job,p,plain,extras).needs,[]);
+ // Each kind of must-have gets a correct sentence, or none.
+ const says=(label,proof)=>D.draft(job,p,'',extras,[need(label,'met',proof)]).letter;
+ for(const [label,text] of [['Turn customer signals into fixes','You need someone to turn customer signals into fixes.'],['Scaling service operations','You ask for experience in scaling service operations.'],
+  ['Automation operating model','You ask for an automation operating model.'],['Trusted service advisor','You need a trusted service advisor.'],['Customer Service KPI management','You ask for Customer Service KPI management.'],
+  ['3–5 years in customer service','You ask for several years in customer service.'],['Track record in service design','You ask for track record in service design.']])A.ok(says(label).includes(text),label+' · '+says(label));
+ A.ok(says('Fluent English','English (C1)').includes('Your posting names fluent English. I meet this point.'));
+ for(const label of ['Service challenges to scalable solutions','Interest in customer service'])A.ok(!says(label).toLowerCase().includes(label.toLowerCase().slice(1)),label);
+ // The label of a highlight needs its topics and tools in the example itself.
+ for(const label of ['Salesforce for customer service','Manufacturing service design','Trusted service advisor','Customer service or sales'])A.ok(!D.draft(job,p,'',extras,[need(label)]).bullets.some(x=>x.startsWith(label)),label);
+ // Three must-haves with an example at most, the rest follows in one sentence. Of the partly proven ones, only one.
+ const four=D.draft(job,p,'',extras,[need('Knowledge base design'),need('Lean Six Sigma programmes','met',lines[1]),need('SQL reports','met','Analysis: SQL · Excel'),need('Quality assurance','met','Quality: 4 years')]).letter;
+ A.equal(four.match(/You ask for|You also ask for|The third point is/g).length,3);A.match(four,/^.*Three points in your posting match work I have already done\.$/m);A.match(four,/Your posting also names (?:SQL reports|quality assurance)\. I meet this point as well\./);
+ const half=D.draft(job,p,'',extras,[need('Knowledge base design','unclear'),need('Lean Six Sigma programmes','unclear',lines[1])]).letter;
+ A.equal(half.match(/The closest work I can show is this\./g).length,1);A.ok(!half.includes('points in your posting'));
+ // Without a project the CV line itself is the example.
+ A.ok(D.draft(job,p,'',[],needs).letter.includes('You ask for knowledge base design for service teams. I designed a customer service knowledge base with twelve team leads'));
  D.personalise(profile);
 }
 if(require.main===module)run();

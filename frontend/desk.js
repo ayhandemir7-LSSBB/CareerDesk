@@ -703,8 +703,13 @@ async function proofAction(action){
  await save({...state,evidence:pendingProof.rows});
  pendingProof=null;backups();notice('Project evidence saved. Existing drafts are unchanged.');
 }
+// The must-haves of the AI reading. The highlights and the letter are built around them. Empty without a reading.
+const asked=j=>scoreData(j).reading?scoreData(j).requirements:[];
 function draftingReport(){
- const r=Tailoring.review(active(),state.profile,draft,state.evidence,state.jobs);
+ const j=active(), r=Tailoring.review(j,state.profile,draft,state.evidence,state.jobs), read=asked(j).length>0;
+ const later=!ai||submitted(j)||r.needs.length||draft.tailoring?.version!==2?'':read?'These drafts were written before the AI read the posting. Choose Change evidence focus and Rebuild drafts to use its findings.':
+  'There is no AI reading of this posting yet. Once it is there, rebuild the drafts to use its findings.';
+ const answered=r.needs.filter(n=>n.where.length).length;
  const score=r.score==null?'Unrated':r.score+'/100';
  const keywords=kind=>r.rows.filter(x=>kind==='core'?!['optional','required'].includes(x.kind):x.kind===kind);
  const group=(kind,title)=>{
@@ -718,7 +723,9 @@ function draftingReport(){
  '<p class="muted">Local drafting check. Employers use their own criteria. Optional skills never lower this score.</p>'+
  (missing.length?'<p class="check">Required terms to verify · '+e(missing.join(', '))+'</p>':'')+
  (draft.tailoring?.version!==2&&active().draft?'<div class="actions">'+btn('previewDraft','Preview updated drafts','primary')+'</div><p>Save or download to replace your saved drafts. Go back to keep the originals.</p>':'')+
- r.flags.map(t=>'<p class="check">'+e(t)+'</p>').join('')+
+ r.flags.map(t=>'<p class="check">'+e(t)+'</p>').join('')+(later?'<p class="hint">'+later+'</p>':'')+
+ (r.needs.length?'<details><summary>Must-haves of this posting · '+answered+' of '+r.needs.length+' answered</summary>'+
+  r.needs.map(n=>'<p><b>'+e(n.label)+'</b>'+(n.status==='unclear'?' · partly proven':'')+'<br>'+e(n.where.join(' · ')||(n.status==='missing'?'Not in your profile, so not in the text':'Not in the text'))+'</p>').join('')+'</details>':'')+
  '<details><summary>CV coverage · '+r.core.hits+' of '+r.core.total+' core terms</summary>'+
  '<div class="draftMeasures">'+r.dimensions.map(([name,v])=>'<span>'+name+' <b>'+Math.round(v*100)+'%</b></span>').join('')+'</div>'+
  '<p>Required skills carry 30 points and core term coverage 25. Relevance, letter specificity and evidence links carry 15 each. Missing categories are omitted and weights rescaled. A term match cannot verify proficiency.</p>'+
@@ -1488,7 +1495,7 @@ async function chatAction(a,id,update){
  };
  const full=a==='chatAts'&&Assistant.complete(score());
  if(full){chat.messages=[...messages,full];chat.last=[];return show()}
- const ask=(list,all)=>api('chat',Assistant.request(j,p,draft,evidence,list,tab,all));
+ const ask=(list,all)=>api('chat',Assistant.request(j,p,draft,evidence,list,tab,all,asked(j)));
  const reply=await ask(messages,create);
  capture(); // keeps what was typed while the assistant was writing
  const old=score(), before=Assistant.versions(draft);
@@ -1662,7 +1669,7 @@ async function action(a,id,update){
  if(a==='draft'){
    if(!active().draft&&!ready(active()))throw Error('Please add the full posting first.');
    if(!active().draft){update('Preparing drafts…');await ui.paint()}
-   draft=active().draft?structuredClone(active().draft):Desk.draft(active(),state.profile,'',state.evidence);
+   draft=active().draft?structuredClone(active().draft):Desk.draft(active(),state.profile,'',state.evidence,asked(active()));
    if(ai)chat=Assistant.newChat();
    mode='draft';tab='cv';return render();
  }
@@ -1670,7 +1677,7 @@ async function action(a,id,update){
    if(!allow())return;
    update('Preparing preview…');await ui.paint();
    const focus=draft.tailoring?.chosen?draft.focus:'';
-   draft=Desk.draft(active(),state.profile,focus,state.evidence);
+   draft=Desk.draft(active(),state.profile,focus,state.evidence,asked(active()));
    if(ai)chat.before={};
    dirty=true;materials();
    return notice('Preview only. Save or download to replace your previous drafts.');
@@ -1678,7 +1685,7 @@ async function action(a,id,update){
  if(a==='regenerate'){
    if(!confirm('Rebuild all three drafts for the selected focus? Saving will replace your previous drafts.'))return;
    update('Rebuilding…');await ui.paint();
-   draft=Desk.draft(active(),state.profile,val('focus'),state.evidence);if(ai)chat.before={};dirty=true;return materials();
+   draft=Desk.draft(active(),state.profile,val('focus'),state.evidence,asked(active()));if(ai)chat.before={};dirty=true;return materials();
  }
  if(a==='tab'){capture();tab=id;materials();q('.tabs .chosen').focus({preventScroll:true});return}
  if(['copy','pdf','saveDraft'].includes(a)){

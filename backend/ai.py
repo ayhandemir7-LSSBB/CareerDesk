@@ -167,7 +167,7 @@ def chat(request, name):
 
     # The facts come first and stay the same, so OpenAI can reuse them at a lower price.
     messages[-1]["content"] = block("open", "draft", "keywords", "checks") + "\n\nMy comment: " + messages[-1]["content"]
-    messages.insert(0, {"role": "user", "content": block("posting", "career", "evidence", "fixed")})
+    messages.insert(0, {"role": "user", "content": block("posting", "career", "evidence", "must_haves", "fixed")})
     answer = _ask("drafts", WRITING_RULES, messages, BOTH if request.get("create") else DRAFTS)
 
     def signed(text):
