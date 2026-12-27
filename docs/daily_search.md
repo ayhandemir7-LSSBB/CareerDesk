@@ -76,7 +76,7 @@ The optional email connection works on a hosted Render workspace with its HTTPS 
 
 ## Sources and limits
 
-The default configuration monitors 118 employer entries and five job feeds. Greenhouse, Ashby, Lever, SmartRecruiters, Personio XML, Workable, Recruitee, Teamtailor, SuccessFactors feeds, Workday public listings and selected employers use different connectors. The broad job feeds are Arbeitnow, Berlin Startup Jobs, Remotive, Jobicy and Arbeitsagentur. Coverage depends on public access and employer configuration. The list is not a guarantee of full market coverage. An empty successful search and a source failure are shown separately. **Search details** also shows which sources contributed new strong matches over the last seven days.
+The default configuration monitors 146 employer entries and five job feeds. Greenhouse, Ashby, Lever, SmartRecruiters, Personio XML, Workable, Recruitee, Teamtailor, SuccessFactors feeds, Workday public listings and selected employers use different connectors. The broad job feeds are Arbeitnow, Berlin Startup Jobs, Remotive, Jobicy and Arbeitsagentur. Coverage depends on public access and employer configuration. The list is not a guarantee of full market coverage. An empty successful search and a source failure are shown separately. **Search details** also shows which sources contributed new strong matches over the last seven days.
 
 ### Add a posting from a link
 
