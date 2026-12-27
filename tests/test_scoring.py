@@ -185,6 +185,43 @@ class Requirements(unittest.TestCase):
         self.assertTrue(any(c.startswith("Check: ") for c in scores["checks"]))
         self.assertGreater(scores["fit"], 55)
 
+    def test_every_tool_is_compared(self):
+        start = rate()
+        for tool, name in requirements.TOOL_NAMES.items():
+            with self.subTest(tool):
+                absent, known = (rate("Good knowledge of " + name + ".", facts=dict(FACTS, tools=t)) for t in ([], [tool]))
+                self.assertEqual(absent["checks"], ["Check: " + name])
+                self.assertTrue(55 < absent["fit"] < start["fit"] <= known["fit"])
+                self.assertEqual((tier(absent), known["checks"]), ("strong", []))
+
+    def test_tools_in_real_sentences(self):
+        def tools(ask, *known):
+            return [(n["status"], n["label"]) for n in rate(ask, facts=dict(FACTS, tools=list(known)))["requirements"] if n["kind"] == "tool"]
+        self.assertEqual(tools("BI tools such as Tableau, PowerBI or Looker are required.", "power bi"), [("met", "Power BI")])
+        self.assertEqual(tools("Kenntnisse in Tableau oder Power BI"), [("unclear", "Power BI or Tableau")])
+        self.assertEqual(tools("Familiar with Celonis and Signavio.", "celonis"), [("unclear", "Signavio")])
+        self.assertEqual(tools("Excel and PowerPoint"), [("unclear", "Excel")])
+        for ask in ("You excel at building relationships.", "Tableau is a plus.", "You will build reports in Power BI.",
+                    "You do not need Python.", "We run our finance on SAP."):
+            with self.subTest(ask):
+                self.assertEqual(tools(ask), [])
+
+    def test_the_rest_is_listed_and_changes_no_score(self):
+        scores = rate("Experience and skills\nHands-on experience with railway signalling design.\nYou have run clinical trials. You planned the supply.\n"
+                      "Nice to have:\nExperience in beekeeping.\nWhat we offer\nA bicycle for each employee.")
+        self.assertEqual([n["quote"] for n in scores["requirements"] if n["status"] == requirements.UNREAD],
+                         ["Hands-on experience with railway signalling design.", "You have run clinical trials. You planned the supply."])
+        self.assertEqual((scores["fit"], scores["win"], scores["checks"]), (rate()["fit"], rate()["win"], []))
+
+    def test_nothing_compared_is_never_strong(self):
+        teaser = ("Sample AG looks for a lead for operational excellence. You improve processes with Lean Six Sigma, "
+                  "bring AI automation into customer service and lead the transformation program in Berlin. Apply today.")
+        for text in (teaser, TASKS + "Deep expertise in actuarial pricing models."):
+            with self.subTest(text[:20]):
+                scores = rate(description=text)
+                self.assertTrue(scores["match"] >= d.MIN_MATCH and scores["fit"] >= d.MIN_FIT and scores["win"] >= d.MIN_WIN)
+                self.assertEqual((tier(scores), scores["checks"]), ("review", ["No must-have could be compared. Read the posting"]))
+
     def test_without_a_profile_nothing_is_called_missing(self):
         scores = rate("PhD in a quantitative field.", facts=None)
         self.assertFalse([n for n in scores["requirements"] if n["status"] == requirements.MISSING])
@@ -243,7 +280,8 @@ class Scores(unittest.TestCase):
 
     def test_german_ad_without_a_level_comes_after_clear_roles(self):
         german = ("Du leitest Projekte zur Prozessverbesserung mit Lean Six Sigma und berichtest an die Leitung. " * 4
-                  + "Du führst KI und Automatisierung im Kundenservice ein und begleitest die Transformation. " * 4)
+                  + "Du führst KI und Automatisierung im Kundenservice ein und begleitest die Transformation. " * 4
+                  + "\nDein Profil\nMehrjährige Erfahrung in der Prozessverbesserung.")
         rows = [dict(posting(), url="https://example.org/de", description=german),
                 dict(posting("8+ years of experience leading people.", title="Process Manager"), url="https://example.org/en")]
         first, second = d.rated_report(dict(jobs=rows), FACTS, {})["jobs"]

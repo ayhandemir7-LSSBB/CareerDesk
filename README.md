@@ -13,9 +13,9 @@ I built Career Desk to answer a question I kept asking during my job search in B
 | AI | An optional assistant (OpenAI GPT-6 Luna) writes and changes the CV, letter and outreach message in one chat, improves the ATS match, finds duplicate roles, reads postings that you add and writes one paragraph of the message for the job centre. Search, scores and checks follow rules you can read in the code. |
 | Who decides | The app recommends and drafts. I check the facts and submit every application myself. |
 | Data | My board stays in a private folder, never in this repository. |
-| Status on 27 December 2026 | Live for my own search, and the final version for now. No new features are planned. The first tests with [a real posting](#what-the-first-real-test-changed) and with [34 job sites](#add-a-job-you-found-yourself) are done. Still open on the [board](board.md): five real applications with the assistant, then ROI, EU AI Act and GDPR. Those three files hold notes, no results yet. |
+| Status on 27 December 2026 | Live for my own search. I am now improving the search and the scores, one card at a time. The first tests with [a real posting](#what-the-first-real-test-changed) and with [34 job sites](#add-a-job-you-found-yourself) are done. Also open on the [board](board.md): five real applications with the assistant, then ROI, EU AI Act and GDPR. Those three files hold notes, no results yet. |
 
-![Today shows Sam's next step, the Cedar Works role, with Match 87, Fit 92 and a high Win. Below it are one follow-up, two saved roles and one active application.](screenshots/01_today.png)
+![Today shows Sam's next step, the Cedar Works role, with Match 87, Fit 88 and a high Win. Below it are one follow-up, two saved roles and one active application.](screenshots/01_today.png)
 
 *Screenshots show a fictional applicant, Sam Taylor, and invented employers.*
 
@@ -31,13 +31,13 @@ I built Career Desk to answer a question I kept asking during my job search in B
 
 ## Try the demo
 
-<a href="https://ayhandemir7-lssbb.github.io/CareerDesk/demo/"><img src="demo/preview.png" width="620" alt="The demo page. A phone shows Today with the role at Cedar Works, Match 87, Fit 92 and a high Win. Next to it are the question: Is this role worth an hour of tailoring? and three things to try."></a>
+<a href="https://ayhandemir7-lssbb.github.io/CareerDesk/demo/"><img src="demo/preview.png" width="620" alt="The demo page. A phone shows Today with the role at Cedar Works, Match 87, Fit 88 and a high Win. Next to it are the question: Is this role worth an hour of tailoring? and three things to try."></a>
 
 [Open the demo](https://ayhandemir7-lssbb.github.io/CareerDesk/demo/) on a phone or a laptop. You need no account and no installation. It shows the job search of Sam Taylor on Friday 18 December 2026. Sam, the employers and the job ads are invented. Change what you like: nothing is saved or sent, and a reload starts again.
 
 | # | Do this | What you see |
 | --- | --- | --- |
-| 1 | On **Today**, choose **View role** | The role at Cedar Works with Match 87, Fit 92 and a high Win. German is only a plus there, so it costs no points. |
+| 1 | On **Today**, choose **View role** | The role at Cedar Works with Match 87, Fit 88 and a high Win. German is only a plus there, so it costs no points. Power BI is not in Sam's profile, so the app asks about it. |
 | 2 | Choose **Prepare application**, then **Create CV and letter** | Both documents, built from Sam's evidence. The posting requires Power BI. Sam cannot prove it, so the app names the gap. |
 | 3 | Write “make the letter shorter” in the chat, then choose **Download letter PDF** | A shorter letter and its PDF, one page in black and white |
 | 4 | Open **Find jobs**, then **Excluded** | The app checked 19 job ads. Oak Bank is out, and the card quotes the sentence that requires fluent German. |
@@ -55,7 +55,7 @@ I built Career Desk to answer a question I kept asking during my job search in B
 | 2 | Assistant, optional | [Format and writing rules](backend/assistant_prompt.md), [connection](backend/ai.py), [checks](frontend/assistant.js) | Live, in testing |
 | 3 | Guides | [Setup](docs/setup_guide.md), [daily search](docs/daily_search.md), [application drafts](docs/application_drafts.md) | Done |
 | 4 | Demo page and usage video | [demo](demo/README.md), [invented data](data) | Live |
-| 5 | Automated tests | [tests](tests), [how to run them](docs/setup_guide.md#run-the-checks) | 141 Python tests and 10 interface checks, run on every push |
+| 5 | Automated tests | [tests](tests), [how to run them](docs/setup_guide.md#run-the-checks) | 145 Python tests and 10 interface checks, run on every push |
 | 6 | Board and decisions | [board.md](board.md), [decision log](decisions/decision_log.md), [approvals](decisions/decision_log.md#approvals) | Current |
 | 7 | ROI and risks | [strategy](strategy/roi_risk_assessment.md) | Planned, with notes |
 | 8 | EU AI Act and GDPR | [EU AI Act](compliance/eu_ai_act_compliance.md), [GDPR](compliance/gdpr_documentation.md) | Planned, with notes |
@@ -129,7 +129,7 @@ flowchart LR
 
 In this simulated search of five postings, two are strong, one needs a check, one has lower scores and one is excluded. Each card quotes the employer's language requirement.
 
-![Daily results with two strong matches. Linden Tools has Match 73, Fit 95 and a high Win. Cedar Works has Match 87, Fit 92 and a high Win, with German optional.](screenshots/03_daily_results.png)
+![Daily results with two strong matches. Linden Tools has Match 73, Fit 95 and a high Win. Cedar Works has Match 87, Fit 88 and a high Win, with German optional and a note to check Power BI.](screenshots/03_daily_results.png)
 
 <img src="screenshots/07_morning_email.png" width="460" alt="Morning email with the two strong matches, their scores and links to the original postings.">
 
@@ -156,8 +156,8 @@ Take the **Operational Excellence Lead** role at Cedar Works from the [demo boar
 
 | Final sentence | Match | Fit | Win | Result |
 | --- | ---: | ---: | ---: | --- |
-| “German is a plus.” | 87 | 92 | 55 · High | Strong |
-| No language statement | 87 | 92 | 55 · High | Strong |
+| “German is a plus.” | 87 | 88 | 49 · High | Strong |
+| No language statement | 87 | 88 | 49 · High | Strong |
 | “A master's degree in chemistry is required.” | 87 | 55 | 20 · Low | Check |
 | “Fluent German is required.” | 30 | 39 | 15 · Low | Excluded |
 | “Relocation to Munich is mandatory.” | 20 | 39 | 15 · Low | Excluded |
@@ -168,7 +168,7 @@ Take the **Operational Excellence Lead** role at Cedar Works from the [demo boar
 | **Fit** | What does my profile prove? | Compares must-haves such as degrees, years and tools with your CV facts. One missing must-have caps Fit at 55. |
 | **Win** | How strong is my position? | Starts from Fit and drops for open points and recent rejections by the same employer. It is **not** a chance of getting hired. |
 
-**Strong** needs a complete posting, Berlin-compatible work, no mandatory German, no missing must-have and at least 60 Match, 65 Fit and 15 Win. [Read all scoring rules](docs/daily_search.md#eligibility).
+**Strong** needs a complete posting, Berlin-compatible work, no mandatory German, no missing must-have, at least one must-have the app could compare and at least 60 Match, 65 Fit and 15 Win. [Read all scoring rules](docs/daily_search.md#eligibility).
 
 ## 4. Write for the job
 

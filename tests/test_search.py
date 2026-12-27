@@ -187,7 +187,7 @@ class DiscoveryTests(unittest.TestCase):
         token=re.search(r'Bearer ([\w-]+)',script)[1]
         self.assertNotIn(token,m.file.read_text())
         headers={'Authorization':'Bearer '+token}
-        with patch.object(d,'run',return_value=dict(checked=1,jobs=[vacancy(description='English is the working language. Continuous improvement, Lean Six Sigma, AI adoption and program management. '*4)],sources=[])):self.s.start('daily',sync=True)
+        with patch.object(d,'run',return_value=dict(checked=1,jobs=[vacancy(description='English is the working language. Continuous improvement, Lean Six Sigma, AI adoption and program management. '*4+'Good knowledge of Excel.')],sources=[])):self.s.start('daily',sync=True)
         # A pause keeps both the scheduled scan and the connection. Older clients
         # saving just the schedule must respect an existing mail preference.
         self.s.change(d.DEFAULT,True,'08:00',False)

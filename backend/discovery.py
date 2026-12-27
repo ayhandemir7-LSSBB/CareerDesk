@@ -590,7 +590,9 @@ def rate(j, *, allow_partial=False, facts=None, rejections=0):
     if not full and not legacy:checks.append('Full posting needed')
     if legacy and not local:checks.append('Verify work location' if not remote else 'Confirm remote eligibility')
 
-    needs=requirements.check(body[:25000],facts,str(j.get('title') or ''))
+    asked=requirements.check(body[:25000],facts,str(j.get('title') or ''))
+    needs=[n for n in asked if n['status']!=requirements.UNREAD]
+    bare=bool(facts and full and not needs and not blocked)  # For example a short teaser
     missing=[n for n in needs if n['status']==requirements.MISSING]
     unclear=[n for n in needs if n['status']==requirements.UNCLEAR]
     screens+=['Missing: '+n['label'] for n in missing]
@@ -602,6 +604,7 @@ def rate(j, *, allow_partial=False, facts=None, rejections=0):
     if adjacent:checks.append('Specialist domain')
     if junior:checks.append('Below target level')
     if wrong:checks.append('Different career track')
+    if bare:checks.append('No must-have could be compared. Read the posting')
 
     thematic=certified or bool(set(focus)&{'AI transformation','Process excellence','Operational excellence',
                                'Lean Six Sigma','Continuous improvement','Transformation & change','Customer experience'})
@@ -655,7 +658,7 @@ def rate(j, *, allow_partial=False, facts=None, rejections=0):
     stored=[name for name,value in [('Fit',priorFit),('Win',priorWin)] if value is not None]
     win=priorWin if priorWin is not None else win
     return dict(match=match,fit=priorFit if priorFit is not None else fit,win=win,winBand=win_band(win),recorded=stored,
-                evidence=active,german=german,checks=screens+checks,requirements=needs,full=full,work=eligibility,parts=parts,feedback=feedback)
+                evidence=active,german=german,checks=screens+checks,requirements=asked,bare=bare,full=full,work=eligibility,parts=parts,feedback=feedback)
 
 def below_target(title):
     if re.search(JUNIOR,title):
@@ -684,7 +687,8 @@ def tier(job):
     if not scores.get('full',scores.get('match') is not None):
         return 'incomplete'
     m=scores.get('match') or 0
-    if (m>=MIN_MATCH and scores['fit']>=MIN_FIT and (scores['win'] or 0)>=MIN_WIN and
+    # Nothing compared means nothing proven.
+    if (m>=MIN_MATCH and scores['fit']>=MIN_FIT and (scores['win'] or 0)>=MIN_WIN and not scores.get('bare') and
             work.get('languageState') in ('ok','unknown') and work.get('locationState')=='ok'):
         return 'strong'
     if m>=60 or work.get('locationState')=='review':
