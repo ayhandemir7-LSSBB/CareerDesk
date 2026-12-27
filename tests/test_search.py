@@ -1,12 +1,12 @@
 """Public-feed fixtures and isolated daily search and delivery tests."""
 import json, os, re, tempfile, unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 from datetime import datetime
 import gradio as gr
 from fastapi.testclient import TestClient
 import app
-from backend import discovery as d
+from backend import discovery as d, providers
 from backend.schedule import Search, clock, digest, eligible, ZONE
 from backend.mailer import Mail
 from backend.jobs import resolve_public
@@ -76,6 +76,16 @@ class DiscoveryTests(unittest.TestCase):
             self.assertEqual(next(d.feed('Berlin Startup Jobs'))['company'],'N26')
         with patch('socket.getaddrinfo',side_effect=OSError()):
             self.assertRaises(ValueError,resolve_public,'https://jobs.ashbyhq.com.bad.org/n8n/12')
+    def test_workday_jobs_in_several_places(self):
+        rows=[('AI Lead','/job/Berlin/AI-Lead_R1','13 Locations'),('Process Manager','/job/Germany-Berlin/Manager_R2',None),
+              ('Process Excellence Lead','/job/Hamburg/Lead_R3','2 Locations'),('AI Transformation Lead','/job/Hamburg/Lead_R4','Berlin, Germany')]
+        data=dict(total=4,jobPostings=[dict(title=t,externalPath=path,**({'locationsText':place} if place else {})) for t,path,place in rows])
+        answer=MagicMock(status_code=200);answer.__enter__.return_value=answer;answer.raw.read.return_value=json.dumps(data).encode()
+        with patch.object(providers.requests,'post',return_value=answer):
+            found=list(providers.listings('Example','Workday','example.wd3.myworkdayjobs.com/Careers'))
+        self.assertEqual([j['location'] for j in found],['Berlin','Germany Berlin','Hamburg','Berlin, Germany'])
+        self.assertEqual([bool(d.match(j,d.options({}))) for j in found],[True,True,False,True])
+        self.assertEqual(found[0]['url'],'https://example.wd3.myworkdayjobs.com/Careers/job/Berlin/AI-Lead_R1')
     def test_partial_dedup(self):
         def fake(source):
             if source=='Arbeitnow':yield vacancy(2,source=source,company='N26 GmbH',title='Process Excellence Manager (m/f/d)')

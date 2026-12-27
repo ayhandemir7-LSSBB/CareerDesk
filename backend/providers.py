@@ -102,6 +102,7 @@ CATALOG = {
     "Instaffo": ("Personio", "instaffo"),
     "Ergotopia": ("Personio", "ergotopia"),
     "4flow": ("Workday", "4flow.wd3.myworkdayjobs.com/4flow"),
+    "Accenture": ("Workday", "accenture.wd103.myworkdayjobs.com/AccentureCareers"),
     "Airbnb": ("Greenhouse", "airbnb"),
     "Amcor": ("SuccessFactors", "jobs-sf.amcor.com"),
     "BestSecret": ("SuccessFactors", "careersportal.bestsecret.com"),
@@ -338,9 +339,12 @@ def listings(company, provider, slug):
                 path = j.get("externalPath", "")
                 if not path.startswith("/job/"):
                     continue
-                yield d.row(
-                    company, j["title"], j["locationsText"], base + "/" + site + path, provider, ref="page"
-                )
+                # A job in several places only says "13 Locations", and some employers name no place here.
+                # Then the main city comes from the address: /job/Berlin/AI-Transformation-Lead_R1
+                place = j.get("locationsText") or ""
+                if not place or re.fullmatch(r"\d+ Locations", place):
+                    place = path.split("/")[2].replace("-", " ")
+                yield d.row(company, j["title"], place, base + "/" + site + path, provider, ref="page")
             if not data["jobPostings"] or offset + len(data["jobPostings"]) >= int(data["total"]):
                 return
         raise ValueError("Workday result limit reached")
