@@ -707,7 +707,8 @@ async function proofAction(action){
 const asked=j=>scoreData(j).reading?scoreData(j).requirements:[];
 function draftingReport(){
  const j=active(), r=Tailoring.review(j,state.profile,draft,state.evidence,state.jobs), read=asked(j).length>0;
- const later=!ai||submitted(j)||r.needs.length||draft.tailoring?.version!==2?'':read?'These drafts were written before the AI read the posting. Choose Change evidence focus and Rebuild drafts to use its findings.':
+ const later=!Object.values(ratings).some(x=>x.reading)||submitted(j)||r.needs.length||draft.tailoring?.version!==2?'':read?
+  'These drafts were written before the AI read the posting. Choose Change evidence focus and Rebuild drafts to use its findings.':
   'There is no AI reading of this posting yet. Once it is there, rebuild the drafts to use its findings.';
  const answered=r.needs.filter(n=>n.where.length).length;
  const score=r.score==null?'Unrated':r.score+'/100';

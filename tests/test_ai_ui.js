@@ -248,12 +248,14 @@ async function reading(){
  const list=[need('Knowledge base for service teams','met',line),need('Six Sigma <img src=x>','missing'),need('Travel','unread')];
  const owner={...skilled,sections:[['bullet',line],...skilled.sections]};
  // Before the reading the server sends the must-haves of the written rules. They have no CV line, so the drafts do not use them.
- let jobs=[saved,applied,twin], ratings={a1:{match:80,fit:75,win:30,recorded:[],checks:[],evidence:[],requirements:list}};
+ let jobs=[saved,applied,twin], ratings={a1:{match:80,fit:75,win:30,recorded:[],checks:[],evidence:[],requirements:list},z9:{reading:{at:'2026-12-20 08:10'}}};
  const start=()=>open(true,[{...nothing,reply:'Done.'}],evidence,{},{load:()=>({state:{version:1,profile:owner,evidence,jobs:structuredClone(jobs),trash:[],revision:0,boards:''},ratings,ai:true,limits:{}})});
  // Not read yet: the draft uses the written rules and says what to do later.
  let page=await start();await editor(page);
  A.match(page.q('#draftReview').textContent,/There is no AI reading of this posting yet/);A.ok(!page.q('#draftReview').textContent.includes('Must-haves of this posting'));A.ok(!page.q('#b0').value.startsWith('Knowledge base for'));
  await page.click('saveDraft');const before=page.board().jobs[0].draft;page.w.close();
+ // Where the AI reads nothing, as in the demo, there is no such note.
+ ratings={};page=await start();await editor(page);A.ok(!page.q('#draftReview').textContent.includes('AI reading'));page.w.close();
  // Read: the draft answers it by name, shows the gap and never writes it into the text.
  ratings={a1:{match:80,fit:75,win:30,recorded:[],checks:[],evidence:[],reading:{at:'2026-12-20 08:10',rules:70,ai:80},requirements:list}};
  page=await start();await editor(page);
