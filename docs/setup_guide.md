@@ -195,4 +195,4 @@ The original board regressions in `tests/test.js` and `tests/test_ui.js` need a 
 
 ## Planned documentation
 
-Read the [EU AI Act](../compliance/eu_ai_act_compliance.md) and [GDPR](../compliance/gdpr_documentation.md) assessments before enabling AI. They cover one applicant and identify remaining checks. [ROI and risks](../strategy/roi_risk_assessment.md) still needs measured costs and time savings. The [board](../board.md) has the cards. Use fictional or anonymised examples in public documentation.
+Read the [EU AI Act](../compliance/eu_ai_act_compliance.md) and [GDPR](../compliance/gdpr_documentation.md) assessments before enabling AI. They distinguish private use from a paid handover. See [ROI and risks](../strategy/roi_risk_assessment.md) for the setup scope, ongoing buyer costs and validation plan. Use a fresh data directory for each person. The buyer should enter their own credentials and optional API key and control access after handover. The [board](../board.md) has the cards. Use fictional or anonymised examples in public documentation.

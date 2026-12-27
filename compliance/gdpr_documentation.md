@@ -2,26 +2,26 @@
 
 [Home](../README.md) · [EU AI Act](eu_ai_act_compliance.md) · [Board](../board.md)
 
-**27 December 2026** · Berlin, Germany · Single-user workspace · [Release ecdc821](https://github.com/ayhandemir7-LSSBB/CareerDesk/tree/ecdc82174023bf6b6b79b4c6f5fe91d9ca35c58f)
+**27 December 2026** · Berlin, Germany · Single-user edition · [Release ecdc821](https://github.com/ayhandemir7-LSSBB/CareerDesk/tree/ecdc82174023bf6b6b79b4c6f5fe91d9ca35c58f)
 
 This is a project assessment. It makes no certification or legal compliance claim.
 
 ## Moderate for one private user
 
-Limited access and manual decisions reduce exposure. Repeated CV processing, identifiable contacts and separate copies make the consequences of disclosure or incomplete deletion significant. This qualitative rating assumes AI is enabled.
+The existing installation has one user. Repeated CV processing, identifiable contacts and separate copies make disclosure or incomplete deletion significant. This rating assumes AI is on. A paid handover adds separate commercial processing risks.
 
 ### Scope and lawful basis
 
 **Personal use**  
-A personal job search may qualify for the household exemption under Article 2(2)(c) and recital 18. Rented hosting alone does not decide the issue. The link to professional activity makes reliance uncertain. Assess public demos, professional use and services for others separately. Vendors retain their own duties.
+A buyer’s own job search may qualify for the household exemption under Article 2(2)(c) and recital 18. Rented hosting alone does not decide the issue. The professional link creates uncertainty. The seller’s commercial work falls outside this exemption.
 
 **If GDPR applies**  
-The owner decides how and why data is used. As controller, assess legitimate interests under Article 6(1)(f) separately for search, follow-up, security and optional AI. Weigh necessity, less intrusive options and reasonable expectations. Local rules offer an alternative to AI. A public posting alone gives no permission to transmit a recruiter’s details.
+The buyer normally controls their own workspace. Test legitimate interests (Art. 6(1)(f)) separately for search, contact follow-up and AI. Consider necessity, expectations and less intrusive alternatives. Publicly available recruiter details need a separate justification for AI use.
 
 ### Processing register for the current release
 
 **Workspace**  
-The signed-in owner tracks applications, contacts, notes, drafts and reports in desk.json on a persistent Render disk in Frankfurt. Project pictures stay separate. Login attempts are limited. Downloads and readable backups create extra copies. Import reuse lasts one day and the Arbeitsagentur text cache covers 90 days. Neither proves erasure.
+The signed-in owner keeps CV facts, applications, contacts, notes, drafts and reports in desk.json on a persistent Render disk in Frankfurt. Project pictures stay separate. Login attempts are limited. Board exports are unencrypted. Imported postings can be reused for a day. The Arbeitsagentur cache covers 90 days.
 
 **Background AI**  
 When enabled, the app sends eligible posting text and CV facts to OpenAI without a chat click. Changed facts can trigger another reading. The server stores extracts, evidence and scores in readings.json, capped at 2,000 entries by count, with no age limit identified.
@@ -30,10 +30,10 @@ When enabled, the app sends eligible posting text and CV facts to OpenAI without
 Chat sends posting text, career evidence, drafts and conversation. Import can send pasted or OCR text. Duplicate review uses role metadata and short excerpts. The caseworker feature sends the designated note. The tab holds the chat between calls.
 
 **Search and mail**  
-Job sites see queries or link requests. Optional Firecrawl handles public Stepstone searches. Google Apps Script sends a summary to the owner. The optional alert reader checks a separate mailbox in read-only mode for the last seven days. The GitHub Pages demo uses fictional data. Check videos separately.
+Sites see queries or link requests. Optional Firecrawl handles public Stepstone searches. Google Apps Script sends summaries to the owner. The separate optional alert reader checks mail from the last seven days in read-only mode. The public demo uses fictional records.
 
-> **Immediate safeguard**  
-> Before sending text to OpenAI, the filter targets the owner’s full name, email addresses, links and some phone formats. Names in postings and distinctive work histories can still identify people. Remove unnecessary identifiers and confidential facts before AI use.
+> **Rule for setup**  
+> Leave AI off while personalising the workspace. The filter masks the owner’s full name, email addresses, links and some phone formats. Recruiter names, distinctive achievements and confidential material can remain identifiable.
 
 **Sources** · [GDPR](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng) · [OpenAI data controls](https://developers.openai.com/api/docs/guides/your-data) · [Render snapshots](https://render.com/docs/disks)
 
@@ -46,13 +46,13 @@ Fit may profile the applicant. The user retains the decision to apply, and the a
 ### Priority actions for the workspace owner
 
 **01 · AI scoring**  
-If GDPR applies, treat AI assessment of the applicant’s skills as likely covered by item 11 of Germany’s mandatory list. Keep AI off until the owner completes a data protection impact assessment (DPIA) or documents why none is required. Consult the authority if high risk remains after mitigation (Arts. 35–36).
+If GDPR applies, evaluating the applicant’s skills with AI likely falls under item 11 of Germany’s mandatory DPIA list. Keep AI off until the owner completes a data protection impact assessment (DPIA) or documents why none is required. Consult the authority if high risk remains after mitigation (Arts. 35–36).
 
 **02 · Recipients**  
 Confirm the roles of Render, OpenAI, Google, the alert provider and Firecrawl. Verify Article 28 contracts with processors. Check subprocessors, countries and remote access. For transfers outside the EEA, verify applicable adequacy or safeguards such as standard clauses, a transfer assessment and any extra measures needed (Arts. 44–49).
 
-**03 · API records**  
-The owner accepted possible processing outside Europe for their CV (D32). This does not cover other people or establish a transfer mechanism. The app sends `store=false`. OpenAI normally excludes API data from training, but abuse logs can persist for up to 30 days or longer if legally required. Account terms and region remain unverified.
+**API records**  
+The current owner’s choice of standard processing (D32) does not cover buyers or third parties. The app sends `store=false`. OpenAI normally excludes API data from training, but abuse logs can persist for up to 30 days or longer if legally required. Verify each account’s terms and region.
 
 **04 · Retention**  
 Proposed policy. Review closed roles after six months and erase unneeded records. Remove unnecessary contact notes within 30 days of closure. Encrypt exports and replace or delete them after 30 days. Keep required proof separately for its documented purpose. Test deletion across Trash, readings, caches, email, exports and restored snapshots. Purging a role leaves its AI reading intact.
@@ -60,14 +60,47 @@ Proposed policy. Review closed roles after six months and erase unneeded records
 ### If GDPR applies
 
 **People’s rights**  
-Provide Article 13 information at collection. For indirect contacts, give Article 14 information within one month or by first communication or disclosure if earlier, unless an exception is documented. Verify identity as needed, locate copies and handle access, correction, erasure, restriction, portability or objection as applicable, normally within one month.
+Provide Article 13 information at collection. For indirectly collected data, give Article 14 information within one month or by first communication or disclosure if earlier, unless an exception is documented. Verify identity as needed, locate copies and handle access, correction, erasure, restriction, portability or objection as applicable, normally within one month.
 
 **Incident plan**  
 Contain and document every breach. Notify the authority without undue delay, where feasible within 72 hours of awareness, unless risk is unlikely. Inform affected people without undue delay if risk is high, subject to Article 34 exceptions.
 
-> **Before sharing access**  
-> Before adding users, separate accounts and data, test deletion and provide notices. Exclude sensitive data unless an Article 9 condition and a lawful basis are documented.
+> **Before enabling AI**  
+> Explain that background processing starts without a chat request. Record the buyer’s choice and show how to switch AI off. Exclude special-category data unless both a lawful basis and an Article 9 condition apply.
 
 **Sources** · [GDPR](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng) · [Berlin DPIA guidance](https://www.datenschutz-berlin.de/themen/unternehmen-und-vereine/datenschutz-folgenabschaetzung/) · [DSK list, item 11](https://www.datenschutzkonferenz-online.de/media/ah/20181017_ah_DSK_DSFA_Muss-Liste_Version_1.1_Deutsch.pdf#page=3) · [EDPB transfers](https://www.edpb.europa.eu/topics/international-transfers-and-international-cooperation/tools-for-transfers-and-derogations_en) · [EDPB breaches](https://www.edpb.europa.eu/topics/security-data-breaches/personal-data-breaches_en)
 
 **Evidence** · [Trash and purge](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/ecdc82174023bf6b6b79b4c6f5fe91d9ca35c58f/app.py#L213-L234) · [D32](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/ecdc82174023bf6b6b79b4c6f5fe91d9ca35c58f/decisions/decision_log.md) · [AI requests](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/ecdc82174023bf6b6b79b4c6f5fe91d9ca35c58f/backend/ai.py#L99-L148) · [Readings](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/ecdc82174023bf6b6b79b4c6f5fe91d9ca35c58f/backend/reading.py#L116-L155)
+
+## Keep customer records under buyer control
+
+The highest avoidable exposure is copying a buyer’s CV into a seller-operated workspace. Configure a fresh installation with fictional data, then let the buyer enter their profile and keys directly. Never clone the live board.
+
+### Seller responsibilities before delivery
+
+**Contract data**  
+The seller controls enquiries, orders and billing. Use Article 6(1)(b) only for necessary steps requested by the customer or contract performance. Use Article 6(1)(c) for applicable statutory records. Give the privacy notice at collection and keep billing documents separate from CV content.
+
+**Personalisation**  
+Prefer a buyer-led screen session without recording. If direct CV processing is necessary, agree the minimum fields, purpose and deletion date. If acting on documented instructions for a controller, agree Article 28 terms before access. If the seller determines purposes, assess the seller’s own controller duties instead.
+
+**Handover**  
+Use separate buyer-controlled hosting, credentials, data folder and email settings. Test with invented records. The buyer adds any API key privately. Remove seller access and temporary copies at acceptance, revoke shared tokens and document exceptions. Do not retain profiles for marketing or training.
+
+### Deletion and access checks
+
+**Separate copies**  
+Trash allows recovery. Purge removes a board record but leaves separate readings, caches, downloaded backups and mail. Board backups include Trash. Project images have their own file. Document deletion and snapshot expiry separately for each store.
+
+**Verify erasure**  
+In an isolated test, track a fictional contact through a draft, reading and export. Purge the role, inspect each store and restore a test snapshot offline. Reapply deletions before restoring service. Record survivors and expiry dates. This production test remains open.
+
+**Access and proof**  
+Check that a signed-out browser cannot read private files and a disconnected mail token fails. Protect vendor accounts with multi-factor login where available. Record acceptance, deletion and revocation without storing CV text. Any later support needs a fresh, time-limited access arrangement.
+
+> **Commercial readiness**  
+> If the seller continues to host, monitor or maintain access after delivery, reassess roles, contracts, retention and incident duties. A customer’s personal use cannot exempt the seller’s ongoing processing.
+
+**Sources** · [GDPR](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng) · [Roles under GDPR](https://www.edpb.europa.eu/sme/learn-the-basics/data-controller-or-data-processor_en) · [Berlin DPIA guidance](https://www.datenschutz-berlin.de/themen/unternehmen-und-vereine/datenschutz-folgenabschaetzung/) · [Render snapshots](https://render.com/docs/disks)
+
+**Evidence** · [Trash and purge](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/ecdc82174023bf6b6b79b4c6f5fe91d9ca35c58f/app.py#L213-L234) · [Readings](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/ecdc82174023bf6b6b79b4c6f5fe91d9ca35c58f/backend/reading.py#L116-L155) · [Access and backups](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/ecdc82174023bf6b6b79b4c6f5fe91d9ca35c58f/docs/setup_guide.md) · [Mail](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/ecdc82174023bf6b6b79b4c6f5fe91d9ca35c58f/backend/mailer.py) · [Login](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/ecdc82174023bf6b6b79b4c6f5fe91d9ca35c58f/app.py#L480-L511)
