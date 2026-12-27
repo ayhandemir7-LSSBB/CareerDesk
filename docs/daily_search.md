@@ -43,8 +43,8 @@ With an OpenAI key, the assistant reads each complete posting in the background,
 | Point | How it works |
 | --- | --- |
 | One line, one verdict | The app cuts the posting into its lines, so a bullet stays whole. Only running text, with three or more sentences in a line, is cut into sentences. The model gives one verdict for each line that asks for something. The main requirement of the line decides. |
-| Points | In your profile 1, partly 0.5, not there 0. A line that asks for experience, years or a degree counts double. Soft skills and working conditions such as travel are listed and earn no points. The result is the share of all points, less 10, because the model is more generous than the rules. |
-| Cap | A missing degree, licence or language that the posting insists on caps Fit at 55 and Win at 20. |
+| Points | In your profile 1, partly 0.5, not there 0. A line that asks for experience, years or a degree counts double. Soft skills and working conditions such as travel are listed and earn no points. The result is the share of all points, less 5, because the model is more generous than the rules. |
+| Cap | A missing degree, or a licence or language that the posting insists on, caps Fit at 55 and Win at 20. If the posting accepts another degree that you have, nothing is capped. |
 | What the app checks | The model returns line numbers. The app looks up the sentence of the posting and the line of your profile, so neither can be invented. A must-have that is met without a line of your profile becomes **Please check**. |
 | What is read | Every role on the board with its full text, then the daily results that are not excluded, incomplete or in a nearby town. After a change of your CV or your facts, everything is read again. The older reading counts until the new one is there. |
 | Where you see it | A role shows one list under **What the posting requires**, from the reading or, without one, from the rules. **How to read the scores** names both halves. **Your data → AI → Download reading results** gives you all readings in one private file. |
@@ -53,15 +53,15 @@ With an OpenAI key, the assistant reads each complete posting in the background,
 
 **What is sent.** The posting, the lines of your CV and the facts for scoring. Your name, the contact line, notes, email addresses, phone numbers and links stay in the app.
 
-**How good it is.** Test on 27 December with the [golden set](setup_guide.md#golden-set) and the first 150 readings, merged to one verdict for each line:
+**How good it is.** Test on 27 December with the [golden set](setup_guide.md#golden-set) and the readings of that evening:
 
 | | Written rules | Half rules, half reading |
 | --- | ---: | ---: |
-| Strong roles still recommended | 23 of 25 | 23 of 25 |
-| Long shots that pass as strong | 3 of 31 | 1 of 31 |
-| Fit ranks a strong role above a long shot | 93% | 99% |
+| Strong roles still recommended | 23 of 25 | 24 of 25 |
+| Long shots that pass as strong | 3 of 31 | 3 of 31 |
+| Fit ranks a strong role above a long shot | 93% | 98% |
 
-The mix was chosen on the same roles, and the instruction for the model changed after these readings. So the next readings and new roles are the real test.
+The rules and the 5 points were adjusted on the same roles, so new roles are the real test.
 
 ## Schedule and email
 

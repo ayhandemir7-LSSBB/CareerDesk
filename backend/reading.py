@@ -16,8 +16,8 @@ SHARE = 0.8  # The rest of the monthly limit stays free for the drafts.
 
 WORTH = {"met": 1, "partly": .5, "unproven": .5, "missing": 0}
 STATUS = {"met": requirements.MET, "missing": requirements.MISSING}
-# The model is more generous than the written rules, by about this many points on Ayhan's board. Without them both halves have one scale.
-GENEROUS = 10
+# The model is more generous than the written rules, so its half loses these points. With 0 to 7 the golden set meets all three targets.
+GENEROUS = 5
 ASKED = "|".join((requirements.ASKS, requirements.DEGREE, r"\b\d+ (?:years?|jahre\w*)\b"))
 # A journey, an office or a permit is no skill.
 CONDITION = (r"\b(?:travel\w*|reise\w*|dienstreise\w*|hybrid(?! cloud)|on ?site|vor ort|relocat\w*|umzug\w*|permit|visa|work authori[sz]ation|"
@@ -50,9 +50,12 @@ def half(row):
     if not row["complete"] or not sum(weights):
         return None
     proven = sum(count * WORTH[need["status"]] for count, need in zip(weights, row["must_haves"])) / sum(weights)
+    # The model does not always call a degree a knock-out. If the posting names several, one of them is enough.
+    degrees = [need["status"] for count, need in zip(weights, row["must_haves"])
+               if count and re.search(requirements.DEGREE, requirements.clean(need["quote"]))]
     return dict(
         fit=max(0, round(100 * proven - GENEROUS)), at=row["at"],
-        knock_out=any(need["kind"] == "knock_out" and need["status"] == "missing" for need in row["must_haves"]),
+        knock_out=set(degrees) == {"missing"} or any(need["kind"] == "knock_out" and need["status"] == "missing" for need in row["must_haves"]),
         requirements=[dict(kind="reading", label=need["label"], quote=need["quote"], proof=need["fact"],
                            status=STATUS.get(need["status"], requirements.UNCLEAR) if count else requirements.UNREAD)
                       for count, need in zip(weights, row["must_haves"])])
