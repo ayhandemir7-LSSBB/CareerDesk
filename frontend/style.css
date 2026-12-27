@@ -170,7 +170,8 @@ body:has(#career-desk),.gradio-container:has(#career-desk) { background:#f6f7f5!
  #career-desk .row .avatar,#career-desk .row>svg { display:none }
  #career-desk .status { max-width:95px; text-align:right }
  #career-desk .searchBand input { max-width:none }
- #career-desk nav.extras button { font-size:0; gap:0 }
+ #career-desk nav.extras { gap:2px; margin-left:auto }
+ #career-desk nav.extras button { font-size:0; gap:0; width:40px; min-height:44px; justify-content:center }
  #career-desk .inline label { min-width:170px }
  #career-desk .focus h2 { font-size:23px }
  #career-desk .description strong { font-size:15px }
@@ -910,3 +911,7 @@ body:has(#career-desk .ghDialog[open]) { overflow:hidden }
 #career-desk #duplicates input {appearance:auto;flex:none;width:20px!important;height:20px;min-height:0!important;margin:1px 0 0!important;padding:0;accent-color:#087864}
 #career-desk #duplicates li p {grid-column:1/-1;margin:0 0 0 31px;font-size:14px}
 #career-desk #duplicates li .quiet {grid-column:1/-1;justify-self:start;margin-left:31px}
+@media(max-width:350px) {
+ #career-desk aside { padding-inline:8px; gap:4px }
+ #career-desk aside .brand { gap:5px; font-size:15px }
+}

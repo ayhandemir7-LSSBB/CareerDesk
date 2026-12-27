@@ -1,5 +1,39 @@
 /* Transient interface state belongs to this desk instance, never to the saved board. */
 function deskInteractions(root) {
+  // Use the screen's own Back button so navigation and unsaved-edit checks stay identical.
+  const backButton = () => root.querySelector('#canvas [data-act="back"], #canvas [data-act="anCancel"]');
+  let swipe;
+  const cancelSwipe = () => { swipe = null; };
+  root.addEventListener('touchstart', event => {
+    cancelSwipe();
+    const back = backButton(), target = event.target;
+    if (!back || event.touches.length !== 1 || !target.closest('#canvas') ||
+        target.closest('input, textarea, select, button, a, label, [contenteditable], [role="slider"], dialog') ||
+        root.querySelector('[role="menu"]') || window.getSelection()?.isCollapsed === false) return;
+    for (let node = target; node && node !== root; node = node.parentElement) {
+      if (node.scrollWidth > node.clientWidth && /auto|scroll/.test(getComputedStyle(node).overflowX)) return;
+    }
+    const point = event.touches[0];
+    swipe = {back, x:point.clientX, y:point.clientY, id:point.identifier, time:event.timeStamp};
+  }, {passive:true});
+  root.addEventListener('touchmove', event => {
+    if (!swipe) return;
+    const point = event.touches[0];
+    if (event.touches.length !== 1 || Math.abs(point.clientY - swipe.y) > 48 ||
+        point.clientX < swipe.x - 16) cancelSwipe();
+  }, {passive:true});
+  root.addEventListener('touchcancel', cancelSwipe, {passive:true});
+  root.addEventListener('touchend', event => {
+    const start = swipe;
+    cancelSwipe();
+    if (!start || event.touches.length || event.timeStamp - start.time > 800 ||
+        start.back !== backButton() || window.getSelection()?.isCollapsed === false) return;
+    const point = event.changedTouches[0];
+    if (!point || point.identifier !== start.id) return;
+    const dx = point.clientX - start.x, dy = Math.abs(point.clientY - start.y);
+    if (dx >= 72 && dy <= 48 && dx > 2 * dy) start.back.click();
+  }, {passive:true});
+
   const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const paint = () => window.requestAnimationFrame
     ? new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
