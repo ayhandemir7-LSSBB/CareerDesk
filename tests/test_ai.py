@@ -220,6 +220,23 @@ class TestActions(unittest.TestCase):
         self.assertEqual({j["id"] for j in result["state"]["trash"]}, {"one", "two"})
         self.assertIn("sent", {j["id"] for j in result["state"]["jobs"]})
 
+    def test_only_the_skill_lines_of_the_cv_change(self):
+        old = app.command({"action": "load"})["state"]
+        result = app.command({"action": "save_skills", "lines": ["Operations: Lean", " Data & Tools:  SQL · Excel ", ""], "expected": 0})
+        rows, sections = old["profile"]["sections"], result["state"]["profile"]["sections"]
+        first = rows.index(["section", "SKILLS"]) + 1
+        self.assertEqual(sections, [*rows[:first], ["skill", "Operations: Lean"], ["skill", "Data & Tools: SQL · Excel"], *rows[first + 4:]])
+        self.assertEqual({**result["state"], "revision": 0, "profile": {**result["state"]["profile"], "sections": rows}}, old)
+        saved = app.STATE.read_bytes()
+        good = ["Operations: Lean"]
+        for lines, expected, words in ((["No colon"], 1, "such as"), ([], 1, "such as"), (["Tools: " + "x" * 141], 1, "such as"), (good * 9, 1, "such as"),
+                                       (["Tools: SQL — Excel"], 1, "em dashes"), (good, 0, "Reload")):
+            self.assertIn(words, app.command({"action": "save_skills", "lines": lines, "expected": expected})["error"])
+            self.assertEqual(app.STATE.read_bytes(), saved)
+        with patch.object(app, "render", side_effect=ValueError("Page 2 overflows")):  # the CV must stay on two pages
+            self.assertIn("overflows", app.command({"action": "save_skills", "lines": good, "expected": 1})["error"])
+        self.assertEqual(app.STATE.read_bytes(), saved)
+
     def test_the_note_for_the_caseworker_stays_on_the_board(self):
         note = {"note": "Course", "german": "Kurs", "english": "Course"}
         app.command({"action": "save", "state": {**self.state, "caseworker": note}, "expected": 0})

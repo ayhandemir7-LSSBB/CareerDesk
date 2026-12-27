@@ -772,7 +772,9 @@ async function recordAction(action,id){
  notice(action==='trash'?'Moved to Trash. You can restore the entry below.':'Entry permanently deleted.');
 }
 function backups(){
- q('#canvas').innerHTML=top('Keep a personal copy of your workspace.',false)+'<section><h2>'+state.jobs.length+' records</h2><p>Download your career profile, job history, notes and saved drafts in one private JSON file. Use it to initialise an empty installation.</p>'+btn('backup','Download backup','primary')+'</section><section id="aiPanel"><h3>AI</h3><p>Loading…</p></section><section id="facts"><h3>Facts for scoring</h3><p>Loading…</p></section>'+trashPanel()+evidenceImport()+pictureImport()+analysis.historyPanel()+'<section><h3>Privacy</h3><p>Searches request public job listings. Daily searches and delivery settings stay on this installation, separate from your backup. Google can deliver the daily summary without reading your inbox. '+'Drafts start from local rules. While AI is on, the assistant, Check duplicates and the second reading of postings send the text they need to OpenAI, without your name and contact details. Nothing is submitted to employers.</p><p>Keep your backup private and out of GitHub.</p></section>';
+ q('#canvas').innerHTML=top('Keep a personal copy of your workspace.',false)+'<section><h2>'+state.jobs.length+' records</h2><p>Download your career profile, job history, notes and saved drafts in one private JSON file. Use it to initialise an empty installation.</p>'+btn('backup','Download backup','primary')+'</section><section id="aiPanel"><h3>AI</h3><p>Loading…</p></section><section id="facts"><h3>Facts for scoring</h3><p>Loading…</p></section>'+
+ '<section id="cvSkills"><h3>Skills in your CV</h3><p>One line for each group. A line with “Tools” in its name stays in every CV. The others give way to lines that fit the posting better. New drafts use these lines, saved drafts keep theirs.</p>'+
+ input('skillLines','Skill lines',Tailoring.skillRows(state.profile.sections).map(r=>r[1]).join('\n'),'',8)+'<div class="actions">'+btn('saveSkills','Save skills','primary')+'</div></section>'+trashPanel()+evidenceImport()+pictureImport()+analysis.historyPanel()+'<section><h3>Privacy</h3><p>Searches request public job listings. Daily searches and delivery settings stay on this installation, separate from your backup. Google can deliver the daily summary without reading your inbox. '+'Drafts start from local rules. While AI is on, the assistant, Check duplicates and the second reading of postings send the text they need to OpenAI, without your name and contact details. Nothing is submitted to employers.</p><p>Keep your backup private and out of GitHub.</p></section>';
  drawAi();drawFacts();
 }
 // The switch between the app with AI and the app with its written rules only. At the monthly limit the server switches by itself.
@@ -1554,6 +1556,11 @@ async function action(a,id,update){
  }
  if(['trash','restore','purge'].includes(a))return recordAction(a,id);
  if(a==='saveFacts')return saveFacts();
+ if(a==='saveSkills'){
+   const reply=await api('save_skills',{lines:val('skillLines').split('\n'),expected:state.revision});
+   state=reply.state;ratings=reply.ratings;Desk.personalise(state.profile);dirty=false;
+   return notice('Skills saved. New drafts use them.');
+ }
  if(a==='aiSwitch'){await drawAi(await api('ai_switch',{on:id==='on'}));return notice(ai?'AI is on.':id==='on'?paused:'AI is off. Career Desk goes on with its written rules.')}
  if(a==='readings')return download(JSON.stringify((await api('readings')).readings),'Career_Desk_readings_'+today()+'.json','application/json');
  if(a==='reading'){const {reading}=await api('reading',{id});q('#reading').innerHTML=secondReading(reading);return}
@@ -1708,7 +1715,7 @@ root.addEventListener('click',async ev=>{
  ev.preventDefault();
  const glide=ui.glideFrom(b),act=b.dataset.act;
  const labels={scan:'Starting search…',preview:'Evaluating…',reevaluate:'Checking…',ocr:'Reading…',
-   extract:'Reading text…',post:'Saving…',scheduleSave:'Saving…',saveDraft:'Saving…',anDownload:'Preparing…',anWrite:'Writing…',
+   extract:'Reading text…',post:'Saving…',scheduleSave:'Saving…',saveDraft:'Saving…',saveSkills:'Saving…',anDownload:'Preparing…',anWrite:'Writing…',
    chatSend:'Writing…',chatStart:'Writing…',chatAts:'Writing…',chatOutreach:'Writing…',checkDuplicates:'Comparing…'};
  const update=label=>ui.working(trigger,label);
  busy=true;

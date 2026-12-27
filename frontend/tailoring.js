@@ -291,12 +291,13 @@ const Tailoring = (() => {
       const value=([,text])=>relevance(text)+(preferred.has(text)?20:0);
       let group=rows.slice(i,end).sort((a,b)=>value(b)-value(a));
       if(kind==='skill'){
-        const labels=new Set();
-        group=[...skills.map(s=>['skill',s]),...group].filter(([,s])=>{
+        // Lines of matching projects come first. A line such as "Data & Tools" stays in every CV.
+        const labels=new Set(), tools=group.filter(([,s])=>/\btools\b/i.test(s.split(':')[0]));
+        group=[...skills.map(s=>['skill',s]),...group.filter(row=>!tools.includes(row))].filter(([,s])=>{
           const key=norm(s.split(':')[0]);
           if(labels.has(key))return false;
           labels.add(key);return true;
-        }).slice(0,end-i);
+        }).slice(0,end-i-tools.length).concat(tools);
       }
       rows.splice(i,end-i,...group);
       i+=group.length;

@@ -309,6 +309,32 @@ def save_facts(values, expected):
         return {"state": data, "ratings": ratings}
 
 
+def save_skills(lines, expected):
+    """Change the skill lines of the CV only. The rest of the profile stays protected."""
+    with LOCK:
+        data = read()
+        if not data or data["revision"] != expected:
+            raise ValueError("Your board changed. Reload before changing your CV.")
+        profile, lines = data["profile"], [" ".join(line.split()) for line in lines if line.strip()]
+        if not 1 <= len(lines) <= 8 or not all(re.fullmatch(r"[^:]{2,35}: .{2,140}", line) for line in lines):
+            raise ValueError("Write one to eight lines such as “Data & Tools: SQL · Excel”, each up to 140 characters after the colon.")
+        rows = profile["sections"]
+        first = next((i for i, row in enumerate(rows, 1) if row[0] == "section" and re.search("skills|competenc", row[1], re.I)), None)
+        if first is None:
+            raise ValueError("Your CV has no section for skills.")
+        last = next((i for i in range(first, len(rows)) if rows[i][0] != "skill"), len(rows))
+        rows[first:last] = [["skill", line] for line in lines]
+        # The export rules decide whether the CV still fits on two pages.
+        head = profile["head"]
+        cv = [["name", head[0]], ["tag", head[1]], ["contact", head[2]], ["links", head[3]], ["section", "EXECUTIVE SUMMARY"],
+              ["body", profile["intro"]], *(["lead", text] for text in profile["points"]), *rows]
+        render([{"kind": row[0], "text": row[1] if len(row) > 1 else ""} for row in cv], 2, profile["rules"])
+        validate(data)
+        ratings = board_ratings(data)
+        _write_validated(data, expected)
+        return {"state": data, "ratings": ratings}
+
+
 def check_score_coverage(data):
     """Startup diagnostic. Only aggregate counts go to the service log."""
     if not data:
@@ -355,6 +381,8 @@ def command(payload):
             return {"facts": requirements.overview(read()["profile"], this_year())}
         if action == "save_facts":
             return save_facts(payload["facts"], payload["expected"])
+        if action == "save_skills":
+            return save_skills(payload["lines"], payload["expected"])
         if action == "load":
             data=read()
             return {"state":data, "ratings":board_ratings(data) if data else {}, "ai":ai.enabled(), "paused":ai.paused(), "limits":ai.LIMITS}

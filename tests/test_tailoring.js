@@ -115,6 +115,12 @@ function evidenceRegression(){
  A.ok(!updated.letter.includes('MCP'));
  A.deepEqual(p,original);
  A.deepEqual(D.pages(alt,p,current).cv,rows);
+ // A line for tools is added to the lines that a CV has today. It never takes their place.
+ const kit=structuredClone(p), tools=['skill','Data & Tools: SQL · Excel'];
+ kit.sections.splice(kit.sections.findIndex(([,s])=>s==='CORE SKILLS')+1,0,tools);
+ const lines=(who,r)=>T.skillRows(D.draft(r,who,'',extras).tailoring.sections).map(x=>x[1]);
+ for(const r of [role,alt])A.deepEqual(lines(kit,r),[...lines(p,r),tools[1]]);
+ A.equal(lines(kit,role)[0],detailed.skill);
  A.throws(()=>T.pack({format:'career-evidence-v1',projects:[{...detailed,anchor:''}]}));
  const other=structuredClone(p);
  other.sections.push(['bullet','Built a policy assistant for another firm.']);
