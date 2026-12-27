@@ -309,8 +309,10 @@ Never submit the sample documents. Their jobs and achievements are invented. No 
 ## 7. Data and privacy
 
 - **Your board** (CV, applications, notes, drafts) stays in your own data folder. On Render, that is a private disk in Frankfurt.
-- **Search, scores and first drafts** run inside the app.
-- **The assistant, optional,** sends text to OpenAI when you use it. The chat sends the posting, your CV text and matching evidence, without your name and contact details. The duplicate check sends company, title, city, date, status and the start of each posting. Add posting sends pasted text, and the text of a page that does not label its job data, without your name and contact details. The caseworker report sends only the note that you write for it, also without your name. The [AI reading](docs/daily_search.md#the-ai-reading) runs in the background and sends each complete posting with the lines of your CV, without your name, contact details and notes. It does so once, and again after a change of your CV. One button stops all of it. OpenAI does [not train on API data by default](https://developers.openai.com/api/docs/guides/your-data) and can keep logs for up to 30 days.
+- **Search, scores and first drafts** run in the app. When available, AI readings inform Fit, Win and draft content.
+- **Background AI** can send eligible postings and CV facts to OpenAI without a chat request. A change to the facts can trigger a new [AI reading](docs/daily_search.md#the-ai-reading). Turn AI off under **Your data** to stop new requests.
+- **On-demand AI** can send posting text, CV extracts, matching evidence, draft text and chat messages. The duplicate check uses job metadata and short excerpts. Add posting can send pasted text, extracted image text or unstructured page text. The caseworker feature sends the note you write for it.
+- **Filtering has limits.** The app masks the owner’s full name, email addresses, web links and some phone formats. Other names and distinctive work histories can still identify people. Remove unnecessary details. OpenAI does [not train on API data by default](https://developers.openai.com/api/docs/guides/your-data). Standard abuse monitoring logs may persist for up to 30 days.
 - **Search requests** go to the job sites in section 2. A link that you add is opened by the server.
 - **The optional morning email** goes to your own Google account. The connection cannot read your inbox.
 - **Backups** are readable files. Keep them out of GitHub.
