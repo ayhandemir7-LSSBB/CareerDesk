@@ -265,6 +265,28 @@ class Requirements(unittest.TestCase):
                 self.assertTrue(scores["match"] >= d.MIN_MATCH and scores["fit"] >= d.MIN_FIT and scores["win"] >= d.MIN_WIN)
                 self.assertEqual((tier(scores), scores["checks"]), ("review", ["No must-have could be compared. Read the posting"]))
 
+    def test_the_ai_reading_is_half_of_fit_and_the_caps_stay(self):
+        def read(ask="", ai=80, knock_out=False, **fields):
+            need = dict(kind="reading", status=requirements.MISSING, label="Years in the industry", quote="You know the industry", proof="")
+            half = dict(fit=ai, knock_out=knock_out, at="2026-12-27 18:00", requirements=[need, dict(need, status=requirements.UNCLEAR, label="Tools")])
+            job = posting(ask, **fields)
+            scores = d.rate(job, facts=FACTS, reading=half)
+            return scores, d.tier(dict(job, scores=scores)), d.rate(job, facts=FACTS)
+        scores, group, rules = read()
+        self.assertEqual((scores["fit"], group), (round((rules["fit"] + 80) / 2), "strong"))
+        self.assertEqual(scores["reading"], dict(at="2026-12-27 18:00", rules=rules["fit"], ai=80))
+        self.assertEqual((scores["match"], scores["checks"][:2]), (rules["match"], ["Missing: Years in the industry", "Check: Tools"]))
+        self.assertNotIn("reading", rules)
+        # A miss of the written rules caps their half only. A degree or licence that the posting insists on caps the whole Fit.
+        self.assertEqual(read("PhD in a quantitative field.", ai=95)[0]["fit"], 75)
+        scores, group, _ = read(ai=100, knock_out=True)
+        self.assertEqual((scores["fit"], scores["win"], group), (55, 20, "review"))
+        for cap, more in ((35, dict(title="Software Engineering Manager")), (45, dict(title="Customer Support Agent")), (39, dict(ask="German C1 is required."))):
+            self.assertLessEqual(read(ai=100, **more)[0]["fit"], cap)
+        # The reading can compare what the rules could not.
+        scores, group, rules = read(description=TASKS + "Curiosity and a sense of humour.")
+        self.assertEqual((rules["bare"], scores["bare"], group), (True, False, "strong"))
+
     def test_without_a_profile_nothing_is_called_missing(self):
         scores = rate("PhD in a quantitative field.", facts=None)
         self.assertFalse([n for n in scores["requirements"] if n["status"] == requirements.MISSING])
@@ -367,6 +389,15 @@ class GoldenSet(unittest.TestCase):
             self.assertEqual((golden_set.measure(golden)[1], golden_set.report(golden)), (good, True))
             with patch.dict(d.ONE_MISSING, fit=100, win=100):  # The cap for a missing must-have is gone.
                 self.assertEqual((golden_set.measure(golden)[1]["passing"], golden_set.report(golden)), (2, False))
+
+    def test_the_ai_readings_can_be_measured_too(self):
+        golden = golden_set.build(self.backup, self.labels)[0]
+        need = dict(label="PhD", quote="PhD in a quantitative field.", kind="must", status="met", fact="Doctorate")
+        readings = [dict(company="Cedar GmbH", title="Head of AI Enablement", at="2026-12-27 18:00", complete=True, must_haves=[need])]
+        with patch("builtins.print") as log:
+            self.assertIs(golden_set.report(golden, readings), False)
+        self.assertEqual(log.call_args_list[0].args, ("With an AI reading: 1 of 4 roles",))
+        self.assertEqual(golden_set.measure(golden, readings)[1]["passing"], 1)
 
 
 class Duplicates(unittest.TestCase):

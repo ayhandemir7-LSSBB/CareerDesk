@@ -199,6 +199,7 @@ class DiscoveryTests(unittest.TestCase):
         self.assertTrue(m.status()['connected'])
         self.assertRaises(ValueError,self.s.change,d.DEFAULT,True,'08:00','false')
         self.s.change(d.DEFAULT,True,'08:00',True)
+        with patch.object(m,'ready',lambda report:False):self.assertEqual(client.post(url,headers=headers).json(),{})
         sent=client.post(url,headers=headers)
         self.assertEqual(sent.status_code,200,sent.text[:100])
         self.assertIn('1 new match',sent.json()['subject'])

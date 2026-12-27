@@ -254,7 +254,7 @@ function scoreStrip(j,compact=false){
  const hint=s.provisional&&!compact?'<p class="scoreBasis">≈ Provisional scores from the '+basis+' and any known location. Add the full posting to check all requirements.</p>':'';
  return '<span class="scoreStrip'+(compact?' compact':'')+'">'+['match','fit','win'].map(k=>{
    const name=k[0].toUpperCase()+k.slice(1),value=s[k],empty=value===null||value===undefined||value==='';
-   const note=empty?'More posting detail needed':(s.recorded?.includes(name)?'Recorded on your original board':noteText);
+   const note=empty?'More posting detail needed':(s.recorded?.includes(name)?'Recorded on your original board':s.reading&&k!=='match'?'Written rules and AI reading':noteText);
    const band=k==='win'&&!empty&&!provenWin(),shown=band?winBand(Number(value)):e(value),spoken=shown==='Med'?'Medium':shown;
    return '<span class="rating '+k+(empty?' blank':'')+(band?' band':'')+'" title="'+name+' · '+note+'" aria-label="'+name+' '+(empty?'unavailable':spoken+(band?'':' out of 100'))+' · '+note+'"><span>'+name+'</span><b>'+(empty?'–':(s.provisional?'≈':'')+shown)+'</b></span>'
  }).join('')+'</span>'+hint;
@@ -268,31 +268,19 @@ function workplace(j){
   (w.locationEvidence&&w.locationEvidence!==j.location?'<small class="quote">'+e(w.locationEvidence)+'</small>':'')+
   (s.feedback?'<small>Feedback adjustment '+(s.feedback>0?'+':'')+e(s.feedback)+' · before limits</small>':'');
 }
+// One list for each role: from the AI reading once it is there, before that and without AI from the written rules.
 function mustHaves(j){
- const rows=scoreData(j).requirements||[];
+ const {requirements:rows=[],reading}=scoreData(j);
  if(!rows.length)return '';
  const names={missing:'Not in your profile',unclear:'Please check',met:'In your profile'};
  const list=rows.filter(n=>names[n.status]).sort((a,b)=>Object.keys(names).indexOf(a.status)-Object.keys(names).indexOf(b.status));
  const open=list.filter(n=>n.status!=='met');
- const item=n=>'<li class="need-'+e(n.status)+'"><b>'+names[n.status]+' · '+e(n.label)+'</b><small class="quote">'+e(n.quote)+'</small></li>';
+ const name=n=>n.status==='unclear'&&n.proof?'Partly in your profile':names[n.status];
+ const item=n=>'<li class="need-'+e(n.status)+'"><b>'+name(n)+' · '+e(n.label)+'</b><small class="quote">'+e(n.quote)+'</small>'+(n.proof?'<small>Proof · '+e(n.proof)+'</small>':'')+'</li>';
  const proven=list.filter(n=>n.status==='met'),unread=rows.filter(n=>n.status==='unread');
- return '<div class="needs">'+(open.length?'<h4>What the posting requires</h4><ul>'+open.map(item).join('')+'</ul><p class="hint">Do you have one of these? Correct your facts under Your data. All scores update.</p>':'')+
+ return '<div class="needs">'+(open.length?'<h4>What the posting requires</h4><ul>'+open.map(item).join('')+'</ul><p class="hint">Do you have one of these? Correct your facts under Your data. '+(reading?'Then the AI reads the posting again.':'All scores update.')+'</p>':'')+
   (proven.length?'<details><summary>'+proven.length+' requirement'+(proven.length===1?'':'s')+' found in your profile</summary><ul>'+proven.map(item).join('')+'</ul></details>':'')+
-  (unread.length?'<details><summary>'+unread.length+' must-have'+(unread.length===1?'':'s')+' the app could not compare</summary><ul>'+unread.map(n=>'<li class="need-unread">'+e(n.quote)+'</li>').join('')+'</ul></details>':'')+'</div>';
-}
-// What the model found in the background. It stands beside the scores and changes none of them.
-function secondReading(r){
- const head='<h4>Second reading (test)</h4>';
- if(!r)return head+'<p class="hint">Not read yet. While AI is on, the app reads complete postings one by one in the background.</p>';
- const names={missing:'Not in your profile',unproven:'Please check',partly:'Partly in your profile',met:'In your profile'};
- const item=x=>'<li class="need-'+({missing:'missing',met:'met'}[x.status]||'unclear')+'"><b>'+names[x.status]+(x.knock_out?' · knock-out':'')+'</b><small class="quote">'+e(x.quote)+'</small>'+(x.fact?'<small>Proof · '+e(x.fact)+'</small>':'')+'</li>';
- const list=Object.keys(names).flatMap(s=>r.must_haves.filter(x=>x.status===s)),open=list.filter(x=>x.status!=='met'),proven=list.filter(x=>x.status==='met');
- const work=Object.entries({process:'improves processes or quality',ai:'brings AI or automation to teams',change:'leads change or programmes',operations:'runs or improves operations',level:'suits your level'}).filter(([k])=>r.work[k]);
- return head+'<p class="hint">Read by AI on '+e(when(r.at.slice(0,10)))+'. It changes no score.'+(r.complete?'':' The posting looks incomplete.')+'</p>'+
-  (list.length?'<ul>'+open.map(item).join('')+'</ul>':'<p>No must-haves found.</p>')+
-  (proven.length?'<details><summary>'+proven.length+' requirement'+(proven.length===1?'':'s')+' found in your profile</summary><ul>'+proven.map(item).join('')+'</ul></details>':'')+
-  '<p>The job '+(work.length?e(work.map(x=>x[1]).join(', ')):'is not your kind of work')+'. German is '+{required:'required',optional:'a plus',not_stated:'not mentioned'}[r.german]+'.</p>'+
-  (r.german_quote?'<small class="quote">'+e(r.german_quote)+'</small>':'');
+  (unread.length?'<details><summary>'+unread.length+(reading?' more line'+(unread.length===1?'':'s')+' without points: soft skills and working conditions':' must-have'+(unread.length===1?'':'s')+' the app could not compare')+'</summary><ul>'+unread.map(n=>'<li class="need-unread">'+e(n.quote)+'</li>').join('')+'</ul></details>':'')+(reading?'<p class="hint">Read by AI, line by line, on '+e(when(reading.at.slice(0,10)))+'.</p>':'')+'</div>';
 }
 function previousScores(j){
  const items=['match','fit','win'].map(k=>[k,j[k]]).filter(([,v])=>v!=null&&String(v).trim()!=='');
@@ -300,10 +288,10 @@ function previousScores(j){
 }
 function scoreHelp(j){
  const s=j?scoreData(j):null;
- const source=s?.recorded?.length?'Original board scores · '+e(s.recorded.join(' and '))+'. Other numbers are estimates.':'These are rule-based estimates.';
+ const source=s?.recorded?.length?'Original board scores · '+e(s.recorded.join(' and '))+'. Other numbers are estimates.':s?.reading?'For this Fit, the written rules give '+e(s.reading.rules)+' and the AI reading gives '+e(s.reading.ai)+'. Each counts half, before any cap.':'These are rule-based estimates.';
  const explain=s?.evidence?.length?'<p><b>Skill signals</b> · '+e(s.evidence.join(' · '))+'</p>':'';
  const checks=s?.checks?.length?'<p class="check">'+e(s.checks.join(' · '))+'</p>':'';
- return '<details class="scoreHelp"><summary>How to read the scores</summary><p>All scores are out of 100. A dash means more posting detail is needed. Provisional scores (≈) use only the available evidence. Their Fit is capped at 62. '+source+'</p><p><b>Match</b> asks whether the posting describes your kind of work. It counts the title (30), the range of topics (40) and the share of tasks on them (30). <b>Fit</b> asks what you can prove. It counts the must-haves found in your profile (50), the main tasks (30) and the level (20). One missing must-have caps Fit at 55 and Win at 20. Two cap Fit at 35. An unclear one is shown with the original sentence. Berlin and the working language earn no points. Required German above B2 and relocation exclude a role.</p><p><b>Win</b> starts from Fit. It drops for open requirements, a stretch in seniority and a rejection by the same employer in the last six months. It is shown as low, medium or high until ten interviews are recorded, because it is not a hiring probability yet.</p><p>A strong match needs Match 60, Fit 65 and Win 15. Saved and applied roles are rescored when the board loads. Original values stay in the backup.</p>'+explain+checks+(j?previousScores(j):'')+'</details>';
+ return '<details class="scoreHelp"><summary>How to read the scores</summary><p>All scores are out of 100. A dash means more posting detail is needed. Provisional scores (≈) use only the available evidence. Their Fit is capped at 62. '+source+'</p><p><b>Match</b> asks whether the posting describes your kind of work. It counts the title (30), the range of topics (40) and the share of tasks on them (30). <b>Fit</b> asks what you can prove. The written rules count the must-haves found in your profile (50), the main tasks (30) and the level (20). One missing must-have caps them at 55, two at 35. While AI is on, they are half of Fit. The other half is the share of must-haves that the AI finds in your profile. Experience and degrees count double there, soft skills and travel do not count. A missing degree or licence that the posting insists on caps Fit at 55 and Win at 20. An unclear must-have is shown with the original sentence. Berlin and the working language earn no points. Required German above B2 and relocation exclude a role.</p><p><b>Win</b> starts from Fit. It drops for open requirements, a stretch in seniority and a rejection by the same employer in the last six months. It is shown as low, medium or high until ten interviews are recorded, because it is not a hiring probability yet.</p><p>A strong match needs Match 60, Fit 65 and Win 15. Saved and applied roles are rescored when the board loads. Original values stay in the backup.</p>'+explain+checks+(j?previousScores(j):'')+'</details>';
 }
 function avatar(j){return '<b class="avatar shade'+(j.company.charCodeAt(0)%4)+'">'+e(initial(company(j))||'?')+'</b>'}
 function drawList(){
@@ -385,7 +373,7 @@ function role(){
  const tracking='<details class="fold" '+(ahead||done?'open':'')+'><summary>'+(done?'Update status':ahead?'Status &amp; notes':'Record application or change stage')+'</summary><div class="fields"><label>Stage<select id="stage">'+opts(stages,j.stage)+'</select></label>'+input('date','Applied on',j.date,'',0,'date')+analysis.progressField(j)+input('next','Next review',j.next,'',0,'date')+'</div>'+analysis.details(j)+input('note','Notes',j.note,'Contact, next action or interview notes',3)+'<p class="hint">Only choose Applied after submitting on the employer’s website.</p>'+btn('track','Save tracking','primary')+'</details>';
  q('#canvas').innerHTML='<div class="editor" id="detail">'+goBack('Back to '+title[view])+
  '<div class="between roleHeading"><div class="company">'+avatar(j)+'<strong>'+e(j.company)+'</strong><span class="badge">'+stages[j.stage]+'</span></div>'+more(j,'detail',j.id)+'</div><h2>'+e(j.title)+'</h2><p>'+e(j.location||'Location unconfirmed')+' · '+e(j.source)+(j.date?' · Applied '+when(j.date):'')+'</p>'+
- '<div class="roleScores">'+scoreStrip(j)+workplace(j)+mustHaves(j)+scoreHelp(j)+'</div>'+((ai||paused)&&ready(j)?'<div id="reading" class="needs">'+btn('reading','Second reading (test)','quiet',j.id)+'</div>':'')+'<section class="next"><h3>'+titleText+'</h3><p>'+note+'</p><div class="actions">'+stageActions+profileLink(j)+'</div></section>'+
+ '<div class="roleScores">'+scoreStrip(j)+workplace(j)+mustHaves(j)+scoreHelp(j)+'</div><section class="next"><h3>'+titleText+'</h3><p>'+note+'</p><div class="actions">'+stageActions+profileLink(j)+'</div></section>'+
  (ahead||done?tracking+career:career+tracking)+
  (j.description?'<details class="fold"><summary>'+e(j.source==='Archived summary'?'Saved summary':'Job description')+'</summary><p class="posting">'+e(j.description)+'</p></details>':'')+
  ((ahead||done)&&(ready(j)||j.draft)?'<details class="fold"><summary>Application materials</summary>'+write+'</details>':'')+'</div>';
@@ -774,7 +762,7 @@ async function recordAction(action,id){
 function backups(){
  q('#canvas').innerHTML=top('Keep a personal copy of your workspace.',false)+'<section><h2>'+state.jobs.length+' records</h2><p>Download your career profile, job history, notes and saved drafts in one private JSON file. Use it to initialise an empty installation.</p>'+btn('backup','Download backup','primary')+'</section><section id="aiPanel"><h3>AI</h3><p>Loading…</p></section><section id="facts"><h3>Facts for scoring</h3><p>Loading…</p></section>'+
  '<section id="cvSkills"><h3>Skills in your CV</h3><p>One line for each group. A line with “Tools” in its name stays in every CV. The others give way to lines that fit the posting better. New drafts use these lines, saved drafts keep theirs.</p>'+
- input('skillLines','Skill lines',Tailoring.skillRows(state.profile.sections).map(r=>r[1]).join('\n'),'',8)+'<div class="actions">'+btn('saveSkills','Save skills','primary')+'</div></section>'+trashPanel()+evidenceImport()+pictureImport()+analysis.historyPanel()+'<section><h3>Privacy</h3><p>Searches request public job listings. Daily searches and delivery settings stay on this installation, separate from your backup. Google can deliver the daily summary without reading your inbox. '+'Drafts start from local rules. While AI is on, the assistant, Check duplicates and the second reading of postings send the text they need to OpenAI, without your name and contact details. Nothing is submitted to employers.</p><p>Keep your backup private and out of GitHub.</p></section>';
+ input('skillLines','Skill lines',Tailoring.skillRows(state.profile.sections).map(r=>r[1]).join('\n'),'',8)+'<div class="actions">'+btn('saveSkills','Save skills','primary')+'</div></section>'+trashPanel()+evidenceImport()+pictureImport()+analysis.historyPanel()+'<section><h3>Privacy</h3><p>Searches request public job listings. Daily searches and delivery settings stay on this installation, separate from your backup. Google can deliver the daily summary without reading your inbox. '+'Drafts start from local rules. While AI is on, the assistant, Check duplicates and the AI reading of postings send the text they need to OpenAI, without your name and contact details. Nothing is submitted to employers.</p><p>Keep your backup private and out of GitHub.</p></section>';
  drawAi();drawFacts();
 }
 // The switch between the app with AI and the app with its written rules only. At the monthly limit the server switches by itself.
@@ -786,13 +774,13 @@ async function drawAi(now){
  const goesOn='The daily search, scores, email, drafts and PDFs go on with the written rules.';
  const text={
   on:'At '+e(now.limit)+' US dollars a month Career Desk switches to its version without AI by itself. '+goesOn,
-  off:goesOn+' Only the chat, the caseworker paragraph and the second reading pause.',
+  off:goesOn+' Only the chat, the caseworker paragraph and the AI reading pause, so Fit comes from the written rules alone.',
   limit:'The '+e(now.limit)+' US dollars for '+e(now.month)+' are used up, so Career Desk switched to its version without AI. '+goesOn+' You do not have to do anything.',
   none:goesOn+' The setup guide shows how to add an OpenAI key.'}[now.state];
  box.innerHTML='<h3>AI · '+({on:'on',off:'off',limit:'paused until '+e(now.until),none:'not set up'})[now.state]+'</h3>'+
   (now.state==='none'?'':'<p><b>About '+now.usd.toFixed(2)+' of '+now.limit.toFixed(2)+' US dollars used in '+e(now.month)+'</b></p>')+'<p>'+text+'</p>'+
   (now.state==='on'||now.state==='off'?'<div class="actions">'+(ai?btn('aiSwitch','Switch AI off','outline','off'):btn('aiSwitch','Switch AI on','primary','on'))+'</div>':'')+
-  (now.state==='none'?'':'<p><b>Second reading (test)</b> · '+now.read+' postings read, '+now.waiting+' waiting. The AI compares each posting once with your CV, in the background. It changes no score.</p>'+
+  (now.state==='none'?'':'<p><b>AI reading</b> · '+now.read+' postings read, '+now.waiting+' waiting. The AI compares each posting line by line with your CV, in the background. While AI is on, half of Fit comes from it. Reload the page to see new scores.</p>'+
    (now.read?btn('readings','Download reading results','outline'):''));
 }
 let facts=null;
@@ -1561,9 +1549,8 @@ async function action(a,id,update){
    state=reply.state;ratings=reply.ratings;Desk.personalise(state.profile);dirty=false;
    return notice('Skills saved. New drafts use them.');
  }
- if(a==='aiSwitch'){await drawAi(await api('ai_switch',{on:id==='on'}));return notice(ai?'AI is on.':id==='on'?paused:'AI is off. Career Desk goes on with its written rules.')}
+ if(a==='aiSwitch'){const now=await api('ai_switch',{on:id==='on'});ratings=now.ratings||ratings;await drawAi(now);return notice(ai?'AI is on.':id==='on'?paused:'AI is off. Career Desk goes on with its written rules.')}
  if(a==='readings')return download(JSON.stringify((await api('readings')).readings),'Career_Desk_readings_'+today()+'.json','application/json');
- if(a==='reading'){const {reading}=await api('reading',{id});q('#reading').innerHTML=secondReading(reading);return}
  if(['previewHistory','applyHistory'].includes(a)&&view==='backup')return analysis.historyAction(a);
  if(a.startsWith('an')&&view==='analysis'&&!mode)return analysis.handle(a,id);
  if(['go','add','select','back','draft','edit','existing','later','shortlist','resume'].includes(a)){if(!allow())return;dirty=false}

@@ -1,7 +1,7 @@
-"""The monthly AI limit, its switch and the second reading. Fake replies, no key, no network, no private data."""
+"""The monthly AI limit, its switch and the AI reading. Fake replies, no key, no network, no private data."""
 import json
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 import tempfile
 from types import SimpleNamespace
@@ -11,17 +11,22 @@ from unittest.mock import patch
 import requests
 
 import app
-from backend import ai, budget, reading
+from backend import ai, budget, reading, schedule
 from tests.test_ai import reply
 
 NAME = "Sam Taylor"
-WORK = dict(process=True, ai=False, change=True, operations=True, level=True)
 NOTE = {"german": "Ich habe einen Kurs besucht.", "english": "I took a course."}
 
 
-def found(*rows, **more):
-    return reply({"must_haves": [dict(zip(("quote", "status", "fact", "knock_out"), row)) for row in rows],
-                  "work": WORK, "german": "not_stated", "german_quote": "", "complete": True, **more})
+def found(*rows, complete=True, **more):
+    return reply({"must_haves": [dict(zip(("line", "label", "kind", "status", "fact"), row)) for row in rows], "complete": complete}, **more)
+
+
+def row(*needs, complete=True):
+    """A saved reading. A need is a label, a status and, if it is not an ordinary one, its kind and the whole line."""
+    return dict(at="2026-12-27 18:00", complete=complete, must_haves=[
+        dict(label=label, status=status, kind=kind or "must", quote=quote or label, fact="Proof" if status in ("met", "partly") else "")
+        for label, status, kind, quote in (need + (None,) * (4 - len(need)) for need in needs)])
 
 
 class PrivateFolder(unittest.TestCase):
@@ -113,13 +118,16 @@ class TestMonthlyLimit(PrivateFolder):
             self.assertEqual((loaded["ai"], loaded["paused"], app.command({"action": "ai_status"})["state"]), (False, "", "none"))
 
 
-class TestSecondReading(PrivateFolder):
+class TestReading(PrivateFolder):
     def read_all(self, answer=None):
         """Look until nothing is waiting. Returns what was sent."""
         with patch.object(requests, "post", return_value=answer or found()) as post:
             while self.readings.step() == 2:
                 pass
         return [call.kwargs["json"] for call in post.call_args_list]
+
+    def ratings(self):
+        return app.command({"action": "load"})["ratings"]
 
     def test_name_contacts_and_notes_stay_here(self):
         self.state["jobs"][0].update(note="Secret note", description=self.state["jobs"][0]["description"] + "\nWrite to mia@cedar.example or +49 170 1234567, https://cedar.example/apply")
@@ -130,46 +138,126 @@ class TestSecondReading(PrivateFolder):
         for secret in ("Taylor", "taylor", "example.org", "mia@", "1234567", "https://", "Secret note", "test-only"):
             self.assertNotIn(secret, text)
         self.assertTrue(all(body["store"] is False and body["model"] == "gpt-6-luna" for body in sent))
-        facts = sent[0]["input"][0]["content"].splitlines()
+        facts, posting = (message["content"].splitlines() for message in sent[0]["input"])
         self.assertEqual(facts[:2], ["Facts from the CV:", "1 Paper Kite Supply  ·  Berlin"])
         self.assertTrue(any(line.endswith("Highest degree: bachelor") for line in facts))
         self.assertTrue(any(line.endswith("Quality management: 4 years") for line in facts))
         self.assertTrue(any(line.endswith("[name], [email], [phone], built a tool") for line in facts))
+        self.assertEqual((posting[0], posting[-1]), ("Posting: Operational Excellence Lead", "10 Write to [email] or [phone], [link]"))
 
-    def test_only_what_the_posting_and_the_cv_say_counts(self):
-        facts = ["Coached team leads", "Used SQL to trace contacts"]
-        posting = "You bring 5+ years in customer service.\nSQL is a must.\nA driving licence is required. You know Power BI."
-        answer = found(("5+ years in customer service", "partly", 1, False), ("SQL is a must", "met", 2, False), ("sql is a must.", "met", 2, False),
-                       ("A driving licence is required", "missing", 0, True), ("You know Power BI", "met", 9, False),
-                       ("You have a doctorate", "missing", 0, True), german="optional", german_quote="German is a plus")
+    def test_a_bullet_is_one_line_and_running_text_is_cut_into_sentences(self):
+        for text, expected in (
+                ("What you bring\n- 5+ years in operations, and in returns; a plus\n\n*  Travel up to 30%  ", ["What you bring", "5+ years in operations, and in returns; a plus", "Travel up to 30%"]),
+                ("Your profile • Tools (z. B. Jira) • Planning. You led projects.", ["Your profile", "Tools (z. B. Jira)", "Planning. You led projects."]),
+                ("Lean is required. Power BI is required. German is a plus.", ["Lean is required.", "Power BI is required.", "German is a plus."])):
+            self.assertEqual(reading.lines(text), expected)
+        self.assertEqual([len(line) for line in reading.lines("A" * 300 + ". " + "B" * 300 + ".")], [301, 301])
+
+    def test_one_verdict_for_a_line_and_nothing_that_the_posting_or_the_cv_does_not_say(self):
+        lines = ["5+ years in customer service, and SQL", "SQL is a must", "A driving licence is required", "You know Power BI"]
+        answer = found((1, "5+ years in customer service", "must", "partly", 1), (2, "SQL", "must", "met", 2), (1, "SQL", "must", "met", 2),
+                       (3, "", "knock_out", "missing", 1), (4, "Power BI", "must", "met", 9), (5, "A doctorate", "must", "missing", 0), (0, "Lean", "must", "met", 1))
         with patch.object(requests, "post", return_value=answer):
-            result = ai.read_must_haves("Service Lead", posting, facts, NAME)
-        self.assertEqual([(row["quote"], row["status"], row["fact"], row["knock_out"]) for row in result["must_haves"]], [
-            ("5+ years in customer service", "partly", "Coached team leads", False), ("SQL is a must", "met", "Used SQL to trace contacts", False),
-            ("A driving licence is required", "missing", "", True), ("You know Power BI", "unproven", "", False)])
-        self.assertEqual((result["dropped"], result["german"], result["german_quote"]), (2, "optional", ""))
+            result = ai.read_must_haves("Service Lead", lines, ["Coached team leads", "Used SQL to trace contacts"], NAME)
+        self.assertEqual([tuple(need[k] for k in ("quote", "label", "kind", "status", "fact")) for need in result["must_haves"]], [
+            (lines[0], "5+ years in customer service", "must", "partly", "Coached team leads"), (lines[1], "SQL", "must", "met", "Used SQL to trace contacts"),
+            (lines[2], lines[2], "knock_out", "missing", ""), (lines[3], "Power BI", "must", "unproven", "")])
+        self.assertEqual((result["dropped"], result["complete"]), (3, True))
+
+    def test_experience_counts_double_and_soft_skills_do_not_count(self):
+        for label, kind, quote, points in (
+                ("Workflow tools", "must", "You know workflow tools", 1), ("Workflow tools", "must", "5 years with workflow tools", 2),
+                ("Process design", "must", "Proven track record in process design", 2), ("Bachelor's degree", "must", None, 2), ("Driving licence", "knock_out", None, 2),
+                ("Teamwork", "soft", None, 0), ("Travel up to 30%", "condition", "Experience on the road, 30%", 0), ("Strong communication skills", "must", None, 0),
+                ("Willingness to travel", "must", None, 0), ("Valid work authorization", "must", None, 0), ("Experience in stakeholder management", "must", None, 2)):
+            with self.subTest(label, quote=quote):
+                self.assertEqual(reading.weight(row((label, "met", kind, quote))["must_haves"][0]), points)
+
+    def test_the_half_of_the_ai(self):
+        half = reading.half(row(("5 years in operations", "met"), ("Six Sigma tools", "partly"), ("SAP", "missing"), ("Teamwork", "missing", "soft"), ("Power BI", "unproven")))
+        self.assertEqual((half["fit"], half["knock_out"]), (50, False))  # 2 + 0.5 + 0 + 0.5 of 5, less 10 because the model is more generous
+        self.assertEqual([(need["label"], need["status"], need["proof"]) for need in half["requirements"]], [
+            ("5 years in operations", "met", "Proof"), ("Six Sigma tools", "unclear", "Proof"), ("SAP", "missing", ""), ("Teamwork", "unread", ""), ("Power BI", "unclear", "")])
+        self.assertTrue(reading.half(row(("Tax adviser", "missing", "knock_out")))["knock_out"])
+        self.assertEqual(reading.half(row(("SAP", "missing")))["fit"], 0)
+        for nothing in (row(), row(("Teamwork", "met", "soft")), row(("SAP", "met"), complete=False)):
+            self.assertIsNone(reading.half(nothing))
+
+    def test_with_ai_the_scores_are_half_rules_half_reading_and_without_ai_they_are_as_before(self):
+        before = self.ratings()
+        self.assertEqual((before["demo-cedar"]["fit"], before["demo-cedar"]["winBand"]), (88, "High"))
+        # The lines of Cedar Works: 7 is Lean Six Sigma, 8 is Power BI, 9 is German.
+        self.assertEqual(len(self.read_all(found((7, "Lean Six Sigma experience", "must", "met", 15), (8, "Power BI", "must", "missing", 0)))), 4)
+        cedar = self.ratings()["demo-cedar"]
+        self.assertEqual(cedar["reading"], dict(at=cedar["reading"]["at"], rules=88, ai=57))
+        self.assertEqual((cedar["fit"], cedar["match"], cedar["checks"][0]), (72, before["demo-cedar"]["match"], "Missing: Power BI"))
+        self.assertEqual([(need["status"], need["quote"]) for need in cedar["requirements"]],
+                         [("met", "Lean Six Sigma experience is required."), ("missing", "Power BI is required for weekly reporting.")])
+        # The switch brings the scores of the written rules back, and so does the monthly limit.
+        self.assertEqual(app.command({"action": "ai_switch", "on": False})["ratings"], before)
+        self.assertEqual(app.command({"action": "ai_switch", "on": True})["ratings"]["demo-cedar"], cedar)
+        budget.spend("gpt-6-luna", 50_000_000, 0)
+        self.assertEqual(self.ratings(), before)
 
     def test_each_posting_is_read_once_and_the_board_stays_as_it_is(self):
-        board, ratings = app.STATE.read_bytes(), app.board_ratings(app.read())
+        board = app.STATE.read_bytes()
+        self.assertEqual(self.readings.status(), {"read": 0, "waiting": 4})  # also right after a start
         self.assertEqual(len(self.read_all()), len(self.state["jobs"]))
         self.assertEqual(self.read_all(), [])
         self.assertEqual(reading.Readings(self.folder, app.read, self.search).rows, self.readings.rows)
         self.assertEqual(app.STATE.read_bytes(), board)
-        self.assertEqual(app.board_ratings(app.read()), ratings)
         # A new posting on the board is read. A short one waits for its full text.
         new = dict(self.state["jobs"][0], id="new", title="Quality Lead")
         self.state["jobs"] += [new, dict(new, id="short", title="Teaser", description="Apply now")]
         self.assertNotIn("error", app.command({"action": "save", "state": self.state, "expected": 0}))
         self.assertEqual(len(self.read_all()), 1)
 
-    def test_daily_results_that_the_rules_do_not_exclude(self):
+    def test_a_changed_cv_and_a_new_instruction_read_everything_again(self):
+        self.read_all(found((7, "Lean Six Sigma experience", "must", "met", 15)))
+        with patch.object(reading.d, "this_year", lambda: 2027.5):  # more years of experience are no new CV
+            self.assertEqual(reading.Readings(self.folder, app.read, self.search).status()["waiting"], 0)
+        known = reading.requirements.record(self.state["profile"], 2026)  # Python changes the order of the areas at every start
+        with patch.object(reading.requirements, "record", return_value=dict(known, areas=dict(reversed(known["areas"].items())))):
+            self.assertEqual(reading.Readings(self.folder, app.read, self.search).status()["waiting"], 0)
+        app.command({"action": "save_skills", "lines": ["Tools: Power BI"], "expected": 0})
+        self.assertEqual(self.readings.status(), {"read": 4, "waiting": 4})
+        self.assertIn("reading", self.ratings()["demo-cedar"])  # the older reading counts until the new one is there
+        self.assertEqual((len(self.read_all()), self.readings.status()), (4, {"read": 4, "waiting": 0}))
+        with patch.object(reading, "VERSION", reading.VERSION + 1):
+            self.assertEqual(reading.Readings(self.folder, app.read, self.search).status(), {"read": 0, "waiting": 4})
+
+    def test_daily_results_that_are_not_excluded(self):
         job = dict(self.state["jobs"][0], stage="", id="")
         tiers = ("strong", "review", "nearby", "incomplete", "other", "excluded")
         self.search.reports["daily"] = {"at": "2026-12-28 08:00", "jobs": [dict(job, title=f"{tier.title()} role", tier=tier) for tier in tiers]}
         self.read_all()
         self.assertEqual([row["title"] for row in self.readings.rows.values()][4:], ["Strong role", "Review role", "Other role"])
-        self.assertEqual({"company", "title", "url", "at", "match", "fit", "tier", "must_haves", "dropped", "work", "german", "german_quote", "complete"},
+        self.assertEqual({"version", "facts", "company", "title", "url", "at", "match", "fit", "tier", "must_haves", "dropped", "complete"},
                          set(next(iter(self.readings.rows.values()))))
+
+    def test_the_daily_results_and_the_email_use_the_reading(self):
+        self.assertEqual((app.search.reading.__func__, app.mail.ready.__func__), (reading.Readings.score, reading.Readings.ready))  # connected in app.py
+        search = schedule.Search(self.folder, app.read)
+        job = dict(self.state["jobs"][0], stage="", id="", new=True)
+        def minutes_ago(count):
+            return f"{schedule.clock() - timedelta(minutes=count):%Y-%m-%d %H:%M}"
+        report = {"at": minutes_ago(5), "jobs": [job]}
+        search.reports["daily"], readings = report, reading.Readings(self.folder, app.read, search)
+        self.assertEqual(search.decorate(report)["jobs"][0]["scores"]["fit"], 88)
+        search.reading = readings.score
+        self.assertFalse(readings.ready(report))
+        with patch.object(requests, "post", return_value=found((8, "Power BI", "must", "missing", 0))):
+            while readings.step() == 2:
+                pass
+        self.assertEqual(search.decorate(report)["jobs"][0]["scores"]["fit"], 44)
+        self.assertTrue(readings.ready(report))
+        # The email never needs the model: not without AI, and not when the readings take too long.
+        search.reports["daily"] = report = {"at": minutes_ago(2), "jobs": [dict(job, title="Quality Lead")]}
+        self.assertFalse(readings.ready(report))
+        with patch.object(reading, "clock", lambda: schedule.clock() + timedelta(minutes=29)):
+            self.assertTrue(readings.ready(report))
+        budget.switch(False)
+        self.assertTrue(readings.ready(report))
 
     def test_it_rests(self):
         def rests(pause):
@@ -193,16 +281,15 @@ class TestSecondReading(PrivateFolder):
         with patch.object(requests, "post", side_effect=requests.ConnectionError()):
             for _ in range(4 * reading.TRIES):
                 self.assertEqual(self.readings.step(), 900)
-            self.assertEqual((self.readings.step(), self.readings.status()), (300, {"read": 0, "waiting": 0}))
+            self.assertEqual((self.readings.step(), self.readings.status()), (60, {"read": 0, "waiting": 0}))
         with patch.object(reading, "clock", lambda: datetime(2099, 1, 1)):  # the next day tries again
             self.assertEqual(len(self.read_all()), 4)
-        (self.folder / "readings.json").write_text("{")
-        self.assertEqual(reading.Readings(self.folder, app.read, self.search).rows, {})
+        for damaged in ("{", "[]", '{"a": 1}'):
+            (self.folder / "readings.json").write_text(damaged)
+            self.assertEqual(reading.Readings(self.folder, app.read, self.search).rows, {})
 
-    def test_the_screen_gets_one_reading_and_the_download_all(self):
-        self.read_all(found(("quality", "met", 1, False)))
-        self.assertEqual(app.command({"action": "reading", "id": "demo-cedar"})["reading"]["title"], self.state["jobs"][0]["title"])
-        self.assertIn("error", app.command({"action": "reading", "id": "unknown"}))
+    def test_the_download_and_the_log(self):
+        self.read_all(found((7, "Lean Six Sigma experience", "must", "met", 15)))
         self.assertEqual(len(app.command({"action": "readings"})["readings"]), 4)
         status = app.command({"action": "ai_status"})
         self.assertEqual((status["state"], status["read"], status["waiting"], status["limit"]), ("on", 4, 0, 5))

@@ -8,8 +8,7 @@ Status: To do > In progress > Review > Approved > Done. Only Ayhan sets Approved
 
 | ID | Card | Where | Status | Next step |
 | --- | --- | --- | --- | --- |
-| SCORE-01 | Only knock-out must-haves cap Fit, five questions for Match | [backend/discovery.py](backend/discovery.py) | To do | Compare the readings with the golden set first. 4 to 17 January, today's scores stay in charge. |
-| EVAL-02 | Blind mix of the old and the new score | [docs/daily_search.md](docs/daily_search.md) | To do | Go or no-go on 17 January |
+| EVAL-02 | Test the new Fit on new roles | [docs/daily_search.md](docs/daily_search.md#the-ai-reading) | In progress | Golden set with the new readings first, then the roles that Ayhan saves or dismisses. Keep, adjust or go back on 17 January. |
 | AI-03 | Test the assistant with real applications | [docs/application_drafts.md](docs/application_drafts.md#the-assistant) | To do | Write five applications, note minutes, comments and wrong facts, then keep it, limit it or remove the key |
 | ROI-01 | ROI and risk assessment | [strategy/roi_risk_assessment.md](strategy/roi_risk_assessment.md) | To do | Collect the costs, measure the time per application |
 | AIA-01 | EU AI Act | [compliance/eu_ai_act_compliance.md](compliance/eu_ai_act_compliance.md) | To do | Answer the open questions, start with the notes of 24 December |
@@ -21,6 +20,7 @@ Ayhan approved each pull request from #14 on in the chat. #1 to #13 were merged 
 
 | Merged | Pull request | Card | Decisions | Approved by Ayhan |
 | --- | --- | --- | --- | --- |
+| 27 Dec 2026 | #37 | The AI reads each posting line by line, with one verdict for each bullet. While AI is on, half of Fit comes from this reading, and a role shows one list (SCORE-01) | D44, D45 | 27 Dec, merge and deploy |
 | 27 Dec 2026 | #36 | The skill lines of the CV can be changed under Your data, and a line for tools stays in every CV (CV-01) | D43 | 27 Dec, merge and deploy |
 | 27 Dec 2026 | #35 | The assistant reads each complete posting once in the background, as a test that changes no score. AI stops at 5 US dollars a month, and one button switches it off and on (READ-01) | D41, D42 | 27 Dec, merge and deploy |
 | 27 Dec 2026 | #34 | 14 small fixes for must-haves that the golden set showed as misread (FIX-04) | D40 | 27 Dec, merge, publish and deploy |

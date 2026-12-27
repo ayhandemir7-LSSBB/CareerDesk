@@ -105,7 +105,7 @@ The file has one object, `projects`. Its keys are the IDs of the career projects
 
 ## Turn on the assistant
 
-The assistant writes and changes the CV and letter, finds duplicate roles with other wording, reads postings that you add and writes one paragraph of the caseworker report. It also gives each complete posting a [second reading](daily_search.md#the-second-reading-a-test) in the background. Without a key, the chat stays hidden, **Check duplicates** uses the written rules only, **Add posting** reads only pages that label their job data and **Caseworker report** has no field for a note.
+The assistant writes and changes the CV and letter, finds duplicate roles with other wording, reads postings that you add and writes one paragraph of the caseworker report. It also reads each complete posting line by line in the background, and [half of Fit](daily_search.md#the-ai-reading) comes from there. Without a key, the chat stays hidden, **Check duplicates** uses the written rules only, **Add posting** reads only pages that label their job data and **Caseworker report** has no field for a note.
 
 1. Create a project on the [OpenAI platform](https://platform.openai.com) and add a payment method. The model GPT-6 Luna has no free tier.
 2. In the project settings under **Limits**, set a monthly spend limit and turn on [Enforce a hard limit](https://developers.openai.com/api/docs/guides/spend-limits). Without that switch, OpenAI only sends an alert and keeps charging. The [cost estimate](../strategy/roi_risk_assessment.md#notes-on-the-assistant) for the chat is below 3 US dollars a month, even at high use. The app also has [a limit of its own](#the-monthly-limit-and-the-switch).
@@ -131,7 +131,7 @@ The Render log shows two numbers for each call, for example `AI drafts: 11300 to
 | --- | --- |
 | You press **Switch AI off** | Nothing goes to OpenAI until you switch AI on again, also after a restart. |
 | The month reaches 5 US dollars | The app switches to its version without AI by itself. On the first day of the next month, Berlin time, AI is back. The button cannot lift the limit. |
-| Without AI | The daily search, the scores, the email, the first drafts, your edits and the PDFs go on with the written rules. The chat, the caseworker paragraph and the second reading pause. A sentence in the place of the chat says why. |
+| Without AI | The daily search, the scores, the email, the first drafts, your edits and the PDFs go on with the written rules. The chat, the caseworker paragraph and the AI reading pause, so Fit comes from the rules alone. A sentence in the place of the chat says why. |
 
 The app counts the tokens of every request at the list price, so the amount is an estimate. One request can end slightly above the limit, because its cost is known only afterwards. A model without a price in [budget.py](../backend/budget.py) counts at 10 US dollars for one million tokens in and 50 for one million out. OpenAI's hard limit from step 2 stays the second safety net.
 
@@ -187,6 +187,7 @@ Tests with invented postings show that a rule works. They don't show that the sc
    Read the posting, not the scores. `strong`: your CV backs every must-have. `long shot`: at least one must-have is not in your CV. Leave unclear roles out.
 2. Run `python tests/golden_set.py build backup.json labels.txt private/golden_set.json`. It takes the postings, your CV sections and your facts for scoring. Your name, contacts and notes stay behind.
 3. Run `python tests/golden_set.py private/golden_set.json` before and after a change of the rules.
+4. To include the AI reading, download the reading results under **Your data → AI** and add the file: `python tests/golden_set.py private/golden_set.json private/readings.json`.
 
 It prints each role with its scores and PASS or FAIL for three targets: at least 90% of the strong roles stay recommended, at most 10% of the long shots pass as strong, and Fit ranks a strong role above a long shot in at least 90% of the pairs. With 10 strong roles, one of them moves the first result by 10 points, so add labels over time. Rules look better on the roles they were tuned on, so new roles are the real test. The file holds real postings and stays out of the repository.
 

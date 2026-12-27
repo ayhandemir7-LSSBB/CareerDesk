@@ -4,6 +4,7 @@ The golden set holds real postings, so it never goes into this repository. Git i
 
     python tests/golden_set.py build backup.json labels.txt private/golden_set.json    from a backup
     python tests/golden_set.py private/golden_set.json                                 before and after a change
+    python tests/golden_set.py private/golden_set.json private/readings.json           with Your data → AI → Download reading results
 
 A line in labels.txt looks like this:  strong | Employer | Job title    or    long shot | Employer | Job title
 """
@@ -13,7 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from backend import discovery as d  # noqa: E402
+from backend import discovery as d, reading  # noqa: E402
 
 LABELS = ("strong", "long shot")
 
@@ -41,12 +42,13 @@ def build(backup, labels):
     return dict(profile=profile, roles=roles), missing
 
 
-def measure(golden):
-    """Score every role with the real rules. Return the roles, best Fit first, and the three results."""
+def measure(golden, readings=()):
+    """Score every role with the real rules, and with its AI reading if there is one. Return the roles, best Fit first, and the three results."""
     facts, rows = d.owner_facts(golden["profile"]), []
+    read = {(row["company"], row["title"]): reading.half(row) for row in readings}
     for role in golden["roles"]:
         job = dict(role, url="https://example.org/1", source="Golden set")
-        scores = d.rate(job, facts=facts)
+        scores = d.rate(job, facts=facts, reading=read.get((role["company"], role["title"])))
         rows.append(dict(role, scores=scores, tier=d.tier(dict(job, scores=scores))))
     rows.sort(key=lambda r: -r["scores"]["fit"])
     strong, long_shots = ([r for r in rows if r["label"] == label] for label in LABELS)
@@ -57,9 +59,11 @@ def measure(golden):
         order=sum(1 if a > b else .5 if a == b else 0 for a, b in fits) / len(fits))
 
 
-def report(golden):
+def report(golden, readings=()):
     """Print the roles and the targets of 23 December 2026. True if all three are met."""
-    rows, x = measure(golden)
+    rows, x = measure(golden, readings)
+    if readings:
+        print(f"With an AI reading: {sum('reading' in r['scores'] for r in rows)} of {len(rows)} roles")
     for r in rows:
         s = r["scores"]
         print(f"{r['label']:9}  Match {s['match']:>3}  Fit {s['fit']:>3}  Win {s['win']:>3}  {r['tier']:10}  "
@@ -81,7 +85,7 @@ if __name__ == "__main__":
         golden, missing = build(json.loads(load(sys.argv[2])), load(sys.argv[3]))
         Path(sys.argv[4]).write_text(json.dumps(golden, ensure_ascii=False, indent=1), encoding="utf-8")
         print(len(golden["roles"]), "roles saved. Without a full posting:", ", ".join(missing) or "none")
-    elif len(sys.argv) == 2:
-        sys.exit(0 if report(json.loads(load(sys.argv[1]))) else 1)
+    elif len(sys.argv) in (2, 3):
+        sys.exit(0 if report(*map(json.loads, map(load, sys.argv[1:]))) else 1)
     else:
         sys.exit(__doc__)
