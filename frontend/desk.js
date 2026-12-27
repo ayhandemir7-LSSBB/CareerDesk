@@ -6,6 +6,7 @@ const ui=deskInteractions(root);
 const e=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const stages={new:'New',shortlisted:'Shortlisted',applied:'Applied',interview:'Interview',offer:'Offer',rejected:'Rejected',withdrawn:'Withdrawn',dismissed:'Dismissed'};
 const closed=['rejected','withdrawn','dismissed'];
+const pillars={P1:'Strategic leadership',P2:'Portfolio & delivery',P3:'Process excellence',P4:'AI & transformation',P5:'People & culture'};
 const title={analysis:'Analysis',today:'Today',active:'Applications',new:'New',shortlisted:'Shortlist',drafts:'Drafts',saved:'Saved roles',follow:'Follow-ups',closed:'Archive',all:'All roles',find:'Find jobs',stories:'Portfolio',guide:'How it works',backup:'Your data'};
 const paths={more:'M5 12h.01 M12 12h.01 M19 12h.01',edit:'M15 5l4 4 M4 20l5-1L21 7l-4-4L5 15z',trash:'M3 6h18 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7 M14 10v7',draft:'M5 3h10l4 4v14H5z M14 3v5h5 M9 12h6 M9 16h6',analysis:'M3 3v18h18 M8 16v-5 M13 16V4 M18 16V8',log:'M12 3v12 M7 10l5 5 5-5 M4 15v5h16v-5',today:'M3 10l9-7 9 7v10h-7v-7h-4v7H3z',saved:'M6 4h12v17l-6-4-6 4z',guide:'M12 2a10 10 0 1 1 0 20a10 10 0 1 1 0-20 M9 9a3 3 0 1 1 4 2.8q-1 .5-1 2 M12 17v.2',arrow:'M4 12h16l-6-6 M20 12l-6 6',next:'M9 5l7 7-7 7',stories:'M4 5h6v6H4z M14 5h6v6h-6z M4 15h6v5H4z M14 15h6v5h-6z',active:'M4 7h16v13H4z M9 7V4h6v3 M4 12h16 M10 12v2h4v-2',new:'M3 5h18v14H3z M3 13h5l2 3h4l2-3h5',shortlisted:'M6 4h12v17l-6-4-6 4z',follow:'M5 6h14v14H5z M9 3v5 M15 3v5 M5 10h14 M9 15l2 2 4-4',closed:'M3 4h18v5H3z M5 9v11h14V9 M10 13h4',all:'M5 6h14 M5 12h14 M5 18h14',find:'M10 3a7 7 0 1 0 0 14a7 7 0 1 0 0-14 M15 15l6 6',backup:'M5 5h14v15H5z M9 5v6h6V5 M9 20v-5h6v5',add:'M12 5v14 M5 12h14',back:'M19 12H5l6-6 M5 12l6 6',link:'M4 7h7M4 7v13h13v-7 M14 4h6v6 M20 4l-10 10'};
 const icon=k=>'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[k]+'"/></svg>';
@@ -24,7 +25,7 @@ const due=j=>!closed.includes(j.stage)&&(j.next?j.next<=today():older(j));
 const initial=s=>s.replace(/[^\p{L}\p{N} ]/gu,'').split(/ +/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
 const profileLink=j=>Desk.safe(j.url)?'<a class="button" href="'+e(Desk.safe(j.url))+'" target="_blank" rel="noopener noreferrer">'+icon('link')+' Employer posting</a>':'';
 const val=id=>q('#'+id).value.trim();
-let ratings={}, state, view='today',collection='github',origin='', selected='', term='', filter='', hits=[],busy=false, dirty=false, edit=null, draft=null,mode='',tab='cv';
+let ratings={}, state, view='today',collection='github',origin='', selected='', term='', filter={}, hits=[],busy=false, dirty=false, edit=null, draft=null,mode='',tab='cv';
 // For the assistant. This stays in the browser tab and is never saved.
 let ai=false, paused='', limits={}, chat=null, found=null, ticked=new Set();
 const active=()=>state.jobs.find(j=>j.id===selected);
@@ -67,10 +68,37 @@ function download(data,name,type){
 function group(key){
  return state.jobs.filter(j=>key==='all'||(key==='saved'&&['new','shortlisted'].includes(j.stage))||(key==='drafts'&&['new','shortlisted'].includes(j.stage)&&j.draft)||(key==='active'&&['applied','interview','offer'].includes(j.stage))||(key==='closed'&&closed.includes(j.stage))||(key==='follow'&&due(j))||j.stage===key);
 }
+const sorts={date:'Newest application',fit:'Highest Fit',match:'Highest Match',win:'Highest Win',company:'Employer A to Z',next:'Next review'};
+// The usual order of each section, the most important value last. It also decides between equal values of another order.
+const usual={active:['company','date'],saved:['win','fit'],follow:['next']};
+let order={active:'date',saved:'fit',follow:'next'}; // the chosen order, until the page is reloaded
+// The first choice of each filter shows everything.
+const filters={
+ category:{'':'All categories',...pillars,none:'Not classified'},
+ stage:{'':'All stages',...stages},
+ score:{'':'All scores',high:'Fit 65 and more',middle:'Fit 50 to 64',low:'Fit below 50',none:'No score'}
+};
+let listed=new Map(); // the roles of the open list, each with its category, stage and score group
+const section=()=>here('saved')?'saved':here('active')?'active':'follow';
+// A closed role has no next review, even if an old date is still saved. Without a score the value is not a number.
+const sortValue=(j,k)=>k==='date'?j.date:k==='company'?j.company:k==='next'?(closed.includes(j.stage)?'':reviewDate(j)):parseFloat(scoreData(j)[k]);
+function groupsOf(j){
+ const fit=sortValue(j,'fit');
+ return {category:analysis.valueFor(j,'pillar')||'none',stage:j.stage,score:fit>=65?'high':fit>=50?'middle':fit>=0?'low':'none'};
+}
+// The roles that belong to the search word and the filters. To count the choices of one filter, skip leaves that filter out.
+const matching=skip=>[...listed.keys()].filter(j=>(!term||Desk.norm([j.company,j.title,j.location,j.note].join(' ')).includes(Desk.norm(term)))&&
+ Object.keys(filters).every(k=>k===skip||!filter[k]||filter[k]===listed.get(j)[k]));
+// A stage, Not classified and No score are only offered when the list has such roles.
+const offered=(k,v)=>!v||(k!=='stage'&&v!=='none')||[...listed.values()].some(groups=>groups[k]===v);
 function rows(){
- const list=group(view).filter(j=>(!term||Desk.norm([j.company,j.title,j.location,j.note].join(' ')).includes(Desk.norm(term)))&&(!filter||j.stage===filter));
- const score=j=>{const a=scoreData(j);return (Number(a.fit)||0)*101+(Number(a.win)||0)};
- return list.sort((a,b)=>['new','shortlisted','saved','drafts'].includes(view)?score(b)-score(a):view==='follow'?reviewDate(a).localeCompare(reviewDate(b)):b.date.localeCompare(a.date)||a.company.localeCompare(b.company));
+ const list=matching(),empty=v=>!v&&v!==0;
+ // Sorting keeps equal roles in their place. So the usual order comes first and the chosen one last.
+ for(const k of [...usual[section()],order[section()]])list.sort((a,b)=>{
+  const x=sortValue(a,k),y=sortValue(b,k),way=['company','next'].includes(k)?1:-1;
+  return empty(x)-empty(y)||(typeof x==='string'?x.localeCompare(y):x-y)*way; // roles without a value go to the end
+ });
+ return list;
 }
 const brand = '<div class="brand"><img src="/favicon.png" width="35" height="35" alt="">Career Desk</div>';
 function intro(){
@@ -228,16 +256,19 @@ function render(){
 }
 function tracker(){
  const hints={active:'Select an application to update its stage or plan a follow-up.',saved:'Open a role to check the fit, shortlist it or prepare documents.',follow:'Check your inbox for a reply before following up. Open a row to update the status or move the review date.'};
- const choices=Object.fromEntries(Object.entries(stages).filter(([k])=>group(view).some(j=>j.stage===k)));
  const tabs=here('saved')?['saved','new','shortlisted','drafts']:here('active')?['active','closed','all']:[];
- const parent=here('saved')?'saved':here('active')?'active':'follow';
+ const parent=section();
+ // The category looks through the whole posting. So it is read once here and not at every letter in the search field.
+ listed=new Map(group(view).map(j=>[j,groupsOf(j)]));
+ // The last role of the chosen stage can leave the list, for example with a later review date. Then all stages are shown again.
+ for(const k in filters)if(!offered(k,filter[k]))filter[k]='';
  const roleTabs=tabs.length?'<div class="tabs"'+glide('roles','Role lists')+'>'+tabs.map(k=>choice('go',title[k]+' <small>'+count(k)+'</small>',k,view===k)).join('')+'</div>':'';
- const stageBar=Object.keys(choices).length>1?'<div class="stageBar"'+glide('stages','Filter by stage')+'>'+
-   Object.entries({'':'All stages',...choices}).map(([key,label])=>choice('stageFilter',label,key,key===filter)).join('')+'</div>':'';
+ const selects='<label>Sort by<select id="sortBy">'+opts(sorts,order[parent])+'</select></label>'+
+   Object.keys(filters).map(k=>'<label>Filter by '+k+'<select data-filter="'+k+'"></select></label>').join('');
  q('#canvas').innerHTML='<header><div><h1>'+title[parent]+'</h1><p>'+hints[parent]+'</p></div><div class="actions">'+(here('saved')?btn('checkDuplicates',icon('all')+'Check duplicates','outline'):'')+btn('add',icon('add')+'Add posting','outline')+'</div></header>'+roleTabs+
  (found&&here('saved')?Assistant.duplicates(found,ticked,state.jobs,{e,btn,when,stages}):'')+
- '<div class="trackerKey">Scores out of 100 · ≈ means a provisional score based on limited posting details.</div><section class="list"><div class="tools"><input type="search" id="search" aria-label="Search jobs" placeholder="Search company, job title or notes" value="'+e(term)+'">'+stageBar+'</div><div id="rows"></div></section>';
- ui.reveal(q('.tabs .chosen'));ui.reveal(q('.stageBar .chosen'));drawList();
+ '<div class="trackerKey">Scores out of 100 · ≈ means a provisional score based on limited posting details.</div><section class="list"><div class="tools"><input type="search" id="search" aria-label="Search jobs" placeholder="Search company, job title or notes" value="'+e(term)+'">'+selects+'</div><div id="shown" role="status"></div><div id="rows"></div></section>';
+ ui.reveal(q('.tabs .chosen'));drawList();
 }
 function scoreData(j){
  return ratings[j.id]||j.scores||{match:null,fit:j.fit??null,win:j.win??null,recorded:[],checks:[],evidence:[]};
@@ -296,12 +327,21 @@ function scoreHelp(j){
 function avatar(j){return '<b class="avatar shade'+(j.company.charCodeAt(0)%4)+'">'+e(initial(company(j))||'?')+'</b>'}
 function drawList(){
  ui.close();
- const list=rows();
+ const list=rows(),filtered=term||Object.values(filter).some(Boolean),clear=btn('clearFilters','Clear filters','quiet');
+ // Each choice says how many roles it would show, together with the search word and the other filters.
+ for(const [k,names] of Object.entries(filters)){
+  const left=matching(k).map(j=>listed.get(j)[k]),number=v=>left.filter(x=>!v||x===v).length;
+  const choices=Object.entries(names).filter(([v])=>offered(k,v)).map(([v,name])=>[v,name+' ('+number(v)+')']);
+  q('[data-filter='+k+']').innerHTML=opts(Object.fromEntries(choices),filter[k]||'');
+ }
+ q('#shown').innerHTML=filtered?'<div class="axRange"><span>'+list.length+' of '+listed.size+' role'+(listed.size===1?'':'s')+'</span>'+(list.length?clear:'')+'</div>':'';
  q('#rows').innerHTML=list.map(j=>{
    const dueLabel=due(j)?'Review due':j.draft&&!submitted(j)&&!closed.includes(j.stage)?'Draft saved':'';
-   const date=view==='follow'?reviewDate(j):j.date;
-   return '<div class="jobRow">'+btn('select',avatar(j)+'<span class="description"><strong>'+e(j.company)+'</strong><span>'+e(j.title)+'</span></span>'+scoreStrip(j,true)+'<span class="status"><span class="badge '+(due(j)?'warn':'')+'">'+e(dueLabel||stages[j.stage])+'</span><small>'+e(date?when(date):dueLabel?stages[j.stage]:'')+'</small></span>','row',j.id)+more(j,'row',j.id)+'</div>';
- }).join('')||'<div class="empty"><h3>'+(term||filter?'No matches':view==='follow'?'You’re up to date':view==='drafts'?'No saved drafts yet':view==='shortlisted'?'No shortlisted roles yet':'No roles here yet')+'</h3><p>'+(term||filter?'Try a different search or stage.':view==='follow'?'Scheduled reviews will appear here.':view==='drafts'?'Open a saved role and choose Prepare application.':view==='shortlisted'?'Open a saved role and choose Shortlist.':'Scan your employer boards or add a posting.')+'</p>'+btn('go',here('saved')&&view!=='saved'?'View saved roles':'Find jobs','outline',here('saved')&&view!=='saved'?'saved':'find')+'</div>';
+   // Sorted by the next review, a row shows that date, without the year to stay in one line. Otherwise the list would look unsorted.
+   const review=(view==='follow'||order[section()]==='next')&&sortValue(j,'next'),date=review||j.date;
+   return '<div class="jobRow">'+btn('select',avatar(j)+'<span class="description"><strong>'+e(j.company)+'</strong><span>'+e(j.title)+'</span></span>'+scoreStrip(j,true)+'<span class="status"><span class="badge '+(due(j)?'warn':'')+'">'+e(dueLabel||stages[j.stage])+'</span><small>'+e(review&&!due(j)?'Review '+when(review).slice(0,-5):date?when(date):dueLabel?stages[j.stage]:'')+'</small></span>','row',j.id)+more(j,'row',j.id)+'</div>';
+ }).join('')||(filtered?'<div class="empty"><p>There is no role like this here, so try fewer filters or another search word.</p>'+clear+'</div>':
+  '<div class="empty"><h3>'+(view==='follow'?'You’re up to date':view==='drafts'?'No saved drafts yet':view==='shortlisted'?'No shortlisted roles yet':'No roles here yet')+'</h3><p>'+(view==='follow'?'Scheduled reviews will appear here.':view==='drafts'?'Open a saved role and choose Prepare application.':view==='shortlisted'?'Open a saved role and choose Shortlist.':'Scan your employer boards or add a posting.')+'</p>'+btn('go',here('saved')&&view!=='saved'?'View saved roles':'Find jobs','outline',here('saved')&&view!=='saved'?'saved':'find')+'</div>');
 }
 function caseItem(item){
  const c=displayProject(item);
@@ -762,7 +802,7 @@ async function recordAction(action,id){
  if(action==='restore'&&Desk.dedup(state.jobs,job)&&!confirm('A matching role is already on your board. Restore a separate entry with its original history?'))return;
  const reply=await api(action,{id,expected:state.revision});
  state=reply.state;ratings=reply.ratings;Desk.personalise(state.profile);
- dirty=false;edit=draft=null;selected=mode=term=filter='';
+ dirty=false;edit=draft=null;selected=mode=term='';filter={};
  if(action==='restore'){openJob(state.jobs.find(j=>j.id===id));return notice('Entry restored with its original history.')}
  analysis.leave();view='backup';render();q('#trashPanel')?.scrollIntoView?.({block:'center'});
  notice(action==='trash'?'Moved to Trash. You can restore the entry below.':'Entry permanently deleted.');
@@ -834,7 +874,7 @@ function materials(){
 }
 function openJob(j){
  view=closed.includes(j.stage)?'closed':['new','shortlisted'].includes(j.stage)?'saved':'active';
- selected=j.id;mode='role';filter='';term='';dirty=false;render();
+ selected=j.id;mode='role';filter={};term='';dirty=false;render();
 }
 function newJob(){return {screeningVersion:1,id:'',company:'',title:'',location:'',description:'',url:'',date:'',stage:'new',source:'Manual',note:'',fit:'',win:''}}
 function allow(){return !dirty||confirm('Leave without saving these changes?')}
@@ -855,7 +895,6 @@ const analysis = (()=>{
  // Pull only known analysis fields from a matching private board snapshot.
  // The original file is parsed in the browser. Notes and posting text never go to the server.
  const rounds={1:'Applied',2:'First conversation',3:'Hiring manager',4:'Assignment / case',5:'Panel / final',6:'Offer'};
- const pillars={P1:'Strategic leadership',P2:'Portfolio & delivery',P3:'Process excellence',P4:'AI & transformation',P5:'People & culture'};
  const discipline={strong:'Strong',adjacent:'Adjacent',mismatch:'Mismatch'};
  const milestone=j=>Math.max(j.stage==='offer'?6:j.stage==='interview'?2:0,
    Object.hasOwn(rounds,j.furthest)?Number(j.furthest):0);
@@ -1442,7 +1481,7 @@ Kind regards
   if(['anBar','anStatus','anReach','anBand','anLabel'].includes(a))q('#anLog')?.scrollIntoView?.({block:'start'});
   if(['anClear','anReset','anFirm','anReview'].includes(a))q('.analysis')?.scrollIntoView?.({block:'start'});
  }
- return {screen,handle,details,progressField,saveLabels,inputChange,leave,historyPanel,historyAction};
+ return {screen,handle,details,progressField,saveLabels,inputChange,leave,historyPanel,historyAction,valueFor};
 })();
 async function exportPdf(job,kind,saveFirst,update){
  const material=job.draft;
@@ -1547,8 +1586,9 @@ async function action(a,id,update){
      return notice(scores.provisional?'Provisional scores updated.':'Match updated.');
    }catch(error){if(box)box.innerHTML=original;throw error}
  }
- if(a==='stageFilter'){
-   filter=id;tracker();return;
+ if(a==='clearFilters'){
+   term='';filter={};tracker();
+   q('.row')?.focus({preventScroll:true});return; // the button is gone, so the keyboard goes on with the first role
  }
  if(['trash','restore','purge'].includes(a))return recordAction(a,id);
  if(a==='saveFacts')return saveFacts();
@@ -1571,7 +1611,7 @@ async function action(a,id,update){
  if(a==='go'){
    analysis.leave();clearTimeout(pollTimer);
    if(id==='find')searchKind='daily';
-   view=id;mode='';selected=term=filter='';
+   view=id;mode='';selected=term='';filter={};
    if(id==='analysis'){
      q('#canvas').innerHTML=ui.skeleton('analysis','Preparing your analysis…');
      await ui.paint();
@@ -1650,7 +1690,10 @@ async function action(a,id,update){
    analysis.saveLabels(j);
    if(j.stage==='applied'&&['new','shortlisted','dismissed'].includes(active().stage)&&!j.date)j.date=today();
    if(j.date&&j.date>today())throw Error('The application date cannot be in the future.');
-   await saveJob(j);if(j.stage!==filter&&filter)filter='';if(view!=='analysis'&&!group(view).some(x=>x.id===j.id))openJob(j);else render();return notice('Tracking saved.');
+   await saveJob(j);
+   // A filter that the role no longer fits is cleared, so Back still shows the role.
+   const groups=groupsOf(j);for(const k in filter)if(filter[k]!==groups[k])filter[k]='';
+   if(view!=='analysis'&&!group(view).some(x=>x.id===j.id))openJob(j);else render();return notice('Tracking saved.');
  }
  if(a==='toggleChoice'){
    const button=[...q('#filters').querySelectorAll('button[data-act="toggleChoice"]')].find(x=>x.dataset.id===id);
@@ -1746,6 +1789,8 @@ root.addEventListener('input',ev=>{
   searchCases(ev.target.value);return;
  }
  if(id==='search'){if(dirty&&!allow()){ev.target.value=term;return}dirty=false;term=ev.target.value;drawList();return}
+ if(id==='sortBy'){order[section()]=ev.target.value;drawList();return}
+ if(ev.target.dataset.filter){filter[ev.target.dataset.filter]=ev.target.value;drawList();return}
  if(id==='oldBoard'){q('#historyCheck').textContent='';return}
  if(!['import','focus','pictureFile'].includes(id))dirty=true;
 });
