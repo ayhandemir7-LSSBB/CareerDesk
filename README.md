@@ -10,10 +10,10 @@ I built Career Desk to answer a question I kept asking during my job search in B
 | --- | --- |
 | Use case | One person's job search in Berlin, from the morning search to the interview |
 | Stack | Python, Gradio 6 and plain JavaScript, in Docker on Render |
-| AI | An optional assistant (OpenAI GPT-6 Luna) writes and changes the CV, letter and outreach message in one chat, improves the ATS match, finds duplicate roles, reads postings that you add and writes one paragraph of the message for the job centre. It also compares each posting with my CV, line by line in the background, and half of the Fit score comes from this reading. Search, the other scores and the checks follow rules you can read in the code, so the app also works without AI. |
+| AI | Optional. With your own OpenAI API key, GPT-6 Luna can read postings in the background, compare requirements with CV evidence, help with drafts and spot duplicates. Without a key, the app uses rules and templates. |
 | Who decides | The app recommends and drafts. I check the facts and submit every application myself. |
 | Data | My board stays in a private folder, never in this repository. |
-| Status on 27 December 2026 | Live for my own search. I am now improving the search and the scores, one card at a time. The first tests with [a real posting](#what-the-first-real-test-changed) and with [34 job sites](#add-a-job-you-found-yourself) are done. The assessments cover personal use and a proposed one-time handover to another applicant. The [board](board.md) tracks validation, provider and privacy checks. |
+| Status on 27 December 2026 | Live for my own search. A [one-time personal setup](#personal-setup-and-running-costs) is under consideration. The [board](board.md) tracks what still needs to be verified before a sale. |
 
 ![Today shows Sam's next step, the Cedar Works role, with Match 87, Fit 88 and a high Win. Below it are one follow-up, two saved roles and one active application.](screenshots/01_today.png)
 
@@ -65,7 +65,7 @@ These are the biggest changes from the first commit on 17 December 2026 to today
 | **Add posting:** job pages it can read | 4 of 42 | 40 of 42 | 10 times as many ([#25](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/25)), in the live test [31 of 34](docs/daily_search.md#add-a-posting-from-a-link) |
 | **Quality:** Python tests | [4](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/fff45f7/test_app.py) at first | 176, on each push | 44 times as many ([tests](tests)) |
 
-The strong roles and long shots are [56 real roles that I labelled](docs/setup_guide.md#golden-set), and a long shot misses at least one must-have. The scores were tuned on the same roles, so new roles are the real test. The CV and letter rows compare [first drafts for 103 saved roles](docs/application_drafts.md#built-around-the-must-haves), before and after they use the AI reading. AI stops at [5 US dollars a month](docs/setup_guide.md#the-monthly-limit-and-the-switch).
+The strong roles and long shots are [56 real roles that I labelled](docs/setup_guide.md#golden-set), and a long shot misses at least one must-have. The scores were tuned on the same roles, so new roles are the real test. The CV and letter rows compare [first drafts for 103 saved roles](docs/application_drafts.md#built-around-the-must-haves), before and after they use the AI reading. The app pauses new AI calls at an [estimated USD 5 per month by default](docs/setup_guide.md#the-monthly-limit-and-the-switch).
 
 ## What is in this repository
 
@@ -90,13 +90,13 @@ The strong roles and long shots are [56 real roles that I labelled](docs/setup_g
 | 24 December | The assistant: one chat for the CV, letter and message, ATS match, separate PDFs, duplicate check. Then the fixes after the first real test. |
 | 25 December | Portfolio with two tabs. GitHub shows nine projects, now with the Net Worth Tracker. Career projects get covers, one-page summaries and process maps from a private file. The daily search uses more search words, finds AI deployment roles and reads German requirements more exactly. Add posting opens almost any public job page instead of a fixed list of sites. |
 | 26 December | A [demo](#try-the-demo) for everyone, with the real screens and an invented applicant. It runs in the browser, on a phone or a laptop. The side menu and the save bar now stay in view, and a missing line in the process maps is back. Fields have larger text on phones, so that an iPhone does not zoom in and stay there. |
-| 27 December | **Caseworker report** opens with a finished message in German and English: applications per month, current status, interviews by stage and role areas. A short note becomes a paragraph in both languages. Fit misreads fewer must-haves, and half of it now comes from an AI reading of each posting, line by line. The highlights and the letter answer the must-haves of the posting by name. The daily search covers 143 employers. The lists of roles can be sorted and filtered. AI stops at 5 US dollars a month, and one button switches it off and on. |
+| 27 December | **Caseworker report** opens with a finished message in German and English: applications per month, current status, interviews by stage and role areas. A short note becomes a paragraph in both languages. Fit misreads fewer must-haves, and half of it now comes from an AI reading of each posting, line by line. The highlights and the letter answer the must-haves of the posting by name. The daily search covers 143 employers. The lists of roles can be sorted and filtered. You can switch AI off or set a monthly budget. The [assessments](#risk-and-privacy-assessments) now cover private use and a proposed paid handover. |
 
 The [board](board.md) lists every pull request with its approval, and the [decision log](decisions/decision_log.md) gives the reasons.
 
 </details>
 
-**Contents:** [What improved](#what-improved-since-the-start) · [1 How it works](#1-how-it-works) · [2 Where jobs come from](#2-where-jobs-come-from) · [3 What changes a score](#3-what-changes-a-score) · [4 Write for the job](#4-write-for-the-job) · [5 Follow up and learn](#5-follow-up-and-learn) · [6 Run it](#6-run-it) · [7 Data and privacy](#7-data-and-privacy) · [8 Repository map](#8-repository-map) · [9 Limits](#9-limits-and-next-steps)
+**Contents:** [Personal setup and costs](#personal-setup-and-running-costs) · [Assessments](#risk-and-privacy-assessments) · [What improved](#what-improved-since-the-start) · [1 How it works](#1-how-it-works) · [2 Where jobs come from](#2-where-jobs-come-from) · [3 What changes a score](#3-what-changes-a-score) · [4 Write for the job](#4-write-for-the-job) · [5 Follow up and learn](#5-follow-up-and-learn) · [6 Run it](#6-run-it) · [7 Data and privacy](#7-data-and-privacy) · [8 Repository map](#8-repository-map) · [9 Limits](#9-limits-and-next-steps)
 
 ## 1. How it works
 
@@ -185,7 +185,7 @@ Take the **Operational Excellence Lead** role at Cedar Works from the [demo boar
 | Score | The question it answers | Good to know |
 | --- | --- | --- |
 | **Match** | Does the posting describe my kind of work? | Counts the title, the topics and the tasks |
-| **Fit** | What does my profile prove? | Compares must-haves such as degrees, years and tools with your CV facts. One missing must-have caps Fit at 55. While AI is on, this is half of Fit. The other half is the [AI reading](docs/daily_search.md#the-ai-reading) of the posting. |
+| **Fit** | What does my profile prove? | Compares must-haves such as degrees, years and tools with your CV facts. One missing must-have caps Fit at 55. When a usable [AI reading](docs/daily_search.md#the-ai-reading) exists, Fit normally averages it with the rules score before applying caps. |
 | **Win** | How strong is my position? | Starts from Fit and drops for open points and recent rejections by the same employer. It is **not** a chance of getting hired. |
 
 **Strong** needs a complete posting, Berlin-compatible work, no mandatory German, at least one must-have the app could compare and at least 60 Match, 65 Fit and 15 Win. [Read all scoring rules](docs/daily_search.md#eligibility).
@@ -236,11 +236,11 @@ A language model can invent facts, so the app checks every reply:
 | Claim without proof | Shows the evidence below each highlight |
 | Keywords without experience | Names them as gaps, and warns if one appears in the text |
 | Changed layout | Accepts only the same skill lines with the same labels, and tests the real PDF for two pages |
-| Personal data | Removes your name, email addresses, phone numbers and links before sending |
+| Personal data | Masks the profile owner’s full name, email addresses, links and some phone formats. Other identifying details can remain. |
 
 The ATS match is the app's own keyword check. Every employer's system has its own rules, and the app does not know them.
 
-One request costs about 0.1 US cents. Creating both documents takes one or two requests ([cost notes](strategy/roi_risk_assessment.md#notes-on-the-assistant)). At 5 US dollars a month the app switches to its version without AI by itself, and one button under **Your data** does the same at any time ([how it works](docs/setup_guide.md#the-monthly-limit-and-the-switch)).
+AI charges depend on the model, amount of text and retries. The app [pauses new requests](docs/setup_guide.md#the-monthly-limit-and-the-switch) once its estimate reaches USD 5 in a month by default. A request can take it above that amount. Check your provider bill and use **Your data** to switch AI off at any time.
 
 #### What the first real test changed
 
@@ -302,9 +302,25 @@ python app.py --open
 3. Open **Today → View role → Prepare application**.
 4. Compare Cedar Works with Finch Assembly under **Saved roles**. The same profile now leads with a different example.
 
-Never submit the sample documents. Their jobs and achievements are invented. No API key and no email connection are needed. Only the assistant needs a key.
+Never submit the sample documents. Their jobs and achievements are invented. No API key and no email connection are needed. Optional AI features require an OpenAI API key. Stepstone search uses a separate Firecrawl key.
 
 **For your own search,** follow [Start your own board](docs/setup_guide.md#start-your-own-board). The ranking and PDF checks reflect my own search, so also read [how to change them](docs/setup_guide.md#change-the-search-and-scoring).
+
+### Personal setup and running costs
+
+Career Desk currently serves one applicant. The proposed paid service is a **one-time setup for one person**, with no monthly subscription to me. I would adapt the search area, languages, role preferences, scoring rules, CV evidence, portfolio and PDF checks. Replacing the CV alone leaves some of my Berlin search rules in place.
+
+The buyer would control a fresh installation and enter their own credentials. We would test search, backup, restore and both PDFs together. After a walkthrough and one correction round, I would remove my access. The buyer would handle routine maintenance and pay providers directly.
+
+| Option | What works | Illustrative monthly bill |
+| --- | --- | ---: |
+| Local, without AI | Search, rule-based scores, template drafts, tracking and PDF export. The computer must be running for scheduled searches. | €0 for hosting and AI |
+| Hosted, without AI | The same features, with scheduled searches on the server | €8 for hosting |
+| Hosted, with AI | Adds background readings, chat, assisted drafting and duplicate review using the buyer’s own OpenAI API key | €8 for hosting plus €2 for light AI use |
+
+These are planning estimates. AI is billed by usage. Optional search services cost extra. Allow another 30 minutes per month for backups, updates and checking failed job feeds. At €20 per hour, that adds €10 in time.
+
+**Would the setup pay for itself?** At an illustrative €399 setup fee, 20 applications a month and 15 minutes saved per application, the buyer saves five hours a month. At €20 per hour, that leaves €80 in monthly value after hosted AI costs and upkeep. Breaking even takes about five active months. A three-month search falls €159 short. The [ROI and risk assessment](strategy/roi_risk_assessment.md) gives the assumptions, other scenarios and seller costs. No paid pilot has measured these savings yet.
 
 ## 7. Data and privacy
 
@@ -314,12 +330,20 @@ Never submit the sample documents. Their jobs and achievements are invented. No 
 - **On-demand AI** can send posting text, CV extracts, matching evidence, draft text and chat messages. The duplicate check uses job metadata and short excerpts. Add posting can send pasted text, extracted image text or unstructured page text. The caseworker feature sends the note you write for it.
 - **Filtering has limits.** The app masks the owner’s full name, email addresses, web links and some phone formats. Other names and distinctive work histories can still identify people. Remove unnecessary details. OpenAI does [not train on API data by default](https://developers.openai.com/api/docs/guides/your-data). Standard abuse monitoring logs may persist for up to 30 days.
 - **Search requests** go to the job sites in section 2. A link that you add is opened by the server.
-- **The optional morning email** goes to your own Google account. The connection cannot read your inbox.
-- **Backups** are readable files. Keep them out of GitHub.
+- **The optional morning email** goes to your own Google account. The sender cannot read your inbox. The separate optional [alert reader](docs/daily_search.md#optional-job-alerts) reads recent messages from a dedicated mailbox.
+- **Backups** are readable files that include Trash. Encrypt them and keep them out of GitHub. Purging a role leaves its separate AI reading in storage.
 - **Pictures of your career projects** are in a second private file on the same disk. No draft and no model uses them.
 - **The demo page** holds invented data only and has no connection to my board. What you do there stays in your browser until you close the page. GitHub hosts it and [records the IP addresses of visitors](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) for security.
 
-The [EU AI Act assessment](compliance/eu_ai_act_compliance.md) explains why ranking jobs for the applicant falls outside the high-risk recruitment category. The [GDPR assessment](compliance/gdpr_documentation.md) rates privacy risk as moderate for one user with AI enabled. Check whether a data protection impact assessment is required before using AI scoring. Purging a role does not remove its separately stored AI reading. For a [proposed paid handover](strategy/roi_risk_assessment.md), each buyer would have a fresh workspace and pay their own hosting and optional API charges. The seller’s commercial duties require separate checks. These assessments do not certify compliance.
+### Risk and privacy assessments
+
+| Assessment | Finding for this release | Before a paid handover |
+| --- | --- | --- |
+| [EU AI Act](compliance/eu_ai_act_compliance.md) | The app ranks vacancies for an applicant. This intended use falls outside the high-risk recruitment category. | Verify provider responsibilities, the first AI notice and machine-readable marking for generated text through PDF export. |
+| [GDPR](compliance/gdpr_documentation.md) | Moderate privacy risk for one user with AI enabled. Some CV details can identify a person after filtering. | Resolve whether AI scoring needs a data protection impact assessment. Check provider terms, transfers and deletion across copies. |
+| [ROI and risk register](strategy/roi_risk_assessment.md) | Moderate operational risk in private use. Risk is high for a first sale while the handover is untested. | Test an isolated installation, record actual hours and costs, and plan how to deliver necessary security updates. |
+
+These are project assessments. They do not certify legal compliance. Reassess before adding employer access or ranking applicants for someone else.
 
 ## 8. Repository map
 
