@@ -4,7 +4,7 @@
 Ayhan's private job search workspace. One user, one board, live on Render. It finds roles, scores them, drafts applications and tracks interviews. Start with README.md.
 
 ## Stack
-Python 3.11, Gradio 6, plain JavaScript (no build step), Docker on Render (Frankfurt). Optional assistant: OpenAI GPT-6 Luna through backend/ai.py. Without OPENAI_API_KEY the app runs on its written rules.
+Python 3.11, Gradio 6, plain JavaScript (no build step), Docker on Render (Frankfurt). Optional assistant: OpenAI GPT-6 Luna through backend/ai.py. Without OPENAI_API_KEY, with the switch off or at the monthly limit the app runs on its written rules. Every request to a model goes through _ask() in backend/ai.py, so that backend/budget.py counts it.
 
 ## Repo map
 app.py (server, login) | backend (search, screening, scoring, PDFs, email, assistant) | frontend (screens, drafting, gallery) | tests | data (fictional demo board, prepared answers of the demo) | screenshots | demo (public demo page, video) | docs (guides) | strategy | compliance | decisions | brand
@@ -31,7 +31,8 @@ All checks pass on GitHub, README and guides match the app, board.md is updated,
 - Never commit a real board, CV, backup, project picture file, PDF, password or key. Use the fictional demo data.
 - Never write a claim into a draft that the profile does not support. This also applies to the assistant.
 - Never send the name, contact details, notes or a backup to a language model. The one note that may go is the one written for the caseworker report.
-- Never let the assistant save, delete or submit anything by itself.
+- Never let the assistant change the board, save a draft, delete or submit anything by itself. The second reading writes only its own file, readings.json, and changes no score before Ayhan approves it.
+- Never let the daily search, the scores, the email or the PDFs need a model. They must go on when AI is off.
 - Never remove a check from open_page() in backend/providers.py. It keeps the link import away from private addresses.
 - Never use colour in the CV and letter PDFs. They are always black and white.
 - Never make the app contact an employer or submit an application.

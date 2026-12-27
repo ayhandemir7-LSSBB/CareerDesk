@@ -9,7 +9,7 @@ function demoServer(prepared, read) {
   class Refused extends Error {}
 
   // ---------- the board ----------
-  let state = copy(prepared.state);
+  let state = copy(prepared.state), ai = true;
   const saved = job => ['new', 'shortlisted'].includes(job.stage);
   const check = expected => expected === state.revision || fail('Your board changed. Reload before changing a record.');
 
@@ -100,7 +100,13 @@ function demoServer(prepared, read) {
 
   // ---------- one function for every action in app.py ----------
   const answers = {
-    load: () => ({ ...board(), ai: true, limits: prepared.limits }),
+    load: () => ({ ...board(), ai, paused: '', limits: prepared.limits }),
+    // The switch works. The demo has no model, so nothing is read and nothing costs money.
+    ai_status: () => ({ state: ai ? 'on' : 'off', usd: 0, limit: 5, month: 'December', until: '1 January', read: 0, waiting: 0,
+      paused: ai ? '' : 'AI is switched off. You can switch it on under Your data.' }),
+    ai_switch({ on }) { ai = on; return answers.ai_status(); },
+    reading: () => ({ reading: null }),
+    readings: () => ({ readings: [] }),
     save: ({ state: next, expected }) => ({ revision: expected + 1, ratings: change(next, expected).ratings }),
     trash: ({ id, expected }) => move(id, expected, 'jobs', 'trash'),
     restore: ({ id, expected }) => move(id, expected, 'trash', 'jobs'),

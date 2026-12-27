@@ -131,7 +131,7 @@ class TestAssistant(unittest.TestCase):
     def test_docker_gets_every_new_file(self):
         root = Path(app.__file__).parent
         allowed = (root / ".dockerignore").read_text().splitlines()
-        for name in ("backend/ai.py", "backend/assistant_prompt.md", "frontend/assistant.js"):
+        for name in ("backend/ai.py", "backend/budget.py", "backend/reading.py", "backend/assistant_prompt.md", "frontend/assistant.js"):
             self.assertIn("!" + name, allowed)
             self.assertTrue((root / name).is_file())
 

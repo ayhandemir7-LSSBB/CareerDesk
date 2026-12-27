@@ -105,22 +105,35 @@ The file has one object, `projects`. Its keys are the IDs of the career projects
 
 ## Turn on the assistant
 
-The assistant writes and changes the CV and letter, finds duplicate roles with other wording, reads postings that you add and writes one paragraph of the caseworker report. Without a key, the chat stays hidden, **Check duplicates** uses the written rules only, **Add posting** reads only pages that label their job data and **Caseworker report** has no field for a note.
+The assistant writes and changes the CV and letter, finds duplicate roles with other wording, reads postings that you add and writes one paragraph of the caseworker report. It also gives each complete posting a [second reading](daily_search.md#the-second-reading-a-test) in the background. Without a key, the chat stays hidden, **Check duplicates** uses the written rules only, **Add posting** reads only pages that label their job data and **Caseworker report** has no field for a note.
 
 1. Create a project on the [OpenAI platform](https://platform.openai.com) and add a payment method. The model GPT-6 Luna has no free tier.
-2. In the project settings under **Limits**, set a monthly spend limit and turn on [Enforce a hard limit](https://developers.openai.com/api/docs/guides/spend-limits). Without that switch, OpenAI only sends an alert and keeps charging. The [cost estimate](../strategy/roi_risk_assessment.md#notes-on-the-assistant) is below 3 US dollars a month, even at high use.
+2. In the project settings under **Limits**, set a monthly spend limit and turn on [Enforce a hard limit](https://developers.openai.com/api/docs/guides/spend-limits). Without that switch, OpenAI only sends an alert and keeps charging. The [cost estimate](../strategy/roi_risk_assessment.md#notes-on-the-assistant) for the chat is below 3 US dollars a month, even at high use. The app also has [a limit of its own](#the-monthly-limit-and-the-switch).
 3. Create an API key and add it in Render under **Environment** as `OPENAI_API_KEY`. For a local start, use `export OPENAI_API_KEY=...` in the same terminal. Never put the key in a file of this repository or in a chat.
 4. Deploy again. **Prepare application** now shows the assistant.
 
 | Setting | Default | When to change it |
 | --- | --- | --- |
 | `OPENAI_API_KEY` | none | Required for the assistant |
-| `OPENAI_MODEL` | `gpt-6-luna` | To test another OpenAI model |
+| `OPENAI_MODEL` | `gpt-6-luna` | To test another OpenAI model. Add its price in [budget.py](../backend/budget.py). |
+| `AI_BUDGET_USD` | `5` | To change the app's own monthly limit in US dollars |
 | `OPENAI_BASE_URL` | `https://api.openai.com/v1` | Only if OpenAI has approved your project for [processing in Europe](https://developers.openai.com/api/docs/guides/data-residency): `https://eu.api.openai.com/v1` |
 
-The Render log shows two numbers for each call, for example `AI drafts: 11300 tokens in, 900 tokens out`. It never contains text. Use them for the cost check. To turn the assistant off, delete the key and deploy again.
+The Render log shows two numbers for each call, for example `AI drafts: 11300 tokens in, 900 tokens out`. It never contains text. Use them for the cost check.
 
 [What is sent and what is checked](application_drafts.md#the-assistant).
+
+### The monthly limit and the switch
+
+**Your data → AI** shows the estimated cost of the month and one button, **Switch AI off** or **Switch AI on**.
+
+| Situation | What happens |
+| --- | --- |
+| You press **Switch AI off** | Nothing goes to OpenAI until you switch AI on again, also after a restart. |
+| The month reaches 5 US dollars | The app switches to its version without AI by itself. On the first day of the next month, Berlin time, AI is back. The button cannot lift the limit. |
+| Without AI | The daily search, the scores, the email, the first drafts, your edits and the PDFs go on with the written rules. The chat, the caseworker paragraph and the second reading pause. A sentence in the place of the chat says why. |
+
+The app counts the tokens of every request at the list price, so the amount is an estimate. One request can end slightly above the limit, because its cost is known only afterwards. A model without a price in [budget.py](../backend/budget.py) counts at 10 US dollars for one million tokens in and 50 for one million out. OpenAI's hard limit from step 2 stays the second safety net.
 
 ## The demo page
 

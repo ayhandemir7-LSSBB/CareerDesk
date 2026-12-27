@@ -203,7 +203,7 @@ const Assistant=(()=>{
    '<p>'+(marks.length?'Tick what you want to remove. Trash can be restored under Your data.':'Compared '+found.checked+' saved roles with your whole board.')+'</p>'+
    (found.warning?'<p class="check">'+e(found.warning)+' The written rules were used.</p>':found.assistant?
     '<p class="hint">OpenAI compared company, title, city, date, status and the start of each posting. It received no CV and no notes.</p>':found.assistant===false?'':
-    '<p class="hint">Checked with the written rules only. With an OpenAI key, translated titles, short forms and recruiter ads are found too.</p>')+
+    '<p class="hint">Checked with the written rules only. With AI, translated titles, short forms and recruiter ads are found too.</p>')+
    (marks.length?'<ul>'+marks.map(line).join('')+'</ul><div class="actions">'+btn('trashDuplicates','Move selected to Trash','danger')+btn('tickDuplicates','Tick all','quiet')+'</div>':'')+'</section>';
  }
  return {start,ats,outreach,fix,newChat,copy,versions,same,restore,keywords,request,apply,misspelled,internal,checks,mentions,format,progress,complete,panel,duplicates};

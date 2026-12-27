@@ -6,7 +6,7 @@ Choose **Prepare application** on a saved role with the full description. The ed
 
 ## The assistant
 
-The assistant is optional. It appears right below the tabs CV, Cover letter and Outreach when the server has an OpenAI key ([setup](setup_guide.md#turn-on-the-assistant)). All three share one chat. A comment is about the document that is open, unless it names another one.
+The assistant is optional. It appears right below the tabs CV, Cover letter and Outreach when the server has an OpenAI key ([setup](setup_guide.md#turn-on-the-assistant)). If you switch AI off or the [monthly limit](setup_guide.md#the-monthly-limit-and-the-switch) is reached, a sentence in its place says so, and you go on by hand. All three share one chat. A comment is about the document that is open, unless it names another one.
 
 | Button | What it does |
 | --- | --- |
