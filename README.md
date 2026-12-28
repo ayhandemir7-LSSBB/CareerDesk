@@ -4,6 +4,18 @@
 
 **[Open the demo](https://ayhandemir7-lssbb.github.io/CareerDesk/demo/)** and use it right away, on a phone or a laptop. No sign-in, invented data.
 
+## Quick index
+
+| I want to… | Start here | Go deeper |
+| --- | --- | --- |
+| Try Career Desk | [Three steps](#start-here-in-3-steps) · [Demo tour](#try-the-demo) | [Setup guide](docs/setup_guide.md) · [Run it](#6-run-it) |
+| Follow an application | [Six steps](#1-how-it-works) · [Workflow image](docs/visuals/application_workflow.webp) | [Eight decisions](docs/visuals/README.md#decision-map) · [Follow-up](#5-follow-up-and-learn) |
+| Understand a result | [Job sources](#2-where-jobs-come-from) · [Scores](#3-what-changes-a-score) | [Tailoring and PDFs](#4-write-for-the-job) · [AI controls](docs/setup_guide.md#the-monthly-limit-and-the-switch) |
+| See how the product grew | [Product history](docs/visuals/README.md#product-history) · [Measured changes](#what-improved-since-the-start) | [All four visuals](docs/visuals/README.md) · [Decision log](decisions/decision_log.md) |
+| Review the next steps | [Q1 roadmap](strategy/product_roadmap.md) · [Visual plan](docs/visuals/product_roadmap_q1_2027.webp) | [Open cards](board.md#open) · [Limits](#9-limits-and-next-steps) |
+| Assess a personal setup | [Running costs](#personal-setup-and-running-costs) · [ROI and risks](strategy/roi_risk_assessment.md) | [Data and privacy](#7-data-and-privacy) · [EU AI Act and GDPR](#risk-and-privacy-assessments) |
+| Explore the code | [Repository contents](#what-is-in-this-repository) · [Folder map](#8-repository-map) | [Tests](docs/setup_guide.md#run-the-checks) · [Approvals](decisions/decision_log.md#approvals) |
+
 I built Career Desk to answer a question I kept asking during my job search in Berlin. **Is this role worth an hour of tailoring?** I want to work in English without relocating. When a listing says “German is a plus,” I still want to see it. When it requires fluent German, I want to know before I start writing.
 
 | Decision | Choice |
@@ -49,11 +61,13 @@ I built Career Desk to answer a question I kept asking during my job search in B
 
 ## What improved since the start
 
-These are the biggest changes from the first commit on 17 December 2026 to today, 27 December 2026, each against an earlier version.
+[![Eight milestones from the first private tracker through daily search, optional AI and the current workspace.](docs/visuals/product_history.webp)](docs/visuals/README.md#product-history)
+
+The [product history](docs/visuals/README.md#product-history) traces eight milestones from 17 to 27 December 2026. Each row below uses its own baseline. The first build scanned up to eight Greenhouse boards manually. The first scheduled search covered 36 employers. The latest expansion took that list from 118 to 143, a 21% increase.
 
 | Area | Before | Now | Improvement |
 | --- | --- | --- | --- |
-| **Search:** employer boards checked every day | [36](https://github.com/ayhandemir7-LSSBB/CareerDesk/commit/2a39996) at first, then 118 | 143 | 3.9 times as many ([sources](docs/daily_search.md#sources-and-limits)) |
+| **Search:** employer boards checked every day | [36](https://github.com/ayhandemir7-LSSBB/CareerDesk/commit/2a39996) at first, then 118 | 143 | 3.97 times as many ([sources](docs/daily_search.md#sources-and-limits)) |
 | **Search:** strong matches on the same three days | 17 | 24 | 41% more ([#24](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/24)) |
 | **Scores:** strong roles let through | 19 of 25 | 24 of 25 | 26% more ([#34](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/34), [#38](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/38)) |
 | **Scores:** long shots let through | 7 of 31 | 3 of 31 | 57% fewer ([#34](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/34)) |
@@ -65,7 +79,15 @@ These are the biggest changes from the first commit on 17 December 2026 to today
 | **Add posting:** job pages it can read | 4 of 42 | 40 of 42 | 10 times as many ([#25](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/25)), in the live test [31 of 34](docs/daily_search.md#add-a-posting-from-a-link) |
 | **Quality:** Python tests | [4](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/fff45f7/test_app.py) at first | 176, on each push | 44 times as many ([tests](tests)) |
 
+The original scoring rules ordered 81% of strong versus long-shot pairs correctly. [Revised rules](decisions/decision_log.md#decisions) reached 93%, then [the final blend](docs/daily_search.md#the-ai-reading) reached 98%. That is a gain of 17 percentage points overall, including 5 points from the final blend over the revised rules.
+
 The strong roles and long shots are [56 real roles that I labelled](docs/setup_guide.md#golden-set), and a long shot misses at least one must-have. The scores were tuned on the same roles, so new roles are the real test. The CV and letter rows compare [first drafts for 103 saved roles](docs/application_drafts.md#built-around-the-must-haves), before and after they use the AI reading. The app pauses new AI calls at an [estimated USD 5 per month by default](docs/setup_guide.md#the-monthly-limit-and-the-switch).
+
+## Product roadmap
+
+The [proposed Q1 2027 roadmap](strategy/product_roadmap.md) starts with testing Fit on fresh roles. The [board](board.md#open) sets the first review for **17 January 2027**. The later dates, guided setup and handover checklist are proposals. A paid pilot depends on evidence about quality, privacy, independent operation and costs.
+
+[![Five proposed phases from testing the ranking to a possible one-time handover.](docs/visuals/product_roadmap_q1_2027.webp)](strategy/product_roadmap.md)
 
 ## What is in this repository
 
@@ -79,6 +101,7 @@ The strong roles and long shots are [56 real roles that I labelled](docs/setup_g
 | 6 | Board and decisions | [board.md](board.md), [decision log](decisions/decision_log.md), [approvals](decisions/decision_log.md#approvals) | Current |
 | 7 | ROI and risks | [strategy](strategy/roi_risk_assessment.md) | One-time setup model, buyer scenarios and risk register. Actual returns remain unmeasured. |
 | 8 | EU AI Act and GDPR | [EU AI Act](compliance/eu_ai_act_compliance.md), [GDPR](compliance/gdpr_documentation.md) | Assessed for one user. Follow-up checks open. |
+| 9 | Product visuals | [History, workflow, decisions and roadmap](docs/visuals/README.md) | Current behaviour and proposed work are labelled separately. |
 
 <details>
 <summary><strong>What changed since 22 December 2026</strong></summary>
@@ -96,28 +119,22 @@ The [board](board.md) lists every pull request with its approval, and the [decis
 
 </details>
 
-**Contents:** [Personal setup and costs](#personal-setup-and-running-costs) · [Assessments](#risk-and-privacy-assessments) · [What improved](#what-improved-since-the-start) · [1 How it works](#1-how-it-works) · [2 Where jobs come from](#2-where-jobs-come-from) · [3 What changes a score](#3-what-changes-a-score) · [4 Write for the job](#4-write-for-the-job) · [5 Follow up and learn](#5-follow-up-and-learn) · [6 Run it](#6-run-it) · [7 Data and privacy](#7-data-and-privacy) · [8 Repository map](#8-repository-map) · [9 Limits](#9-limits-and-next-steps)
-
 ## 1. How it works
 
-```mermaid
-flowchart LR
-  A["Daily search<br/>143 boards, 5 feeds"] --> B{"Berlin and<br/>English?"}
-  B -- no --> X["Excluded,<br/>with reason"]
-  B -- yes --> C["Match, Fit,<br/>Win"]
-  C --> D["Drafts and<br/>one chat"]
-  D --> E["You check<br/>and apply"]
-  E --> F["Follow-up"]
-```
+Read across the illustrations for the customer journey. Read down the same numbered column for the tools behind it. The [decision map](docs/visuals/README.md#decision-map) explains eight branches, including how to recover from a blocked download.
 
-| Step | Screen | What happens | Who acts |
-| --- | --- | --- | --- |
-| 1 | Find jobs | Collects postings and skips duplicates and roles you already have | App |
-| 2 | Daily results | Scores each posting and quotes the sentence behind each finding | App |
-| 3 | Saved roles | **Check duplicates** marks roles you applied to before | App marks, you delete |
-| 4 | Application drafts | Drafts a CV, a letter and a message from your own evidence. One chat changes all three and offers the PDFs. | App, then you |
-| 5 | Employer's website | Submits the application | You |
-| 6 | Follow-ups, Analysis | Reminds you after seven days and shows what works | App |
+[![Six applicant actions aligned with their technical steps, including optional AI, document checks and manual submission.](docs/visuals/application_workflow.webp)](docs/visuals/application_workflow.webp)
+
+| Step | Where | What happens |
+| --- | --- | --- |
+| 01 · Find a role | Find jobs | Search now, use the hosted 08:00 Berlin default or add a posting. The app filters and groups duplicates. |
+| 02 · Check the fit | Daily results and Saved roles | Compare Match, Fit and Win with the original requirements. **Check duplicates** points out possible repeats. You decide what to save or remove. |
+| 03 · Tailor your drafts | Prepare application | Choose up to four supported highlights. Edit the CV, letter and outreach message. AI help is optional. |
+| 04 · Check both PDFs | Download buttons | Review figures, download the two-page CV and one-page letter separately, then check both files. [If a check fails](docs/visuals/README.md#decision-map), edit the draft and retry. |
+| 05 · Apply yourself | Employer website | Upload and submit yourself. After confirmation, return and mark the role Applied with the actual date. |
+| 06 · Follow up | Follow-ups and Analysis | Check your inbox after seven days or on your chosen date. Record the outcome or schedule another review. |
+
+[Back to the index](#quick-index)
 
 ## 2. Where jobs come from
 
@@ -357,7 +374,8 @@ CareerDesk/
 ├── screenshots/              the numbered images on this page
 ├── demo/                     the demo page, the video, subtitles, audio and script
 ├── docs/                     setup, daily search and drafting guides
-├── strategy/                 One-time setup, ROI scenarios and risks
+│   └── visuals/              product history, workflow, decisions and roadmap
+├── strategy/                 product roadmap, one-time setup, ROI scenarios and risks
 ├── compliance/               EU AI Act and GDPR assessments
 ├── decisions/                the decision log
 ├── brand/                    the compass logo
@@ -376,3 +394,5 @@ CareerDesk/
 - **Scores are unproven.** Win stays a level, not a number, until ten interviews are recorded.
 - **The assistant can be wrong.** The checks find new figures, tools and names, a misspelled employer and internal project names. They cannot see an exaggerated sentence or two true facts joined the wrong way. Read every text before you send it.
 - **Still open:** test the assistant on five real applications, measure setup hours, actual charges and time saved, and review the AI and privacy actions before any paid handover. The [board](board.md) has the cards.
+
+[Back to the index](#quick-index) · [Visual guide](docs/visuals/README.md) · [Product roadmap](strategy/product_roadmap.md)
