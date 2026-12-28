@@ -123,10 +123,10 @@ Both search Berlin with fixed search words in `backend/german_boards.py`, 17 for
 
 | Action | Limit | Credits |
 | --- | --- | --- |
-| Search | Three of the eight search words per working day, in turns | 15 |
+| Search | Five of the eight search words per working day, in turns | 25 |
 | Full ads | Three per working day, best matches first | up to 15 |
 
-This is about 660 credits in a month with 22 working days. Weekend scans reuse Friday's list. Results of the other words stay in the list for up to a week. A failed search can run again on the next scan and may be charged again, so set a spending limit in Firecrawl. An ad is never bought when an employer or Arbeitsagentur copy exists, when the role is already on the board or when its summary requires German. Other Stepstone results stay visible as incomplete leads.
+This is up to 880 credits in a month with 22 working days and 920 with 23. [Firecrawl's free plan](https://www.firecrawl.dev/pricing) had 1,000 credits a month on 28 December 2026, so little is left for anything else on the same account. Each word is searched every one or two working days. Weekend scans reuse Friday's list. Results of the other words stay in the list for up to a week. A failed search can run again on the next scan and may be charged again, so set a spending limit in Firecrawl. An ad is never bought when an employer or Arbeitsagentur copy exists, when the role is already on the board or when its summary requires German. Other Stepstone results stay visible as incomplete leads.
 
 Check [Stepstone's terms](https://www.stepstone.de/e-recruiting/rechtliches/nutzungsbedingungen-bewerber/) before turning this on. The version of 6 November 2025 limits the service to an individual's own job search and restricts scraping for other purposes. Do not republish the ads.
 

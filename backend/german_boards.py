@@ -20,7 +20,7 @@ from . import providers, screening
 
 STEPSTONE = "StepStone search"  # Forwarded alerts already use the label "Stepstone".
 AGENCY = "Arbeitsagentur"
-# Three of these per working day take turns, so a wider search costs no extra credits.
+# Five of these per working day take turns, which fits Firecrawl's 1,000 free credits a month.
 STEPSTONE_WORDS = (
     "Operational Excellence",
     "AI Transformation",
@@ -31,7 +31,7 @@ STEPSTONE_WORDS = (
     "Senior Program Manager",
     "Digitale Transformation",
 )
-PAID_SEARCHES_PER_DAY = 3
+PAID_SEARCHES_PER_DAY = 5
 AGENCY_WORDS = (
     "Process Excellence",
     "Prozessmanagement",

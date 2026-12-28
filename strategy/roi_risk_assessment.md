@@ -51,7 +51,7 @@ At 20 applications a month and 15 minutes saved per application, the buyer recov
 The reference Render setup costs about USD 7 for compute and USD 0.25 for a 1 GB disk each month. Allow €8 for planning. Actual exchange rates, taxes and overages vary. A local installation avoids this charge.
 
 **AI and search**  
-Allow €2 a month for light AI use or €0 without AI. At USD 0.10 per million input tokens and USD 0.50 per million output tokens, the first 150 readings averaged about USD 0.00065 each (3,018 input and 696 output tokens). Chat, retries and rereading after CV edits are extra. Optional Firecrawl is excluded. Its project estimate is 660 credits per 22 working days.
+Allow €2 a month for light AI use or €0 without AI. At USD 0.10 per million input tokens and USD 0.50 per million output tokens, the first 150 readings averaged about USD 0.00065 each (3,018 input and 696 output tokens). Chat, retries and rereading after CV edits are extra. Optional Firecrawl is excluded. Its project estimate is 880 credits per 22 working days.
 
 **Upkeep**  
 Allow 30 minutes monthly at €20 per hour for backups, updates, failed feeds and score checks. With this €10 time cost, hosted use totals €18 without AI or €20 with AI. These are assumptions. Any hired maintenance replaces the relevant time cost.

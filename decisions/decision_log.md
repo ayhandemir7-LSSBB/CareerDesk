@@ -36,7 +36,7 @@ D1 to D12 were collected on 23 December 2026 from the commit messages, pull requ
 | D26 | 25 Dec 2026 | Pictures, internal names and figures of career projects stay in one private file on the server, because this repository is public. Drafts and the assistant never read this file. (#23) |
 | D27 | 25 Dec 2026 | The title filter stays. Without it, a test with 17,350 postings brought 1,627 more postings and about one useful role. Only exact titles were added, for example Deployment Strategist and Customer Excellence Manager. (#24) |
 | D28 | 25 Dec 2026 | A required German level up to B2 goes to Check instead of Excluded. Postings in German that state no level can stay Strong, but come after the others. (#24) |
-| D29 | 25 Dec 2026 | Eight Stepstone words take turns, three per working day, so the cost stays the same. Lean Management and Continuous Improvement were tested and left out, because they mostly brought construction jobs and repeats. (#24) |
+| D29 | 25 Dec 2026 | Eight Stepstone words take turns, three per working day, so the cost stays the same. Lean Management and Continuous Improvement were tested and left out, because they mostly brought construction jobs and repeats. (#24) Since D54 five words per working day. |
 | D30 | 25 Dec 2026 | Add posting opens any public job page, not only registered sites, because almost every application link failed. The app checks each address and redirect, follows robots.txt and has a size limit. Labelled data comes first, and the assistant reads only what is left. Firecrawl and a browser button were the other options. The daily search still asks registered sites only. (#25) |
 | D31 | 25 Dec 2026 | The link import stays as it is. On the live app, 31 of 34 tested sites filled the form. Pasting the text is good enough for the rest, so there is no browser button. No new features are planned. (#26) |
 | D32 | 25 Dec 2026 | The standard OpenAI service, without processing in Europe, is acceptable for Ayhan's own CV. This is his choice for his own data. The questions in the GDPR file stay open. (#27) |
@@ -61,6 +61,7 @@ D1 to D12 were collected on 23 December 2026 from the commit messages, pull requ
 | D51 | 27 Dec 2026 | Place Refresh beside Your data. Swipe right on touchscreens to use the current Back button. Preserve the existing unsaved edit checks and leave form controls and horizontal scrolling alone. (#42) |
 | D52 | 27 Dec 2026 | Assess release ecdc821 for private use and a proposed one-time personalised installation. The buyer controls the workspace, pays ongoing costs and can opt into AI using their own key. Prices, retention periods and ROI are illustrative. No live settings changed. (#43) |
 | D53 | 28 Dec 2026 | Publish [four static visuals](../docs/visuals/README.md) and a [proposed roadmap](../strategy/product_roadmap.md). Align six customer steps with their tool columns. Show four decisions on the overview and all eight on the separate map. Keep measured results distinct from future targets. (#44) |
+| D54 | 28 Dec 2026 | Search five of the eight Stepstone words per working day instead of three, so each word runs every one or two working days. Full ads stay at three a day. All eight words every day would need a paid Firecrawl plan. (#45) |
 
 ## Approvals
 
@@ -97,3 +98,4 @@ Nothing goes live without a yes from Ayhan. With a pull request he also approves
 | 27 Dec 2026 | #42 | Merge and deploy after tests pass | Refresh and touch navigation on long screens. |
 | 27 Dec 2026 | #43 | Merge documentation after checks | Complete the three assessments for personal use and paid handover. No compliance certification, product changes or deployment. |
 | 28 Dec 2026 | #44 | Commit, push, merge and deploy | Add the illustrated product history, current workflow, decision map and future roadmap to the repository with a linked index. No application behaviour changes. |
+| 28 Dec 2026 | #45 | Merge and deploy | Five Stepstone words a day (option B of 3). New ads should show up sooner without a paid Firecrawl plan. |

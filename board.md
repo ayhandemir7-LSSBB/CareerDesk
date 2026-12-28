@@ -22,6 +22,7 @@ Ayhan approved each pull request from #14 on in the chat. #1 to #13 were merged 
 
 | Merged | Pull request | Card | Decisions | Approved by Ayhan |
 | --- | --- | --- | --- | --- |
+| 28 Dec 2026 | #45 | Five instead of three Stepstone words per working day (FIND-04) | D54 | 28 Dec, merge and deploy |
 | 28 Dec 2026 | #44 | Product history, aligned workflow, decision map, proposed roadmap and README index (DOC-05) | D53 | 28 Dec, commit, merge and deploy |
 | 27 Dec 2026 | #43 | EU AI Act (AIA-01), GDPR (GDPR-01) and one-time ROI model with risk register (ROI-01) | D52 | 27 Dec, documentation merge after checks |
 | 27 Dec 2026 | #42 | Refresh and swipe right to go back | D51 | 27 Dec, merge and deploy |
