@@ -157,10 +157,11 @@ class GermanBoards(unittest.TestCase):
         days = [date(2026, 12, day) for day in (17, 18, 21, 22, 23)]  # A weekend in between.
         with patch.object(g, "today", side_effect=days):
             asked = [g.stepstone_words() for _ in days]
-        for i in range(3):
-            words = asked[i] + asked[i + 1] + asked[i + 2]
-            self.assertEqual(set(words), set(g.STEPSTONE_WORDS))
-        self.assertEqual({len(set(words)) for words in asked}, {3})
+        for first, second in zip(asked, asked[1:]):  # Two working days cover every word.
+            self.assertEqual(set(first + second), set(g.STEPSTONE_WORDS))
+        self.assertEqual({len(set(words)) for words in asked}, {5})
+        ads, longest_month = g.PAID_ADS_PER_DAY, 23  # Working days.
+        self.assertLessEqual(5 * (len(asked[0]) + ads) * longest_month, 1000)  # Free credits a month.
         friday = g.stepstone_words()
         self.on(SATURDAY)
         self.assertEqual(g.stepstone_words(), friday)
@@ -175,13 +176,13 @@ class GermanBoards(unittest.TestCase):
             patch.object(g, "firecrawl", side_effect=answer),
             patch.object(providers, "optional_sources", return_value=[g.STEPSTONE]),
         ):
-            # The third day asks one word again, so its old ad is gone. After a longer break nothing old is left.
+            # A word that is asked again replaces its old ad. After a longer break nothing old is left.
             for day in (MONDAY, date(2026, 12, 22), date(2026, 12, 23), date(2026, 12, 31)):
                 self.on(day)
                 rows = d.cache_rows(self.root, g.STEPSTONE, d.time.time() + 86400)[0]
                 self.assertEqual(len({j["url"] for j in rows}), len(rows))
                 counts.append(len(rows))
-        self.assertEqual(counts, [3, 6, 8, 3])
+        self.assertEqual(counts, [5, 8, 8, 5])
 
     def test_paid_search_is_cached_and_not_repeated(self):
         cache = self.root / "sources"
