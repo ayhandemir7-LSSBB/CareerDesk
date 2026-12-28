@@ -4,6 +4,8 @@ Status: To do > In progress > Review > Approved > Done. Only Ayhan sets Approved
 
 **27 December 2026:** every feature is merged and live, and everyone can try the [demo](README.md#try-the-demo). Three sprints now improve the search and the scores, one card at a time. Each card ends with a report and Ayhan's yes. The three assessments cover private use and a proposed paid handover. Follow-up actions remain open.
 
+[Visual guide](docs/visuals/README.md) · [Proposed roadmap](strategy/product_roadmap.md) · [Decision log](decisions/decision_log.md)
+
 ## Open
 
 | ID | Card | Where | Status | Next step |
@@ -20,6 +22,7 @@ Ayhan approved each pull request from #14 on in the chat. #1 to #13 were merged 
 
 | Merged | Pull request | Card | Decisions | Approved by Ayhan |
 | --- | --- | --- | --- | --- |
+| 28 Dec 2026 | #44 | Product history, aligned workflow, decision map, proposed roadmap and README index (DOC-05) | D53 | 28 Dec, commit, merge and deploy |
 | 27 Dec 2026 | #43 | EU AI Act (AIA-01), GDPR (GDPR-01) and one-time ROI model with risk register (ROI-01) | D52 | 27 Dec, documentation merge after checks |
 | 27 Dec 2026 | #42 | Refresh and swipe right to go back | D51 | 27 Dec, merge and deploy |
 | 27 Dec 2026 | #41 | PDF export with B2B and similar terms | D50 | 27 Dec, merge and deploy |

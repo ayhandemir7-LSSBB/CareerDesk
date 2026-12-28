@@ -60,6 +60,7 @@ D1 to D12 were collected on 23 December 2026 from the commit messages, pull requ
 | D50 | 27 Dec 2026 | Ignore standalone B2B, B2C, B2B2C, B2G, C2C, C2B and D2C when checking figures in drafts and evidence. Keep checking standalone 2B and currency amounts. (#41) |
 | D51 | 27 Dec 2026 | Place Refresh beside Your data. Swipe right on touchscreens to use the current Back button. Preserve the existing unsaved edit checks and leave form controls and horizontal scrolling alone. (#42) |
 | D52 | 27 Dec 2026 | Assess release ecdc821 for private use and a proposed one-time personalised installation. The buyer controls the workspace, pays ongoing costs and can opt into AI using their own key. Prices, retention periods and ROI are illustrative. No live settings changed. (#43) |
+| D53 | 28 Dec 2026 | Publish [four static visuals](../docs/visuals/README.md) and a [proposed roadmap](../strategy/product_roadmap.md). Align six customer steps with their tool columns. Show four decisions on the overview and all eight on the separate map. Keep measured results distinct from future targets. (#44) |
 
 ## Approvals
 
@@ -95,3 +96,4 @@ Nothing goes live without a yes from Ayhan. With a pull request he also approves
 | 27 Dec 2026 | #41 | Implement, merge and deploy | Fix the false 2B warning on PDF export while preserving evidence checks. |
 | 27 Dec 2026 | #42 | Merge and deploy after tests pass | Refresh and touch navigation on long screens. |
 | 27 Dec 2026 | #43 | Merge documentation after checks | Complete the three assessments for personal use and paid handover. No compliance certification, product changes or deployment. |
+| 28 Dec 2026 | #44 | Commit, push, merge and deploy | Add the illustrated product history, current workflow, decision map and future roadmap to the repository with a linked index. No application behaviour changes. |
