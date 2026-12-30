@@ -10,6 +10,7 @@ Status: To do > In progress > Review > Approved > Done. Only Ayhan sets Approved
 
 | ID | Card | Where | Status | Next step |
 | --- | --- | --- | --- | --- |
+| CX-01 | Expand senior service, process and applied AI discovery | [Search coverage](docs/daily_search.md#additional-sources) | Review | Check the 14 employers, three feeds and replay results before release. Scoring stays unchanged. |
 | MEM-01 validation | Verify daily searches after #46 | [Measurements and rollback](docs/memory_reliability.md) | In progress | Check seven consecutive mornings before closing the incident. |
 | EVAL-02 | Test the new Fit on new roles | [docs/daily_search.md](docs/daily_search.md#the-ai-reading) | In progress | Golden set with the new readings first, then the roles that Ayhan saves or dismisses. Keep, adjust or go back on 17 January. |
 | AI-03 | Test the assistant with real applications | [docs/application_drafts.md](docs/application_drafts.md#the-assistant) | To do | Write five applications, note minutes, comments and wrong facts, then keep it, limit it or remove the key |

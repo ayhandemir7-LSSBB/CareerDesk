@@ -119,7 +119,7 @@ def listing(ad, facts, rejected):
         job["scores"] = discovery.rate(job, facts=facts, rejections=rejected.get(discovery.company_name(ad["company"]), 0))
         return dict(job, tier=discovery.tier(job))
 
-    return dict(job=scored(0), passes={key: [value for value in choices if discovery.match(ad, {**OPEN, key: [value]})]
+    return dict(job=scored(0), passes={key: [value for value in choices if discovery.candidate(ad, {**OPEN, key: [value]}, ad["source"], final=True)]
                                        for key, choices in (("focus", discovery.FOCUS), ("titles", discovery.TITLES), ("places", discovery.PLACES))},
                 junior=discovery.below_target(discovery.norm(ad["title"])),
                 points={points: [scored(points)["scores"]["match"], scored(points)["tier"]] for points in range(-8, 9, 2)},

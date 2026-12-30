@@ -14,6 +14,7 @@
 | See how the product grew | [Product history](docs/visuals/README.md#product-history) · [Measured changes](#what-improved-since-the-start) | [All four visuals](docs/visuals/README.md) · [Decision log](decisions/decision_log.md) |
 | Review the next steps | [Q1 roadmap](strategy/product_roadmap.md) · [Visual plan](docs/visuals/product_roadmap_q1_2027.webp) | [Open cards](board.md#open) · [Limits](#9-limits-and-next-steps) |
 | Assess a personal setup | [Running costs](#personal-setup-and-running-costs) · [ROI and risks](strategy/roi_risk_assessment.md) | [Data and privacy](#7-data-and-privacy) · [EU AI Act and GDPR](#risk-and-privacy-assessments) |
+| Find senior service and applied AI roles | [Search rules](docs/daily_search.md#senior-service-and-applied-ai-roles) | [Sources and limits](docs/daily_search.md#sources-and-limits) |
 | Review search memory | [Incident and benchmarks](docs/memory_reliability.md) | [Lifecycle tests](tests/test_memory.py) |
 | Explore the code | [Repository contents](#what-is-in-this-repository) · [Folder map](#8-repository-map) | [Tests](docs/setup_guide.md#run-the-checks) · [Approvals](decisions/decision_log.md#approvals) |
 
@@ -68,7 +69,7 @@ The [product history](docs/visuals/README.md#product-history) traces eight miles
 
 | Area | Before | Now | Improvement |
 | --- | --- | --- | --- |
-| **Search:** employer boards checked every day | [36](https://github.com/ayhandemir7-LSSBB/CareerDesk/commit/2a39996) at first, then 118 | 143 | 3.97 times as many ([sources](docs/daily_search.md#sources-and-limits)) |
+| **Search:** employer boards checked every day | [36](https://github.com/ayhandemir7-LSSBB/CareerDesk/commit/2a39996) at first, then 118 | 157 | 4.36 times as many ([sources](docs/daily_search.md#sources-and-limits)) |
 | **Search:** strong matches on the same three days | 17 | 24 | 41% more ([#24](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/24)) |
 | **Scores:** strong roles let through | 19 of 25 | 24 of 25 | 26% more ([#34](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/34), [#38](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/38)) |
 | **Scores:** long shots let through | 7 of 31 | 3 of 31 | 57% fewer ([#34](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/34)) |
@@ -141,8 +142,8 @@ Read across the illustrations for the customer journey. Read down the same numbe
 
 | Source | How it gets into Career Desk |
 | --- | --- |
-| **143 employer boards** | Public listings from employers such as Bosch, DeepL and GEA |
-| **Five job feeds** | Arbeitnow, Berlin Startup Jobs, Remotive, Jobicy and Arbeitsagentur |
+| **157 employer boards** | Public listings from employers such as Bosch, DeepL and GEA |
+| **Eight job feeds** | Arbeitnow, Berlin Startup Jobs, Remotive, Jobicy, Arbeitsagentur, Job Drop Berlin, GenauJobs and HV Capital Jobs |
 | **Stepstone search, optional** | Off until you add your own Firecrawl key, because it [costs credits](docs/daily_search.md#arbeitsagentur-and-stepstone) |
 | **Job alerts, optional** | Forwarded from Stepstone, LinkedIn, Glassdoor or Indeed to a [separate mailbox](docs/daily_search.md#optional-job-alerts) |
 | **A vacancy you found yourself** | **Add posting** reads [almost any public job page](#add-a-job-you-found-yourself), pasted text or a screenshot |

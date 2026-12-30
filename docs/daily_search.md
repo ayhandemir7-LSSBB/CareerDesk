@@ -12,6 +12,23 @@ The Berlin preset accepts a Berlin worksite or remote work explicitly available 
 
 Unspecified working language has the same numerical treatment as English. German workplace duties or required German exclude a role even if the advertisement is in English. German as a bonus is allowed. A required level up to B2 does not exclude the role. It reaches **Check** at best and shows the level, unless your CV names that level or a higher one. Then it counts as met. A posting that accepts German or another language, or asks for a working knowledge of German, reaches **Check** too. German courses among the benefits are no requirement. Check the evidence shown on each role. Rules can misread unusual wording, and an English advertisement alone cannot confirm a team's working language.
 
+### Senior service and applied AI roles
+
+Daily and manual searches use the same discovery rules. Existing jobs still follow their previous filters and scoring. When the search would otherwise miss a title, it can also recognise these areas under the current focus choices.
+
+| Area | Examples |
+| --- | --- |
+| Customer experience strategy | Care Strategy, CX Transformation, Customer Excellence |
+| Customer service excellence | Service Improvement, Support Excellence, Service Optimisation |
+| AI in customer service | Agentic Customer Service, Conversational AI, Support Automation |
+| Customer operations | Global Support, Service Operations, Contact Centre Operations |
+| Customer intelligence | Voice of Customer, VoC, NPS and Customer Insights |
+| Quality management | Customer support quality assurance and contact centre quality |
+
+For additional CX and process roles, start with Senior Manager, Senior Program Manager and Principal. A Manager, Lead or Team Manager title alone needs evidence of responsibility for strategy, a transformation, a budget or a roadmap at a wider scale. Head and Director titles get no extra weight. Director remains a stretch in the existing scoring rules. For applied AI, implementation, adoption, integration and consulting work can be relevant at several professional levels. Pure sales and research roles are outside this expansion.
+
+Explicit keyword searches and searches with no focus selected can still be broader. Existing matches may include more junior roles. Jobs from added sources cannot displace an existing copy during deduplication. New roles can change the total count and the first ten items in the email. The reading budget, location and language checks, Match, Fit and Win calculations, and 08:00 Berlin schedule are unchanged. More eligible postings can use more of the existing reading budget.
+
 ### Match, Fit and Win
 
 | Score | How the points add up | Main caps |
@@ -77,9 +94,39 @@ The optional email connection works on a hosted Render workspace with its HTTPS 
 
 ## Sources and limits
 
-The default configuration monitors 143 employer entries and five job feeds. Greenhouse, Ashby, Lever, SmartRecruiters, Personio XML, Workable, Recruitee, Teamtailor, SuccessFactors feeds, Workday public listings and selected employers use different connectors. The broad job feeds are Arbeitnow, Berlin Startup Jobs, Remotive, Jobicy and Arbeitsagentur. Coverage depends on public access and employer configuration. The list is not a guarantee of full market coverage. An empty successful search and a source failure are shown separately. **Search details** also shows which sources contributed new strong matches over the last seven days.
+The default configuration monitors 157 employer entries and eight job feeds. Greenhouse, Ashby, Lever, SmartRecruiters, Personio XML, Workable, Recruitee, Teamtailor, SuccessFactors feeds, Workday public listings and selected employers use different connectors. The job feeds are Arbeitnow, Berlin Startup Jobs, Remotive, Jobicy, Arbeitsagentur, Job Drop Berlin, GenauJobs and HV Capital Jobs. Optional providers are counted separately. Coverage depends on public access and employer configuration. The list is not a guarantee of full market coverage. An empty successful search and a source failure are shown separately. **Search details** also shows which sources contributed new strong matches over the last seven days.
 
 An employer is on the list only if it has a public job feed that one of these connectors can read. A Workday site must also allow robots in its `robots.txt`. If a Workday job is offered in several places, its list only says "13 Locations", so the app takes the main city from the address of the job. When a Workday site answers "too many requests", the app waits up to three times and then uses the pages it has. The source is marked as partial.
+
+### Additional sources
+
+| Source | Listing scope |
+| --- | --- |
+| Trade Republic, Vinted, Urban Sports Club | Greenhouse public listings |
+| Rasa, Scalable Capital, Zendesk | Ashby, German SmartRecruiters listings and Workday Berlin search respectively |
+| Just Eat Takeaway | German job index matched to published job links |
+| Klarna, Babbel | Published vacancy index and careers sitemap respectively |
+| Bolt, Foundever, Concentrix | Public positions pages, Berlin listing page and German job index respectively |
+| TTEC, Teleperformance | Published job sitemaps. Teleperformance locations must come from the posting |
+| Job Drop Berlin | Current operations, customer success, English AI and senior category pages |
+| GenauJobs | Public Berlin pages for customer success, operations, strategy and AI. No filtered queries or application links |
+| HV Capital Jobs | Recent portfolio jobs plus targeted job links from its sitemap. Sitemap leads need a verified company, title and location |
+
+Only public listings are used. Pages can be incomplete, move or stop responding. An index counts listings before location and role screening, including jobs outside Berlin. A title derived from a sitemap can trigger a detail check. With no confirmed location it cannot enter results. If a board exposes only a short language quotation, it can inform screening but cannot qualify as a full ad for scoring or an AI reading. Where possible, full detail fields are reused for one day.
+
+#### CX-01 validation and rollback
+
+Local checks on 30 December 2026 used [dcf3c55](https://github.com/ayhandemir7-LSSBB/CareerDesk/commit/dcf3c55db1a7a920455ab3532b09181815848eef) as the comparison. Each of the 17 new sources returned a public listing set. Results can overlap other sources, and the sample did not include private history.
+
+| Test | Result |
+| --- | --- |
+| New sources in isolation | 1,459 index entries including sitemap leads, two duplicate matches, 19 full postings and nine incomplete leads excluded by the existing language rules. Repeating the search with the same indexes and cached details returned identical records. |
+| Original source replay | Two runs across 148 local source slots with fictional listings. All 444 original jobs in each run retained their records, scores, tiers and relative order with the additional sources enabled. A second offline configuration with Stepstone simulated went from 149 to 166 sources, preserving all 447 original test jobs in both runs. |
+| Interface and search | All ten documented JavaScript invocations passed. With the fictional board, one daily and two manual report and email digests matched the baseline. The saved board was unchanged. |
+| Python | 197 passed, including 15 expansion tests. One private PDF comparison was skipped because its fixture was unavailable. The demo document test passed. |
+| Reading | Five mocked requests matched the baseline exactly. A second pass made zero additional requests. No paid calls, live email or production writes were used. |
+
+Before release, run CI on the review branch. After release, verify search coverage, saved data, the first scheduled digest and any increase in reading demand. If an existing result or its scores change on identical inputs, revert the CX-01 merge and redeploy the previous verified version. No storage migration or cache purge is needed. Keep the existing memory validation separate.
 
 ### Add a posting from a link
 

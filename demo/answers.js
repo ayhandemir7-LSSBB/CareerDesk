@@ -46,8 +46,9 @@ function demoServer(prepared, read) {
   }
   function report(kind, filters) {
     const known = new Set([...state.jobs, ...state.trash].map(job => job.url)), found = search.listings.filter(item => fits(item, filters));
-    const jobs = found.filter(({ job }) => !known.has(job.url)).map(({ job, source }) => ({
-      ...job, originSource: source, tags: job.tags.filter(tag => filters.focus.includes(tag)),
+    const jobs = found.filter(({ job }) => !known.has(job.url)).map(({ job, source, passes }) => ({
+      ...job, originSource: source, tags: (job.tags.some(tag => filters.focus.includes(tag)) ? job.tags : passes.focus)
+        .filter(tag => filters.focus.includes(tag)),
       new: kind === 'daily' ? job.published === day : !seen.has(job.url), first: kind === 'daily' ? job.published : day }));
     const asked = name => !filters.companies.length || filters.companies.includes(name) || search.catalog.boards.includes(name);
     const sources = search.sources.filter(({ name }) => asked(name)).map(({ week, ...source }) => {

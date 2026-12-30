@@ -39,3 +39,5 @@ frontend/github/plus/**
 !backend/reading.py
 !backend/assistant_prompt.md
 !frontend/assistant.js
+!backend/career_sources.py
+!backend/targeting.py
