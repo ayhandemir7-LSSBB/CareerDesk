@@ -14,6 +14,7 @@
 | See how the product grew | [Product history](docs/visuals/README.md#product-history) · [Measured changes](#what-improved-since-the-start) | [All four visuals](docs/visuals/README.md) · [Decision log](decisions/decision_log.md) |
 | Review the next steps | [Q1 roadmap](strategy/product_roadmap.md) · [Visual plan](docs/visuals/product_roadmap_q1_2027.webp) | [Open cards](board.md#open) · [Limits](#9-limits-and-next-steps) |
 | Assess a personal setup | [Running costs](#personal-setup-and-running-costs) · [ROI and risks](strategy/roi_risk_assessment.md) | [Data and privacy](#7-data-and-privacy) · [EU AI Act and GDPR](#risk-and-privacy-assessments) |
+| Review search memory | [Incident and benchmarks](docs/memory_reliability.md) | [Lifecycle tests](tests/test_memory.py) |
 | Explore the code | [Repository contents](#what-is-in-this-repository) · [Folder map](#8-repository-map) | [Tests](docs/setup_guide.md#run-the-checks) · [Approvals](decisions/decision_log.md#approvals) |
 
 I built Career Desk to answer a question I kept asking during my job search in Berlin. **Is this role worth an hour of tailoring?** I want to work in English without relocating. When a listing says “German is a plus,” I still want to see it. When it requires fluent German, I want to know before I start writing.

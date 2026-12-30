@@ -10,6 +10,7 @@ Status: To do > In progress > Review > Approved > Done. Only Ayhan sets Approved
 
 | ID | Card | Where | Status | Next step |
 | --- | --- | --- | --- | --- |
+| MEM-01 | Reduce daily search memory without changing results | [Measurements and rollback](docs/memory_reliability.md) | Review | Await approval, then verify seven consecutive daily searches. |
 | EVAL-02 | Test the new Fit on new roles | [docs/daily_search.md](docs/daily_search.md#the-ai-reading) | In progress | Golden set with the new readings first, then the roles that Ayhan saves or dismisses. Keep, adjust or go back on 17 January. |
 | AI-03 | Test the assistant with real applications | [docs/application_drafts.md](docs/application_drafts.md#the-assistant) | To do | Write five applications, note minutes, comments and wrong facts, then keep it, limit it or remove the key |
 | ROI-02 | Validate one-time delivery economics | [ROI scenarios](strategy/roi_risk_assessment.md) | To do | Check seller hours, update obligations, buyer costs and minutes saved in a controlled pilot before offering a price. |
