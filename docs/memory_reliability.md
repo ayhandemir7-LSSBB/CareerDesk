@@ -1,6 +1,6 @@
 # MEM-01 · Daily search memory review
 
-30 December 2026 · Review pending · Baseline [b0b2fdb](https://github.com/ayhandemir7-LSSBB/CareerDesk/commit/b0b2fdbefb8547695705a4662438e406ddca70b5)
+30 December 2026 · [Approved for release in #46](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/46) · Baseline [b0b2fdb](https://github.com/ayhandemir7-LSSBB/CareerDesk/commit/b0b2fdbefb8547695705a4662438e406ddca70b5)
 
 ## Define and measure
 
@@ -55,6 +55,6 @@ The standard suite passed 182 tests and skipped one private PDF check. That chec
 
 ## Control and rollback
 
-Approval and deployment are pending. Zero of seven production mornings validated. After approval, verify the live SHA, login, board counts, search status and a PDF download. For seven consecutive 08:00 searches record the date, idle and peak memory, post-search memory, CPU, completion and email times, selected and failed sources, checked jobs, duplicates, score gaps, AI requests and tokens, and restarts. Use Render metrics and logs, the existing reports and the digest. Record missing observations as unknown. Compare like-for-like inputs for parity. A sampled peak may miss a short spike. Restart the validation window after a failure.
+Release approved on 30 December after a second identical three-search replay. The first eligible morning is the day after deployment. At release, verify the live SHA, login, board counts, search status and a PDF download. For seven consecutive 08:00 searches record the date, idle and peak memory, post-search memory, CPU, completion and email times, selected and failed sources, checked jobs, duplicates, score gaps, AI requests and tokens, and restarts. Use Render metrics and logs, the existing reports and the digest. Record missing observations as unknown. Compare like-for-like inputs for parity. A sampled peak may miss a short spike. Restart the validation window after a failure.
 
 Stop rollout on missing sources, changed results for identical inputs, missing records, authentication failure, unexpected paid calls or another OOM. Restore the previous live deployment at b0b2fdb, then revert the merge through a reviewed PR. Keep the disk, cache, reading history, secrets and schedule intact. The previous reader accepts the new arrays. Verify the restored SHA, authentication, report and board counts before resuming validation.
