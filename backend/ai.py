@@ -74,10 +74,10 @@ TEXT, NUMBER, MAYBE = {"type": "string"}, {"type": "integer"}, {"type": ["string
 HIGHLIGHTS = {"type": "array", "items": _fields(text=TEXT, sources={"type": "array", "items": TEXT})}
 SKILLS = {"type": "array", "items": TEXT}
 # The model writes the fields in this order. The reply comes last, so it describes what was really written.
-DRAFTS = _fields(headline=MAYBE, summary=MAYBE, highlights=HIGHLIGHTS, skills=SKILLS, letter=MAYBE, outreach=MAYBE, reply=TEXT)
+DRAFTS = _fields(headline=MAYBE, summary=MAYBE, highlights=HIGHLIGHTS, skills=SKILLS, letter=MAYBE, reply=TEXT)
 # For "Create CV and letter": none of the parts can be left out.
 BOTH = _fields(headline=TEXT, summary=TEXT, highlights={**HIGHLIGHTS, "minItems": 4, "maxItems": 4}, skills=SKILLS,
-               letter=TEXT, outreach=MAYBE, reply=TEXT)
+               letter=TEXT, reply=TEXT)
 POSTING = _fields(vacancy={"type": "boolean"}, company=TEXT, title=TEXT, location=TEXT, first=NUMBER, last=NUMBER)
 REPORT = _fields(german=TEXT, english=TEXT)
 READING = _fields(must_haves={"type": "array", "items": _fields(
@@ -156,7 +156,7 @@ def tidy(text):
 
 
 def chat(request, name):
-    """One comment in the shared chat for the CV, the cover letter and the outreach message."""
+    """One comment in the shared chat for the CV and cover letter."""
     messages = [{"role": "assistant" if m["role"] == "assistant" else "user", "content": private(m["text"], name)}
                 for m in request["messages"]]
     if sum(m["role"] == "user" for m in messages) > 30:
@@ -179,7 +179,7 @@ def chat(request, name):
     return {"reply": line(answer["reply"]), "headline": line(answer["headline"]), "summary": line(answer["summary"]),
             "highlights": [{"text": line(h["text"]), "sources": h["sources"]} for h in answer["highlights"]],
             "skills": [line(text) for text in answer["skills"]],
-            "letter": signed(answer["letter"]), "outreach": signed(answer["outreach"])}
+            "letter": signed(answer["letter"])}
 
 
 def read_posting(text, name):

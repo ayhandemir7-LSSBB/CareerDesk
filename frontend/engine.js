@@ -63,7 +63,7 @@ const Desk=(()=>{
    return documents;
  }
  function validate(d){
-  let t=[d.tag,d.intro,...d.bullets,d.letter,d.contact].join('\n'),errors=[];
+  let t=[d.tag,d.intro,...d.bullets,d.letter].join('\n'),errors=[];
   if(!d.bullets.length||!d.tag.trim()||!d.intro.trim()||!d.letter.trim()||d.bullets.some(x=>!x.trim()))errors.push('Complete all document fields.');
   if(/\bL[4-7]\b|fully compliant|\$8B\b|—/i.test(t))errors.push('Remove internal levels, compliance guarantees, broad estimates or em dashes.');
   const sums=t.match(/\$[\d.,]+[kKMB]+\+?/g)||[];

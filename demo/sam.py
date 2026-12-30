@@ -461,14 +461,6 @@ I would welcome the opportunity to discuss how Cedar Works decides today who own
 
 Sincerely,
 Sam Taylor"""
-MESSAGE = """Hi [recipient],
-
-I saw the Operational Excellence Lead role at Cedar Works. In my current role I redesigned the customer service handoff so one agent owned each refund until it closed. Repeat contacts fell by 18% in the first quarter.
-
-{question}
-
-Best,
-Sam"""
 RETURNS = dict(sources=["returns"], text="Continuous improvement across service and fulfilment: led a Lean Six Sigma review of the returns process with "
                "warehouse and support teams, so customers received a decision in two days instead of five.")
 OWNER = dict(sources=["handoffs"], text="Clear ownership of repeat contacts: redesigned the customer service handoff so one agent owned each refund "
@@ -482,7 +474,7 @@ TRIAL = dict(sources=["trial", "profile-2"], text="Workflow automation tested wi
 NOTE = " This answer was prepared for the demo, nothing was sent."
 
 ANSWERED = "demo-cedar"
-NOTHING = dict(headline="", summary="", highlights=[], skills=[], letter="", outreach="")
+NOTHING = dict(headline="", summary="", highlights=[], skills=[], letter="")
 # The words in a comment and the answer to it. The first one that fits counts.
 ANSWERS = [
     ("create the cv", dict(
@@ -493,12 +485,6 @@ ANSWERS = [
                 "Supply. Redesigns handoffs together with support agents, warehouse teams and finance, using Lean Six Sigma and root cause analysis to "
                 "remove the reason for a repeat contact, with $5M in verified savings.",
         highlights=[RETURNS, OWNER, CAUSES, COACH], letter=LETTER)),
-    ("outreach message", dict(
-        reply="The message is short and ends with one question." + NOTE,
-        outreach=MESSAGE.format(question="Where do cases lose their owner in your team today?"))),
-    ("call", dict(
-        reply="The message now asks for a short call." + NOTE,
-        outreach=MESSAGE.format(question="Would you have time for a short call next week?"))),
     ("shorter", dict(
         reply="The letter is shorter now. I removed the paragraph about controls, because the CV already shows it." + NOTE,
         letter="\n\n".join(part for part in LETTER.split("\n\n") if not part.startswith("The second proof")))),

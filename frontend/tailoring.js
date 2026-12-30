@@ -464,11 +464,8 @@ const Tailoring = (() => {
     const greeting=company.length<=30&&/^[\p{L}\d .&'-]+$/u.test(company)?'Dear '+company+' Hiring Team,':'Dear Hiring Team,';
     const [match,...stories]=linked.length?middle(selected,linked,[example,next]):['',voice(example),voice(next)];
     const letter=[greeting,[opening,match].filter(Boolean).join(' '),...stories,plan,close,'Best regards,\n'+p.head[0]].filter(Boolean).join('\n\n');
-    const contact=['Hi [name],','I saw the '+title+' role at '+company+'. '+voice(example),
-      'Would you be open to a short conversation about '+(focus||'the team’s priorities')+'?',
-      'Best,\n'+p.head[0].split(' ')[0]].join('\n\n');
     const used=new Set();
-    return {tag,intro,letter,contact,bullets:selected.map(x=>highlight(x,used)),focus:lead.name,
+    return {tag,intro,letter,bullets:selected.map(x=>highlight(x,used)),focus:lead.name,
       tailoring:{version:2,posting:signature(j),point:lead.point,chosen:!!chosen,refs:selected.map(x=>x.id),...(linked.length?{needs:linked}:{}),
         sections:sectionsFor(p,analysis,selected,evidence.filter(x=>x.detail))}};
   }

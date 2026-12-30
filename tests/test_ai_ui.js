@@ -39,7 +39,7 @@ async function open(ai,replies=[],proof=evidence,limits={},more={}){
   tick:id=>{const x=q('[data-duplicate="'+id+'"]');x.checked=!x.checked;x.dispatchEvent(new w.Event('input',{bubbles:true}))}};
 }
 const editor=async page=>{page.q('nav [data-id="saved"]').click();await wait();await page.click('select','a1');await page.click('draft')};
-const nothing={reply:'',headline:'',summary:'',highlights:[],skills:[],letter:'',outreach:''};
+const nothing={reply:'',headline:'',summary:'',highlights:[],skills:[],letter:''};
 const highlights=[
  {text:'Fewer repeat contacts: designed a knowledge base for customer service.',sources:['a']},
  {text:'Survey analysis: used SQL and analytics to read customer experience scores.',sources:['b']},
@@ -53,6 +53,17 @@ async function withoutKey(){
  A.equal(page.d.querySelector('#draftChat'),null);A.equal(page.d.querySelector('.source'),null);
  await page.click('back');await page.click('back');await page.click('checkDuplicates');
  A.match(page.q('#duplicates').textContent,/written rules only/);page.w.close();
+}
+async function retiredField(){
+ const page=await open(true,[]);
+ await editor(page);
+ A.equal(page.d.querySelectorAll('[data-id="contact"],#contact,[data-act="chatOutreach"]').length,0);
+ const draft=D.draft(job,skilled,'',evidence);
+ A.ok(!Object.hasOwn(draft,'contact'));
+ draft.contact='ARCHIVED_PRIVATE_TEXT';
+ const payload=S.request(job,skilled,draft,evidence,[{role:'user',text:'Edit'}],'cv',false);
+ A.ok(!JSON.stringify(payload).includes(draft.contact));
+ page.w.close();
 }
 async function chat(){
  const invented=[{text:'Reporting: built Power BI reports for twelve teams at Contoso.',sources:['b']},{...highlights[1],sources:['nowhere']},...highlights.slice(2)];
@@ -159,21 +170,6 @@ async function internalNames(){
  A.match(q('.chatMessage:last-child').textContent,/The CV says “ReturnsBot”/);A.match(q('.chatChange').textContent,/Your CV is ready/);page.w.close();
 }
 // The outreach message uses the same chat. The first name and the recipient never leave the app.
-async function outreach(){
- const text='Hi [recipient],\n\nI saw the role at Cedar and used SQL there.\n\nBest,\nSample Applicant';
- const page=await open(true,[{...nothing,reply:'Short.',outreach:text},{...nothing,reply:'Shorter.',outreach:text.replace('there','before')}]);
- await editor(page);await page.click('tab','contact');
- const {q,click,type,sent,w}=page, last=()=>sent.findLast(x=>x.action==='chat');
- A.deepEqual([...page.d.querySelectorAll('#draftChat .actions button')].map(b=>b.textContent),['Send','Write message']);
- await click('chatOutreach');
- A.equal(last().open,'outreach message');A.match(last().draft,/Hi \[recipient\],/);A.ok(last().draft.endsWith('Best,\n[name]'));
- A.ok(q('#contact').value.startsWith('Hi [name],'));
- type('contact',q('#contact').value.replace('[name]','Julia'));type('chatText','Shorter');await click('chatSend');
- A.ok(!JSON.stringify(last()).includes('Julia'));A.ok(q('#contact').value.startsWith('Hi Julia,')&&q('#contact').value.includes('before'));
- let copied='';w.navigator.clipboard={writeText:async t=>{copied=t}};await click('copy','contact');A.equal(copied,q('#contact').value);
- await click('chatUndo','contact');A.ok(q('#contact').value.includes('there'));w.close();
-}
-// A better ATS match may change words, but never the structure of the CV.
 async function atsMatch(){
  const report=T.pack({format:'career-evidence-v1',projects:[{id:'h',name:'Reports',tags:[],claim:'Built a weekly Power BI report for five service teams.'}]});
  const better=['Service: knowledge base, contact centre','Analysis: SQL, Power BI'];
@@ -299,12 +295,12 @@ function checks(){
  const pack2=T.pack({format:'career-evidence-v1',projects:[row('q1','ReturnsBot · pilot'),row('q2','Care in a Box (EU) toolkit'),row('q3','Operating model · rollout'),row('q4','SOP · template'),row('q5','OpenDesk · public')]});
  const inText=(text,kinds=['letter'],allowed='OpenDesk',role=job)=>S.internal(role,profile,{...draft,letter:text},pack2,kinds,allowed).map(x=>x.name);
  A.deepEqual(inText('ReturnsBot and Care in a Box. Operating model, SOP and OpenDesk.'),['ReturnsBot','Care in a Box']);
- A.deepEqual(inText('ReturnsBot',['cv','contact']),[]);
+ A.deepEqual(inText('ReturnsBot',['cv']),[]);
  A.deepEqual(inText('ReturnsBot',['letter'],'',{...job,description:'You know ReturnsBot.'}),[]);
- for(const [kind,field] of [['cv',{tag:'ReturnsBot'}],['cv',{intro:'ReturnsBot'}],['cv',{bullets:['ReturnsBot']}],['contact',{contact:'ReturnsBot'}]])A.equal(S.internal(job,profile,{...draft,...field},pack2,[kind],'').length,1);
+ for(const [kind,field] of [['cv',{tag:'ReturnsBot'}],['cv',{intro:'ReturnsBot'}],['cv',{bullets:['ReturnsBot']}]])A.equal(S.internal(job,profile,{...draft,...field},pack2,[kind],'').length,1);
  A.ok(!S.complete({total:0,possible:[],gaps:[]})&&!S.complete({total:2,possible:['SAP'],gaps:[]})); // without known terms only the model can help
  A.deepEqual(says('Cedar','I have not worked with it. I use evidence.'),[]);
 }
-(async()=>{checks();await withoutKey();await chat();await format();await internalNames();await outreach();await atsMatch();await duplicates();await switchAndLimit();await reading();
- console.log("Assistant passed. No key, the switch, the monthly limit, one card, separate PDFs, corrections, undo, own edits, invented facts, employer's name, internal names, outreach, ATS match, errors, duplicates and drafts from the AI reading.");
+(async()=>{checks();await withoutKey();await retiredField();await chat();await format();await internalNames();await atsMatch();await duplicates();await switchAndLimit();await reading();
+ console.log("Assistant passed. No key, the switch, the monthly limit, one card, separate PDFs, corrections, undo, own edits, invented facts, employer's name, internal names, ATS match, errors, duplicates and drafts from the AI reading.");
 })().catch(err=>{console.error(err);process.exit(1)});

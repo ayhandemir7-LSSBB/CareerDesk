@@ -236,7 +236,7 @@ function guide(){
  q('#canvas').innerHTML=top('Swipe right on a page with a Back button to return. Refresh reloads Career Desk with your latest saved data.',false)+'<section class="guide">'+
  step(1,'Bring in a job','Use Add posting for a link or copied job text. Use Find jobs to search employer feeds and job boards. Choose a focus or start with your profile. Save your preferred filters under Daily search.',btn('add','Add posting','quiet')+btn('go','Find jobs','quiet','find'))+
  step(2,'Decide whether to apply','Choose a saved role. Check the original requirements and any language or location gaps. Shortlist a good fit or dismiss it. The match is a keyword guide. Check duplicates marks roles that you applied to before.',btn('go','See saved roles','quiet','saved'))+
- step(3,'Prepare your documents','Open the role and choose Prepare application. '+(ai?'Ask the assistant to write or change the CV and letter. Check the facts, then download each PDF.':'Review your evidence, edit the CV and letter, then download each PDF.')+' You can also copy a message for outreach.',btn('go','Find a saved draft','quiet','drafts')+btn('go','Explore projects','quiet','stories'))+
+ step(3,'Prepare your documents','Open the role and choose Prepare application. '+(ai?'Ask the assistant to write or change the CV and letter. Check the facts, then download each PDF.':'Review your evidence, edit the CV and letter, then download each PDF.'),btn('go','Find a saved draft','quiet','drafts')+btn('go','Explore projects','quiet','stories'))+
  step(4,'Record what happened','Apply on the employer’s site yourself. Set the role to Applied and save the date. Record replies or interviews in Applications. Only your private job summary can be emailed. Employers are never contacted.',btn('go','Track applications','quiet','active')+btn('go','Review your application log','quiet','analysis'))+
  step(5,'Check back','Follow-ups lists applications after seven days or on the date you choose. Check your inbox, then update the stage or schedule another review.',btn('go','See follow-ups','quiet','follow'))+'</section>';
 }
@@ -864,14 +864,14 @@ function capture(){
 function materials(){
  const j=active();
  const focus={'':'Automatic · match this posting',...Object.fromEntries(Desk.themes.map(t=>[t.name,t.name]))};
- const tabs={cv:'CV',letter:'Cover letter',contact:'Outreach'};
+ const tabs={cv:'CV',letter:'Cover letter'};
  // With the assistant on, each highlight shows the evidence behind it.
  const evidence=ai?Tailoring.sources(state.profile,state.evidence):[];
  const source=i=>{const x=Tailoring.sourceOf(draft.tailoring?.refs?.[i],evidence);return x?'<details class="source"><summary>Source · '+e(x.name)+'</summary><p>'+e(Tailoring.sourceText(x))+'</p></details>':''};
- q('#canvas').innerHTML='<div class="editor">'+goBack('Back to role')+'<h1>Application drafts</h1><p>'+e(j.company)+' · '+e(j.title)+'</p><section id="draftReview">'+draftingReport()+'</section><section class="draftPanel"><details class="regenerate"><summary>Change evidence focus · ' +e(draft.focus)+'</summary><p>Rebuilding replaces all three drafts. Save any edits you want to keep first.</p><div class="inline"><label>Evidence focus<select id="focus">'+opts(focus,draft.tailoring?.chosen?draft.focus:'')+'</select></label>'+btn('regenerate','Rebuild drafts')+'</div></details><div class="tabs"'+glide('drafts','Application documents')+'>'+Object.entries(tabs).map(([id,t])=>choice('tab',t,id,id===tab)).join('')+'</div>'+
+ q('#canvas').innerHTML='<div class="editor">'+goBack('Back to role')+'<h1>Application drafts</h1><p>'+e(j.company)+' · '+e(j.title)+'</p><section id="draftReview">'+draftingReport()+'</section><section class="draftPanel"><details class="regenerate"><summary>Change evidence focus · ' +e(draft.focus)+'</summary><p>Rebuilding replaces both drafts. Save any edits you want to keep first.</p><div class="inline"><label>Evidence focus<select id="focus">'+opts(focus,draft.tailoring?.chosen?draft.focus:'')+'</select></label>'+btn('regenerate','Rebuild drafts')+'</div></details><div class="tabs"'+glide('drafts','Application documents')+'>'+Object.entries(tabs).map(([id,t])=>choice('tab',t,id,id===tab)).join('')+'</div>'+
  (ai?Assistant.panel(chat,draft,tab,{e,btn}):paused?'<p class="hint">'+e(paused)+'</p>':'')+
  (tab==='cv'?input('tag','Headline',draft.tag)+input('intro','Executive summary',draft.intro,'',4)+draft.bullets.map((t,i)=>input('b'+i,'Highlight '+(i+1),t,'',3)+source(i)).join('')+'<details><summary>Review remaining CV sections</summary>'+Desk.pages(j,state.profile,draft).cv.slice(6+draft.bullets.length).map(r=>r.kind==='page'?'<hr>':'<p class="'+(r.kind==='section'?'eyebrow':'')+'">'+e(r.text)+'</p>').join('')+'</details>':input(tab,tabs[tab],draft[tab],'',tab==='letter'?18:10))+
- '<p>'+(tab==='contact'?'Personalise the message before sending it yourself.':'Check the facts before downloading. After you apply, return to the role and set its stage to Applied.')+'</p><div class="actions draftActions">'+btn('saveDraft','Save drafts','outline')+(tab==='contact'?btn('copy','Copy message','primary'):btn('pdf','Download '+(tab==='cv'?'CV':'letter')+' PDF','primary'))+'</div></section><details><summary>Original posting</summary><p class="posting">'+e(j.description)+'</p></details></div>';
+ '<p>'+'Check the facts before downloading. After you apply, return to the role and set its stage to Applied.</p><div class="actions draftActions">'+btn('saveDraft','Save drafts','outline')+btn('pdf','Download '+(tab==='cv'?'CV':'letter')+' PDF','primary')+'</div></section><details><summary>Original posting</summary><p class="posting">'+e(j.description)+'</p></details></div>';
 }
 function openJob(j){
  view=closed.includes(j.stage)?'closed':['new','shortlisted'].includes(j.stage)?'saved':'active';
@@ -1517,7 +1517,7 @@ async function duplicateAction(a,update){
  state=reply.state;ratings=reply.ratings;Desk.personalise(state.profile);ticked.clear();tracker();
  notice('Moved '+label+' to Trash. You can restore them under Your data.');
 }
-// One chat for all three documents. Changes appear in the fields. A PDF download or Save drafts stores them.
+// One chat for both documents. Changes appear in the fields. A PDF download or Save drafts stores them.
 async function chatAction(a,id,update){
  capture();
  const j=active(), p=state.profile, evidence=state.evidence;
@@ -1527,7 +1527,7 @@ async function chatAction(a,id,update){
    delete chat.before[id];materials();
    return notice('Previous version restored.');
  }
- const text={chatStart:Assistant.start,chatAts:Assistant.ats,chatOutreach:Assistant.outreach}[a]||val('chatText');
+ const text={chatStart:Assistant.start,chatAts:Assistant.ats}[a]||val('chatText');
  if(!text)throw Error('Write a comment first.');
  const messages=[...chat.messages,{role:'user',text}], create=a==='chatStart', score=()=>Assistant.keywords(j,p,draft,evidence);
  const show=()=>{
@@ -1547,7 +1547,7 @@ async function chatAction(a,id,update){
  const use=async answer=>{
    const open=[...Assistant.apply(draft,answer),...Assistant.checks(j,p,draft,evidence),...internal(false)];
    // The real PDF shows whether the CV still has two pages and the letter one.
-   for(const kind of changed())if(kind!=='contact')try{await api('pdf',{kind,rows:Desk.pages(j,p,draft)[kind]})}catch(err){open.push(err.message)}
+   for(const kind of changed())try{await api('pdf',{kind,rows:Desk.pages(j,p,draft)[kind]})}catch(err){open.push(err.message)}
    return open;
  };
  let problems=await use(reply);
@@ -1735,15 +1735,16 @@ async function action(a,id,update){
    return notice('Preview only. Save or download to replace your previous drafts.');
  }
  if(a==='regenerate'){
-   if(!confirm('Rebuild all three drafts for the selected focus? Saving will replace your previous drafts.'))return;
+   if(!confirm('Rebuild both drafts for the selected focus? Saving will replace your previous drafts.'))return;
    update('Rebuilding…');await ui.paint();
    draft=Desk.draft(active(),state.profile,val('focus'),state.evidence,asked(active()));if(ai)chat.before={};dirty=true;return materials();
  }
  if(a==='tab'){capture();tab=id;materials();q('.tabs .chosen').focus({preventScroll:true});return}
- if(['copy','pdf','saveDraft'].includes(a)){
+ if(['pdf','saveDraft'].includes(a)){
    capture();
-   if(a==='copy'){await navigator.clipboard.writeText(draft.contact);return notice('Message copied. Replace the name before sending.')}
    const j={...active(),draft:structuredClone(draft)};
+   // Preserve the retired field in old records even after a rebuild.
+   if(active().draft?.contact!==undefined)j.draft.contact=active().draft.contact;
    if(a==='pdf')return exportPdf(j,id||tab,true,update);
    await saveJob(j);return notice('Drafts saved.');
  }
@@ -1762,7 +1763,7 @@ root.addEventListener('click',async ev=>{
  const glide=ui.glideFrom(b),act=b.dataset.act;
  const labels={scan:'Starting search…',preview:'Evaluating…',reevaluate:'Checking…',ocr:'Reading…',
    extract:'Reading text…',post:'Saving…',scheduleSave:'Saving…',saveDraft:'Saving…',saveSkills:'Saving…',anDownload:'Preparing…',anWrite:'Writing…',
-   chatSend:'Writing…',chatStart:'Writing…',chatAts:'Writing…',chatOutreach:'Writing…',checkDuplicates:'Comparing…'};
+   chatSend:'Writing…',chatStart:'Writing…',chatAts:'Writing…',checkDuplicates:'Comparing…'};
  const update=label=>ui.working(trigger,label);
  busy=true;
  try{

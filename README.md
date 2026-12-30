@@ -131,7 +131,7 @@ Read across the illustrations for the customer journey. Read down the same numbe
 | --- | --- | --- |
 | 01 · Find a role | Find jobs | Search now, use the hosted 08:00 Berlin default or add a posting. The app filters and groups duplicates. |
 | 02 · Check the fit | Daily results and Saved roles | Compare Match, Fit and Win with the original requirements. **Check duplicates** points out possible repeats. You decide what to save or remove. |
-| 03 · Tailor your drafts | Prepare application | Choose up to four supported highlights. Edit the CV, letter and outreach message. AI help is optional. |
+| 03 · Tailor your drafts | Prepare application | Choose up to four supported highlights. Edit the CV and letter. AI help is optional. |
 | 04 · Check both PDFs | Download buttons | Review figures, download the two-page CV and one-page letter separately, then check both files. [If a check fails](docs/visuals/README.md#decision-map), edit the draft and retry. |
 | 05 · Apply yourself | Employer website | Upload and submit yourself. After confirmation, return and mark the role Applied with the actual date. |
 | 06 · Follow up | Follow-ups and Analysis | Check your inbox after seven days or on your chosen date. Record the outcome or schedule another review. |
@@ -216,7 +216,7 @@ Cedar Works wants fewer repeat customer contacts, so the letter uses Sam's refun
 ![The Cedar Works cover letter connects Sam's refund project to a proposed first step. Document readiness is 84 out of 100 and flags Power BI.](screenshots/04_cover_letter.png)
 
 - **CV:** up to four highlights from your career history and projects, on two pages.
-- **Cover letter and outreach:** relevant examples and what you could do first in the role. The letter fits one page.
+- **Cover letter:** relevant examples and what you could do first in the role. The letter fits one page.
 - **After the AI reading:** the highlights and the letter answer the must-haves of the posting by name. This uses the stored reading, so it costs nothing. A gap is listed for you and never written into the text.
 - **Document readiness:** an editing aid for skill coverage, evidence and repeated wording. It does not predict an employer's own system.
 
@@ -231,15 +231,15 @@ Cedar Works wants fewer repeat customer contacts, so the letter uses Sam's refun
 
 ### Change it in one chat
 
-With an OpenAI key, a chat appears below the tabs CV, Cover letter and Outreach. It knows my CV and letter format from a [readable file](backend/assistant_prompt.md): a headline in three parts, a summary of two sentences, four highlights with proof, and a one-page letter that starts with the employer's problem.
+With an OpenAI key, a chat appears below the tabs CV and Cover letter. It knows my CV and letter format from a [readable file](backend/assistant_prompt.md): a headline in three parts, a summary of two sentences, four highlights with proof, and a one-page letter that starts with the employer's problem.
 
-1. **Create CV and letter** writes both from the posting, its must-haves and the matching evidence. **Write message** does the same for the outreach message.
+1. **Create CV and letter** writes both from the posting, its must-haves and the matching evidence.
 2. The app checks the text and sends problems back once. What is left appears below the reply.
 3. Comment in plain words, for example "make it shorter". The comment is about the open tab.
 4. **Improve ATS match** works missing terms of the posting into the CV when the evidence proves them. If there are none, it changes nothing and names the gaps. The structure and the layout stay the same.
 5. Each finished document offers its own PDF, in black and white. **Undo** brings the previous version back.
 
-<img src="screenshots/08_assistant.png" width="620" alt="The chat sits below the tabs CV, Cover letter and Outreach. The assistant created both documents for Cedar Works and names Power BI as a gap without evidence. Below the reply, the CV and the letter each offer a PDF download.">
+<img src="screenshots/08_assistant.png" width="620" alt="The chat sits below the tabs CV and Cover letter. The assistant created both documents for Cedar Works and names Power BI as a gap without evidence. Below the reply, the CV and the letter each offer a PDF download.">
 
 *Sample reply, written for this picture.*
 

@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Setup guide](setup_guide.md) · [Daily search](daily_search.md)
 
-Choose **Prepare application** on a saved role with the full description. The editor ranks supported achievements from project examples, employment history and profile statements. It selects up to four distinct highlights for the two-page CV. Short descriptions and missing evidence trigger review. Project names, category labels and tags alone cannot qualify as achievements. The cover letter uses the strongest examples and proposes first steps related to the role. The editor also creates an outreach message. This first draft is written inside the private application and sends nothing to a job board or a language model.
+Choose **Prepare application** on a saved role with the full description. The editor ranks supported achievements from project examples, employment history and profile statements. It selects up to four distinct highlights for the two-page CV. Short descriptions and missing evidence trigger review. Project names, category labels and tags alone cannot qualify as achievements. The cover letter uses the strongest examples and proposes first steps related to the role. This first draft is written inside the private application and sends nothing to a job board or a language model.
 
 ## Built around the must-haves
 
@@ -32,18 +32,17 @@ These numbers show that the text follows the posting more closely. They do not s
 
 ## The assistant
 
-The assistant is optional. It appears right below the tabs CV, Cover letter and Outreach when the server has an OpenAI key ([setup](setup_guide.md#turn-on-the-assistant)). If you switch AI off or the [monthly limit](setup_guide.md#the-monthly-limit-and-the-switch) is reached, a sentence in its place says so, and you go on by hand. All three share one chat. A comment is about the document that is open, unless it names another one.
+The assistant is optional. It appears right below the tabs CV and Cover letter when the server has an OpenAI key ([setup](setup_guide.md#turn-on-the-assistant)). If you switch AI off or the [monthly limit](setup_guide.md#the-monthly-limit-and-the-switch) is reached, a sentence in its place says so, and you go on by hand. A comment is about the document that is open, unless it names another one.
 
 | Button | What it does |
 | --- | --- |
 | **Create CV and letter** | Writes both documents from the posting and the matching evidence |
 | **Send** | Changes what your comment asks for |
 | **Improve ATS match** | Adds terms of the posting that are missing in the CV and proven by your evidence. If there are none, it changes nothing, names the gaps and sends nothing. |
-| **Write message** | Writes a short outreach message |
 | **Download CV PDF**, **Download letter PDF** | Appear in the chat after a change, for the open document and for every document of the last reply. The download also saves the drafts. |
 | **Undo** | Brings back the version before the last reply. It asks first if you edited the text since then. |
 
-**What it can change.** The headline, the summary, the four highlights, the skill lines, the letter and the outreach message. Job history, education, certificates and awards are fixed. The skill lines must come back in the same number, with the same labels and a similar length. Otherwise the app keeps the old ones. Each highlight gets a capital letter at the start. After every change the app creates the real PDF once to test that the CV still has two pages and the letter one.
+**What it can change.** The headline, the summary, the four highlights, the skill lines, and the letter. Job history, education, certificates and awards are fixed. The skill lines must come back in the same number, with the same labels and a similar length. Otherwise the app keeps the old ones. Each highlight gets a capital letter at the start. After every change the app creates the real PDF once to test that the CV still has two pages and the letter one.
 
 **The format** is in [assistant_prompt.md](../backend/assistant_prompt.md), in plain text. Change that file to change how the documents are written. It contains one fictional example and no personal data. The PDFs keep the app's own layout and are always black and white.
 
@@ -62,7 +61,7 @@ If something is wrong, the app sends the list back once and the assistant correc
 
 The checks compare words. They cannot see an exaggerated sentence or a wrong connection between two true facts. In the first test with a real posting, one summary spread the years at one employer over two employers, and no check noticed it. Only the applicant can confirm the text.
 
-**What is sent.** The posting, the CV text without name and contact details, up to 20 matching examples, the must-haves of the AI reading with their proof, the current drafts, the open checks and the chat. The outreach message goes without the recipient's name and without your first name. Email addresses, phone numbers and links are removed, also from the posting. The chat stays in the browser tab. It ends when you leave the drafts and after 30 comments.
+**What is sent.** The posting, the CV text without name and contact details, up to 20 matching examples, the must-haves of the AI reading with their proof, the current drafts, the open checks and the chat. Email addresses, phone numbers and links are removed, also from the posting. The chat stays in the browser tab. It ends when you leave the drafts and after 30 comments.
 
 ## The skill lines of the CV
 
