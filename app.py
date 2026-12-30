@@ -50,6 +50,8 @@ STAGES = {"new", "shortlisted", "applied", "interview", "offer", "withdrawn", "r
 _GALLERY = ROOT / "frontend" / "github"
 PACKAGED_ALBUMS = ("spreekorb", "fix", "canyon", "podcast", "silver", "desk", "mapper", "worth")
 PACKAGED_COVERS = (*PACKAGED_ALBUMS, "plus")
+# The HTML component uses no gr.State. Authentication and the board live elsewhere.
+SESSION_CAPACITY = 64
 
 
 @lru_cache(maxsize=1)
@@ -66,7 +68,7 @@ def check_webp(view):
         raise ValueError("A private picture is missing or damaged.")
 
 
-@lru_cache(maxsize=9)
+@lru_cache(maxsize=1)
 def portfolio_images(album):
     if album == "plus":
         # The Plus repository is private. Keep its two demo views out of the
@@ -546,14 +548,14 @@ if __name__ == "__main__":
             print("Portfolio covers unavailable.", flush=True)
         if os.getenv("DESK_PLUS_MAP_WEBP") or os.getenv("DESK_PLUS_PLAYER_WEBP"):
             try:
-                views = portfolio_images("plus")
-                print(f"Portfolio ready with {len(views)} private demo images.", flush=True)
+                print(f"Portfolio ready with {len(portfolio_images('plus'))} private demo images.", flush=True)
             except ValueError:
                 print("Private portfolio images are missing or invalid.", flush=True)
     demo = make_app()
     search.launch()
     readings.launch()
     demo.launch(app_kwargs=site_icons.app_options(mail.route()),css=(ROOT / "frontend" / "style.css").read_text(), server_name="0.0.0.0" if CLOUD else "127.0.0.1",
+                state_session_capacity=SESSION_CAPACITY,
                 server_port=int(os.environ.get("PORT", "10000")) if CLOUD else None, share=False,
                 favicon_path=str(COMPASS), auth=auth, auth_message=LOGIN_MESSAGE,
                 inbrowser=not CLOUD and "--open" in sys.argv, blocked_paths=[str(DATA), str(ROOT / "private"), str(ROOT / ".build"), str(ROOT / ".git")],

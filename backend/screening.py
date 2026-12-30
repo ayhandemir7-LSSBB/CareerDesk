@@ -5,10 +5,19 @@ import unicodedata
 from functools import lru_cache
 
 
-@lru_cache(maxsize=20000)
 def clean(text):
+    # Reuse short phrases, without pinning both versions of entire postings.
+    if isinstance(text, str) and len(text) > 512:
+        return _normalize(text)
+    return _short(text)
+
+
+def _normalize(text):
     text = unicodedata.normalize("NFKD", str(text or "").casefold())
     return " ".join(re.findall(r"[a-z0-9]+", "".join(c for c in text if not unicodedata.combining(c))))
+
+
+_short = lru_cache(maxsize=20000)(_normalize)
 
 
 def lines(text):

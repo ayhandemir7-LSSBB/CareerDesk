@@ -226,6 +226,7 @@ class Search:
                 and prior['at'][:10]==clock().date().isoformat()
                 and self.read('delivery',{}).get('delivered')!=prior['at'][:10]):
             self.start('daily',sync=True)
+        del prior  # The long-lived loop must not pin the startup report.
         while True:
             try:self.tick(clock())
             except Exception: self.error='The daily search could not start. Check your settings.'
