@@ -465,6 +465,9 @@ def parsed_page(raw):
     try:
         yield soup
     finally:
+        # The document root may have no next_element, so decompose() on
+        # the root alone can leave entire child trees linked until cyclic GC.
+        soup.clear(decompose=True)
         soup.decompose()
 
 
