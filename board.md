@@ -23,6 +23,7 @@ Ayhan approved each pull request from #14 on in the chat. #1 to #13 were merged 
 
 | Merged | Pull request | Card | Decisions | Approved by Ayhan |
 | --- | --- | --- | --- | --- |
+| 30 Dec 2026 | #47 | [Senior service, process and applied AI discovery](docs/daily_search.md#additional-sources) and HTML cleanup (CX-01) | D56 | 30 Dec, merge and deploy after final checks |
 | 30 Dec 2026 | #46 | Reduce memory during searches and between sessions (MEM-01 implementation) | D55 | 30 Dec, merge and deploy after final checks |
 | 28 Dec 2026 | #45 | Five instead of three Stepstone words per working day (FIND-04) | D54 | 28 Dec, merge and deploy |
 | 28 Dec 2026 | #44 | Product history, aligned workflow, decision map, proposed roadmap and README index (DOC-05) | D53 | 28 Dec, commit, merge and deploy |

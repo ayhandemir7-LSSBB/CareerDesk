@@ -12,7 +12,7 @@ from urllib.robotparser import RobotFileParser
 import requests
 from io import BytesIO
 from backend.jobs import plain, BOARD
-from backend import screening, providers, german_boards, requirements
+from backend import screening, providers, german_boards, requirements, career_sources, targeting
 
 # Only the adapter needs to know a company's board identifier.
 BOARDS = {
@@ -37,7 +37,8 @@ BOARDS = {
     'Enpal':('Ashby','enpal'), 'Bosch':('SmartRecruiters','BoschGroup'),
 }
 BOARDS.update(providers.CATALOG)
-REGIONAL = ('Arbeitnow', 'Berlin Startup Jobs', 'Remotive', *providers.optional_sources())
+BOARDS.update(career_sources.EMPLOYERS)
+REGIONAL = ('Arbeitnow', 'Berlin Startup Jobs', 'Remotive', *providers.optional_sources(), *career_sources.BOARDS)
 FOCUS = {
     'Process excellence':r'process(?:es)?|business excellence|prozess\w*',
     'Operational excellence':r'(?:operational|operations|ops) excellence|operationalexcellence|op ex|opex|operative exzellenz|operationale exzellenz|betriebliche exzellenz|excellence (?:manager\w*|lead|specialist)',
@@ -187,7 +188,7 @@ def where(loc):
         regions.add(PLACES[3])
     return regions
 
-def match(j, filters):
+def match(j, filters, *, extra=None, pending_location=False):
     if not j.get('company') or not j.get('title') or not safe(j.get('url')): return
     regions=where(j['location'])
     if filters['companies'] and not any(norm(c)==norm(j['company']) or norm(j['company']).startswith(norm(c)+' ') for c in filters['companies']): return
@@ -197,7 +198,7 @@ def match(j, filters):
     phrases=[norm(x) for x in filters['keywords'].split(',') if norm(x)]
     text=title+' '+norm(j['company'])
     if phrases and not any(' '+k+' ' in ' '+text+' ' for k in phrases): return
-    if not regions.intersection(filters['places']) and not (j.get('snippet') and not j['location']):
+    if not pending_location and not regions.intersection(filters['places']) and not (j.get('snippet') and not j['location']):
         # A board can tag the office city even for a remote or location-flexible job.
         if not (PLACES[0] in filters['places'] or PLACES[2] in filters['places']):return
         evidence=(j.get('location') or '')+' '+(j.get('description') or '')
@@ -212,6 +213,7 @@ def match(j, filters):
         tags.extend(k for k in SPECIAL if k in filters['focus'] and k not in tags and
                     re.search(r'\b(?:'+FOCUS[k]+r')\b',body) and not
                     (k=='Operational excellence' and 'capex' in body and 'operational excellence' not in body))
+    if not tags and extra:tags.append(extra)
     if not tags and filters['focus']: return
     profile=bool(filters['focus']) and not phrases
     off_track=re.search(r'\b(software engineering|machine learning engineer|sales manager|growth marketing|marketing manager|online marketing|ad ops|programmatic operations|account manager|geo ai search|front end|back end)\b',title)
@@ -230,6 +232,26 @@ def match(j, filters):
     if re.search(r'\b(?:sales|revenue|marketing|finance|tax|people|hr|legal|ta|counsel|investments|accounting|trading|auditor|payroll|security|recruiting|talent acquisition|seo|banking)\b',title):score-=9
     # Workplace policy is applied once, after enrichment, by rate() and tier().
     return dict(j,tags=tags,rank=score)
+
+def candidate(job, filters, source, *, final=False):
+    """Keep earlier matches intact. New discoveries must meet the selected filters too."""
+    old = match(job, filters)
+    if old and source not in career_sources.NEW:
+        return old
+    title = norm(job['title'])
+    extra = targeting.extra_focus(title, filters['focus'])
+    pending = not final and bool(job.get('ref')) and not complete(job)
+    missing_place = pending and source in ('Teleperformance', 'HV Capital Jobs') and not job['location']
+    if not old and not (extra or missing_place):
+        return None
+    item = old or match(job, filters, extra=extra, pending_location=missing_place)
+    if not item:
+        return None
+    if not filters['keywords'] and filters['focus'] and not targeting.relevant(
+            title, norm(job.get('description', '')[:18000]), item['tags'], pending):
+        return None
+    return dict(item, _additional=True)
+
 
 def date(value):
     if isinstance(value,(int,float)):
@@ -358,7 +380,9 @@ def berlin_jobs():
                 if org:yield row(org.get_text(strip=True),anchor.get_text(' ',strip=True),'Berlin',link,'Berlin Startup Jobs',ref='page')
 
 def feed(source):
-    if source in providers.optional_sources():
+    if source in career_sources.SITES:
+        yield from career_sources.listings(source)
+    elif source in providers.optional_sources():
         yield from providers.additional(source)
     elif source=='Arbeitnow':
         for pg in range(1,7):
@@ -442,6 +466,7 @@ def cache_rows(path,source,now):
             if not rows: raise
             partial=True
             break
+    if not rows and source in career_sources.SITES:raise ValueError('Unreadable career index')
     if not rows and source in REGIONAL and source != 'Forwarded alerts':raise ValueError('Feed returned no usable listings')
     if source==german_boards.STEPSTONE:rows+=german_boards.earlier(file,rows)
     if not partial and source!='Forwarded alerts':
@@ -483,7 +508,7 @@ def run(path,filters,saved,progress=lambda done,total:None,phase=lambda name:Non
 
     def fetch(source):
         rows,reused,partial=cache_rows(cache,source,time.time())
-        filtered=[dict(r,originSource=source) for j in rows if (r:=match(j,filters))]
+        filtered=[dict(r,originSource=source) for j in rows if (r:=candidate(j,filters,source))]
         return dict(name=source,via=BOARDS.get(source,('Job board',))[0],count=len(rows),hits=len(filtered),
                     status='partial' if partial else 'cached' if reused else 'ok'),filtered
     progress(0,len(selected))
@@ -498,6 +523,15 @@ def run(path,filters,saved,progress=lambda done,total:None,phase=lambda name:Non
     # Only request details from trusted employer endpoints and only for matches.
     def enrich(j):
         if not j.get('ref') or len(j.get('description','').strip())>=180:return
+        if j['originSource'] in career_sources.SITES:
+            try:
+                fields = career_sources.cached_detail(cache, j)
+                if j.get('fromSitemap') and all(fields.get(k) for k in ('company', 'location', 'title')):
+                    j.pop('fromSitemap')
+                j.update(fields)
+            except Exception:
+                pass  # The final filter rejects unconfirmed scope or location.
+            return
         file=cache/(stable(j['url']+j.get('updated',''))+'.txt')
         try:
             if file.exists() and time.time()-file.stat().st_mtime<86400:
@@ -516,6 +550,20 @@ def run(path,filters,saved,progress=lambda done,total:None,phase=lambda name:Non
     with ThreadPoolExecutor(max_workers=3) as pool:
         for _ in completed(pool,enrich,(j for j in unique if j.get('ref')),6):
             pass
+    # Protect existing StepStone detail quotas and saved readings from additional leads.
+    additions = []
+    original = []
+    for job in matches:
+        if job.pop('_additional', False):
+            item = None if job.get('fromSitemap') else candidate(job, filters, job['originSource'], final=True)
+            if item:
+                item.pop('_additional', None)
+                additions.append(item)
+            else:
+                sources[job['originSource']]['hits'] -= 1
+        else:
+            original.append(job)
+    matches = original
     from .alerts import find_copy
     copies=[{'jobs':matches}]
     for item in matches:
@@ -530,11 +578,17 @@ def run(path,filters,saved,progress=lambda done,total:None,phase=lambda name:Non
     shown={}
     unique=[]
     mirrors={}
-    for j in sorted(matches,key=lambda j:(not bool(j.get('description')),j['source'] in REGIONAL,-j['rank'],j['url'])):
+    def order(j):
+        return (not bool(j.get('description')),j['source'] in REGIONAL,-j['rank'],j['url'])
+
+    # An additional feed must not replace the incumbent URL or its score evidence.
+    matches = sorted(original, key=order) + sorted(additions, key=order)
+    for position, j in enumerate(matches):
         keys=identities(j)
         duplicate=bool(seen.intersection(keys)) or bool(known_role(j,known))
         # A job feed repeats what the employer's own site already shows.
-        if j['source'] in REGIONAL:duplicate=duplicate or bool(known_role(j,shown))
+        if position >= len(original) or j['source'] in REGIONAL:
+            duplicate=duplicate or bool(known_role(j,shown))
         # Prefer the employer over a syndicated copy whose text differs only
         # in boilerplate. Distinct first-party requisitions stay independent.
         body=norm(j.get('description'))

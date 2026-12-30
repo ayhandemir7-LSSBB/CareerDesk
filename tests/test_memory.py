@@ -42,18 +42,30 @@ class MemoryTests(unittest.TestCase):
             self.assertEqual(len(submitted), 8)
             self.assertEqual(sorted([first, *results]), list(range(150)))
 
+    def test_parser_releases_nested_tags_in_every_top_level_fragment(self):
+        with providers.parsed_page("intro<article><b>Manager</b></article><!--gap--><p>Berlin</p>") as tree:
+            title = tree.b.get_text()
+            tags = [weakref.ref(tag) for tag in tree.find_all(True)]
+        self.assertEqual(title, "Manager")
+        self.assertEqual(len(tags), 3)
+        self.assertTrue(all(ref() is None for ref in tags))
+
     def test_parser_cleanup_on_failure_and_generator_close(self):
         with self.assertRaises(ValueError):
-            with providers.parsed_page("<article>demo</article>") as tree:
+            with providers.parsed_page("<article><b>demo</b></article>") as tree:
+                child = tree.b
                 raise ValueError()
         self.assertTrue(tree.decomposed)
+        self.assertTrue(child.decomposed)
         with patch.object(d, "download", side_effect=[b"User-agent: *\nAllow: /",
                 b'<a href="/en/jobs/123">Manager</a>']), patch.object(providers, "BeautifulSoup",
                 return_value=providers.BeautifulSoup('<a href="/en/jobs/123">Manager</a>', "html.parser")) as parser:
             jobs = d.careers("Zalando")
             self.assertEqual(next(jobs)["title"], "Manager")
+            anchor = parser.return_value.a
             jobs.close()
             self.assertTrue(parser.return_value.decomposed)
+            self.assertTrue(anchor.decomposed)
 
     def test_old_report_released_on_replacement(self):
         class Report(dict):
