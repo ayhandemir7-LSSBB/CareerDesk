@@ -10,7 +10,6 @@ Status: To do > In progress > Review > Approved > Done. Only Ayhan sets Approved
 
 | ID | Card | Where | Status | Next step |
 | --- | --- | --- | --- | --- |
-| CX-01 | Expand senior service, process and applied AI discovery | [Search coverage](docs/daily_search.md#additional-sources) | Review | Check the 14 employers, three feeds and replay results before release. Scoring stays unchanged. |
 | MEM-01 validation | Verify daily searches after #46 | [Measurements and rollback](docs/memory_reliability.md) | In progress | Check seven consecutive mornings before closing the incident. |
 | EVAL-02 | Test the new Fit on new roles | [docs/daily_search.md](docs/daily_search.md#the-ai-reading) | In progress | Golden set with the new readings first, then the roles that Ayhan saves or dismisses. Keep, adjust or go back on 17 January. |
 | AI-03 | Test the assistant with real applications | [docs/application_drafts.md](docs/application_drafts.md#the-assistant) | To do | Write five applications, note minutes, comments and wrong facts, then keep it, limit it or remove the key |
@@ -24,6 +23,7 @@ Ayhan approved each pull request from #14 on in the chat. #1 to #13 were merged 
 
 | Merged | Pull request | Card | Decisions | Approved by Ayhan |
 | --- | --- | --- | --- | --- |
+| 30 Dec 2026 | #47 | [Senior service, process and applied AI discovery](docs/daily_search.md#additional-sources) and HTML cleanup (CX-01) | D56 | 30 Dec, merge and deploy after final checks |
 | 30 Dec 2026 | #46 | Reduce memory during searches and between sessions (MEM-01 implementation) | D55 | 30 Dec, merge and deploy after final checks |
 | 28 Dec 2026 | #45 | Five instead of three Stepstone words per working day (FIND-04) | D54 | 28 Dec, merge and deploy |
 | 28 Dec 2026 | #44 | Product history, aligned workflow, decision map, proposed roadmap and README index (DOC-05) | D53 | 28 Dec, commit, merge and deploy |

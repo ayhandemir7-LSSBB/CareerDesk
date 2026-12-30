@@ -63,7 +63,7 @@ D1 to D12 were collected on 23 December 2026 from the commit messages, pull requ
 | D53 | 28 Dec 2026 | Publish [four static visuals](../docs/visuals/README.md) and a [proposed roadmap](../strategy/product_roadmap.md). Align six customer steps with their tool columns. Show four decisions on the overview and all eight on the separate map. Keep measured results distinct from future targets. (#44) |
 | D54 | 28 Dec 2026 | Search five of the eight Stepstone words per working day instead of three, so each word runs every one or two working days. Full ads stay at three a day. All eight words every day would need a paid Firecrawl plan. (#45) |
 | D55 | 30 Dec 2026 | MEM-01 (#46). Keep four source workers and all sources. Bound pending work, cache buffers and session retention. [Measurements and trade-offs](../docs/memory_reliability.md). |
-| D56 | 30 Dec 2026 | CX-01, in review. Extend [discovery](../docs/daily_search.md#senior-service-and-applied-ai-roles) across 14 employers and three boards. Keep prior matches, scoring and the Director stretch rule. Check scope for new CX and process roles and allow applied AI across relevant professional levels. |
+| D56 | 30 Dec 2026 | CX-01 (#47). Extend [discovery](../docs/daily_search.md#senior-service-and-applied-ai-roles) across 14 employers and three boards. Keep prior matches, scoring and the Director stretch rule. Check scope for new CX and process roles and allow applied AI across relevant professional levels. Release HTML descendants when each page closes. Keep batching and concurrency unchanged. |
 
 ## Approvals
 
@@ -102,3 +102,4 @@ Nothing goes live without a yes from Ayhan. With a pull request he also approves
 | 28 Dec 2026 | #44 | Commit, push, merge and deploy | Add the illustrated product history, current workflow, decision map and future roadmap to the repository with a linked index. No application behaviour changes. |
 | 28 Dec 2026 | #45 | Merge and deploy | Five Stepstone words a day (option B of 3). New ads should show up sooner without a paid Firecrawl plan. |
 | 30 Dec 2026 | #46 | Merge and deploy after final checks | P0 and P1 only. Keep the existing instance and all search sources. Verify seven consecutive production searches before closing the incident. |
+| 30 Dec 2026 | #47 | Merge and deploy after final review | Approve the 17-source expansion and immediate HTML cleanup. [Offline comparisons](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/47) preserved all 207 results across seven refreshes. Production memory validation remains open under MEM-01. |
