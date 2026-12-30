@@ -1,5 +1,5 @@
 """Public vacancies. Network destinations are fixed, never taken from posting URLs."""
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -10,7 +10,7 @@ from urllib.parse import urlsplit, parse_qs, urljoin
 from urllib.robotparser import RobotFileParser
 
 import requests
-from bs4 import BeautifulSoup
+from io import BytesIO
 from backend.jobs import plain, BOARD
 from backend import screening, providers, german_boards, requirements
 
@@ -244,11 +244,11 @@ def download(url,limit=16000000,**query):
     with requests.get(url, params=query, timeout=(8,12), allow_redirects=False, stream=True,
                       headers={'User-Agent':'CareerDesk/1.0 (personal job search)'}) as r:
         if r.status_code!=200: raise ValueError('Source unavailable')
-        buf=bytearray()
+        buf=BytesIO()
         for part in r.iter_content(65536):
-            buf.extend(part)
-            if len(buf)>limit: raise ValueError('Feed too large')
-        return bytes(buf)
+            buf.write(part)
+            if buf.tell()>limit: raise ValueError('Feed too large')
+        return buf.getvalue()
 
 def get(url,**kwargs): return json.loads(download(url,**kwargs))
 
@@ -275,22 +275,22 @@ def careers(company):
     used=set()
     for path in pages:
         if not rules.can_fetch('CareerDesk',site+path):break
-        html=BeautifulSoup(download(site+path,5000000),'html.parser')
-        before=len(used)
-        for anchor in html.select('a[href]'):
-            url=urljoin(site,anchor['href'])
-            if url in used or not url.startswith(site):continue
-            bits=list(anchor.stripped_strings)
-            if not bits:continue
-            if company=='Zalando':
-                if not re.match(r'^/en/jobs/\d+',urlsplit(url).path):continue
-                loc='Berlin'
-            else:
-                if '/job/?jobid=' not in url:continue
-                loc=', '.join(bits[1:-1] or bits[1:])
-                if not loc:continue
-            used.add(url)
-            yield row(company,bits[0],loc,url,'Employer site',ref='page')
+        with providers.parsed_page(download(site+path,5000000)) as html:
+            before=len(used)
+            for anchor in html.select('a[href]'):
+                url=urljoin(site,anchor['href'])
+                if url in used or not url.startswith(site):continue
+                bits=list(anchor.stripped_strings)
+                if not bits:continue
+                if company=='Zalando':
+                    if not re.match(r'^/en/jobs/\d+',urlsplit(url).path):continue
+                    loc='Berlin'
+                else:
+                    if '/job/?jobid=' not in url:continue
+                    loc=', '.join(bits[1:-1] or bits[1:])
+                    if not loc:continue
+                used.add(url)
+                yield row(company,bits[0],loc,url,'Employer site',ref='page')
         if len(used)==before:break
     if not used:raise ValueError('No readable postings')
 
@@ -349,13 +349,13 @@ def berlin_jobs():
     rules.parse(download(site+'robots.txt',300000).decode('utf-8','replace').splitlines())
     for path in ('operations/','product-management/','skill-areas/business-development/'):
         if not rules.can_fetch('CareerDesk',site+path):continue
-        soup=BeautifulSoup(download(site+path,2500000),'html.parser')
-        for anchor in soup.select('h4 a[href]'):
-            link=urljoin(site,anchor['href'])
-            card=anchor.find_parent('li') or anchor.find_parent('article')
-            if not card or not link.startswith(site):continue
-            org=card.select_one('a[href*="/companies/"], a[href*="/company/"], a[class*="company"]')
-            if org:yield row(org.get_text(strip=True),anchor.get_text(' ',strip=True),'Berlin',link,'Berlin Startup Jobs',ref='page')
+        with providers.parsed_page(download(site+path,2500000)) as soup:
+            for anchor in soup.select('h4 a[href]'):
+                link=urljoin(site,anchor['href'])
+                card=anchor.find_parent('li') or anchor.find_parent('article')
+                if not card or not link.startswith(site):continue
+                org=card.select_one('a[href*="/companies/"], a[href*="/company/"], a[class*="company"]')
+                if org:yield row(org.get_text(strip=True),anchor.get_text(' ',strip=True),'Berlin',link,'Berlin Startup Jobs',ref='page')
 
 def feed(source):
     if source in providers.optional_sources():
@@ -390,11 +390,43 @@ def replace(path,raw):
         os.fsync(t.fileno())
     os.replace(t.name,path)
 
+def compressed_rows(rows):
+    # Still a JSON array for previous releases and StepStone's earlier().
+    # Separating groups lets us decode only a small part of a large feed at once.
+    with BytesIO() as raw:
+        with gzip.GzipFile(fileobj=raw, mode='wb', compresslevel=2) as stream:
+            stream.write(b'[\n')
+            for start in range(0,len(rows),32):
+                if start:
+                    stream.write(b',\n')
+                group=json.dumps(rows[start:start+32],ensure_ascii=False)
+                stream.write(group[1:-1].encode())
+            stream.write(b']')
+        return raw.getvalue()
+
+def read_rows(file):
+    with gzip.open(file,'rb') as stream:
+        first=stream.readline()
+        if first!=b'[\n':
+            return json.loads(first+stream.read())  # Earlier single-line entries.
+        rows=[]
+        for line in stream:
+            if line.endswith(b',\n'):
+                rows.extend(json.loads(b'['+line[:-2]+b']'))
+            elif line.endswith(b']') and not stream.read(1):
+                if rows and line==b']':
+                    break
+                rows.extend(json.loads(b'['+line))
+                return rows
+            else:
+                break
+        raise ValueError('Incomplete source cache')
+
 def cache_rows(path,source,now):
     ttl={'Remotive': 21600,'Berlin Startup Jobs': 7200,'Arbeitnow': 3600,**german_boards.cache_seconds()}.get(source,1200)
     file=path/(stable(source+str(BOARDS[source]) if source in BOARDS else source)+'.gz')
     if file.exists() and now-file.stat().st_mtime<ttl:
-        try:return json.loads(gzip.decompress(file.read_bytes())),True,False
+        try:return read_rows(file),True,False
         except (ValueError,OSError,EOFError):pass
     rows=[]
     partial=False
@@ -413,8 +445,25 @@ def cache_rows(path,source,now):
     if not rows and source in REGIONAL and source != 'Forwarded alerts':raise ValueError('Feed returned no usable listings')
     if source==german_boards.STEPSTONE:rows+=german_boards.earlier(file,rows)
     if not partial and source!='Forwarded alerts':
-        replace(file,gzip.compress(json.dumps(rows,ensure_ascii=False).encode(),compresslevel=2))
+        replace(file,compressed_rows(rows))
     return rows,False,partial
+
+def completed(pool, task, items, window):
+    """Refill a small window as tasks finish, without waiting for a slow batch."""
+    items=iter(items)
+    pending=set()
+    while True:
+        while len(pending)<window:
+            try:
+                item=next(items)
+            except StopIteration:
+                break
+            pending.add(pool.submit(task,item))
+        if not pending:
+            return
+        done,pending=wait(pending,return_when=FIRST_COMPLETED)
+        while done:
+            yield done.pop().result()
 
 def run(path,filters,saved,progress=lambda done,total:None,phase=lambda name:None):
     cache=path/'sources'
@@ -426,22 +475,23 @@ def run(path,filters,saved,progress=lambda done,total:None,phase=lambda name:Non
     sources={}
     matches=[]
     def collect(source):
+        # A failed Future would retain its traceback, including the response.
+        try:
+            return fetch(source)
+        except Exception:
+            return dict(name=source,via=BOARDS.get(source,('Job board',))[0],status='failed',count=0,hits=0), []
+
+    def fetch(source):
         rows,reused,partial=cache_rows(cache,source,time.time())
         filtered=[dict(r,originSource=source) for j in rows if (r:=match(j,filters))]
         return dict(name=source,via=BOARDS.get(source,('Job board',))[0],count=len(rows),hits=len(filtered),
                     status='partial' if partial else 'cached' if reused else 'ok'),filtered
     progress(0,len(selected))
     with ThreadPoolExecutor(max_workers=4) as pool:
-        futures={pool.submit(collect,name):name for name in selected}
-        for f in as_completed(futures):
-            name=futures[f]
-            try:
-                meta,found=f.result()
-                checked+=meta['count']
-                matches.extend(found)
-                sources[name]=meta
-            except Exception:
-                sources[name]=dict(name=name,via=BOARDS.get(name,('Job board',))[0],status='failed',count=0,hits=0)
+        for meta,found in completed(pool,collect,selected,8):
+            checked+=meta['count']
+            matches.extend(found)
+            sources[meta['name']]=meta
             progress(len(sources),len(selected))
     unique=sorted(matches,key=lambda j:(-j['rank'],j['url']))
     phase('details')
@@ -464,7 +514,8 @@ def run(path,filters,saved,progress=lambda done,total:None,phase=lambda name:Non
             j.update(match(j,filters) or {})
         except Exception:pass  # Keep a usable source link even if details failed.
     with ThreadPoolExecutor(max_workers=3) as pool:
-        list(pool.map(enrich, [j for j in unique if j.get('ref')]))
+        for _ in completed(pool,enrich,(j for j in unique if j.get('ref')),6):
+            pass
     from .alerts import find_copy
     copies=[{'jobs':matches}]
     for item in matches:

@@ -8,7 +8,7 @@ import re
 import ssl
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit, parse_qs, urlencode, unquote
-from bs4 import BeautifulSoup
+from .providers import parsed_page
 from .screening import clean
 
 DOMAINS = {
@@ -105,12 +105,12 @@ def parse_message(raw):
         return
     text = body.get_content()
     if body.get_content_type() == "text/html":
-        soup = BeautifulSoup(text, "html.parser")
-        for a in soup.select("a[href]")[:120]:
-            container = a.find_parent(["li", "article", "td", "p", "div"]) or a
-            j = extract(a["href"], a.get_text(" ", strip=True), container.get_text(" ", strip=True)[:350])
-            if j:
-                yield j
+        with parsed_page(text) as soup:
+            for a in soup.select("a[href]")[:120]:
+                container = a.find_parent(["li", "article", "td", "p", "div"]) or a
+                j = extract(a["href"], a.get_text(" ", strip=True), container.get_text(" ", strip=True)[:350])
+                if j:
+                    yield j
     else:
         for m in re.finditer(r"https://[^\s<>]+", text):
             ctx = text[max(0, m.start() - 120) : m.start()].strip()

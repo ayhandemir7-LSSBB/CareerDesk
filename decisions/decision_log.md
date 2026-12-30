@@ -62,6 +62,7 @@ D1 to D12 were collected on 23 December 2026 from the commit messages, pull requ
 | D52 | 27 Dec 2026 | Assess release ecdc821 for private use and a proposed one-time personalised installation. The buyer controls the workspace, pays ongoing costs and can opt into AI using their own key. Prices, retention periods and ROI are illustrative. No live settings changed. (#43) |
 | D53 | 28 Dec 2026 | Publish [four static visuals](../docs/visuals/README.md) and a [proposed roadmap](../strategy/product_roadmap.md). Align six customer steps with their tool columns. Show four decisions on the overview and all eight on the separate map. Keep measured results distinct from future targets. (#44) |
 | D54 | 28 Dec 2026 | Search five of the eight Stepstone words per working day instead of three, so each word runs every one or two working days. Full ads stay at three a day. All eight words every day would need a paid Firecrawl plan. (#45) |
+| D55 | 30 Dec 2026 | MEM-01 (#46). Keep four source workers and all sources. Bound pending work, cache buffers and session retention. [Measurements and trade-offs](../docs/memory_reliability.md). |
 
 ## Approvals
 
@@ -99,3 +100,4 @@ Nothing goes live without a yes from Ayhan. With a pull request he also approves
 | 27 Dec 2026 | #43 | Merge documentation after checks | Complete the three assessments for personal use and paid handover. No compliance certification, product changes or deployment. |
 | 28 Dec 2026 | #44 | Commit, push, merge and deploy | Add the illustrated product history, current workflow, decision map and future roadmap to the repository with a linked index. No application behaviour changes. |
 | 28 Dec 2026 | #45 | Merge and deploy | Five Stepstone words a day (option B of 3). New ads should show up sooner without a paid Firecrawl plan. |
+| 30 Dec 2026 | #46 | Merge and deploy after final checks | P0 and P1 only. Keep the existing instance and all search sources. Verify seven consecutive production searches before closing the incident. |

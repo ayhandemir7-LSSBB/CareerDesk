@@ -5,6 +5,7 @@ lead to any public page: read_page() starts there and open_page() holds the safe
 """
 
 import base64
+from contextlib import contextmanager
 import ipaddress
 import json
 import os
@@ -456,34 +457,45 @@ def standard_data(soup, url, company):
             )
 
 
+@contextmanager
+def parsed_page(raw):
+    """Only plain values leave the parser. Break tree cycles even on early return."""
+    soup = BeautifulSoup(raw, "html.parser")
+    del raw
+    try:
+        yield soup
+    finally:
+        soup.decompose()
+
+
 def page_data(raw, url, company):
     from .discovery import row
 
-    soup = BeautifulSoup(raw, "html.parser")
-    for job in standard_data(soup, url, company):
-        return job
-    title = soup.select_one('h1, [data-careersite-propertyid="title"]')
-    loc = soup.select_one(
-        '[data-careersite-propertyid="location"],.jobLocation,.job-location,[itemprop=jobLocation]'
-    )
-    body = soup.select_one(
-        '[data-careersite-propertyid="description"],[itemprop=description],.job-description,.jobdescription,.job-body,article,main'
-    )
-    if not body or not title or len(body.get_text(strip=True)) < 180:
-        raise ValueError("Full description unavailable. Paste the vacancy text or choose a screenshot.")
-    for node in body.select("nav,footer,script,style,form,aside"):
-        node.decompose()
-    text = body.get_text("\n", strip=True)
-    if company == "GEA":
-        text = text.split("Related jobs")[0]
-    return row(
-        company,
-        title.get_text(" ", strip=True),
-        loc.get_text(" ", strip=True) if loc else "",
-        url,
-        "Employer site",
-        text,
-    )
+    with parsed_page(raw) as soup:
+        for job in standard_data(soup, url, company):
+            return job
+        title = soup.select_one('h1, [data-careersite-propertyid="title"]')
+        loc = soup.select_one(
+            '[data-careersite-propertyid="location"],.jobLocation,.job-location,[itemprop=jobLocation]'
+        )
+        body = soup.select_one(
+            '[data-careersite-propertyid="description"],[itemprop=description],.job-description,.jobdescription,.job-body,article,main'
+        )
+        if not body or not title or len(body.get_text(strip=True)) < 180:
+            raise ValueError("Full description unavailable. Paste the vacancy text or choose a screenshot.")
+        for node in body.select("nav,footer,script,style,form,aside"):
+            node.decompose()
+        text = body.get_text("\n", strip=True)
+        if company == "GEA":
+            text = text.split("Related jobs")[0]
+        return row(
+            company,
+            title.get_text(" ", strip=True),
+            loc.get_text(" ", strip=True) if loc else "",
+            url,
+            "Employer site",
+            text,
+        )
 
 
 def public_page(link):
@@ -678,14 +690,14 @@ def site_name(soup):
 def page_text(raw):
     """The text of a page in lines, the way a person reads it."""
     # Mark where a block starts and ends before the tags disappear.
-    soup = BeautifulSoup(BLOCKS.sub(b"\1\\g<0>", raw), "html.parser")
-    top = [soup.title.get_text() if soup.title else "", site_name(soup)]
-    for tag in soup.select("script,style,noscript,svg,nav,footer,select,title"):
-        tag.decompose()
-    # Two neighbouring words need a space. "Berater" and "*in" do not.
-    text = re.sub(r"(?<=\w)\0+(?=\w)", " ", soup.get_text("\0")).replace("\0", "")
-    lines = (" ".join(line.split()) for line in [*top, *text.split("\1")])
-    return "\n".join(line for line in lines if line)
+    with parsed_page(BLOCKS.sub(b"\1\\g<0>", raw)) as soup:
+        top = [soup.title.get_text() if soup.title else "", site_name(soup)]
+        for tag in soup.select("script,style,noscript,svg,nav,footer,select,title"):
+            tag.decompose()
+        # Two neighbouring words need a space. "Berater" and "*in" do not.
+        text = re.sub(r"(?<=\w)\0+(?=\w)", " ", soup.get_text("\0")).replace("\0", "")
+        lines = (" ".join(line.split()) for line in [*top, *text.split("\1")])
+        return "\n".join(line for line in lines if line)
 
 
 def read_page(link, assistant=None):
@@ -709,29 +721,29 @@ def read_page(link, assistant=None):
     job = greenhouse_ad([url, link], boards + site_names(url))
     if job:
         return job
-    soup = BeautifulSoup(raw, "html.parser")
-    clean = soup.select_one('link[rel="canonical"][href]')
-    clean = clean["href"] if clean else ""
-    if urlsplit(clean)[:2] == urlsplit(url)[:2] and listing_numbers(clean) & listing_numbers(url):
-        url = clean  # the same page without tracking codes
-    jobs = list(standard_data(soup, url, ""))
-    if len({job["title"] for job in jobs}) > 1:
-        raise ValueError("This link leads to several jobs. Open one of them and copy its link.")
-    job = jobs[0] if jobs else row("", "", "", url, "Employer site")
-    if NO_EMPLOYER.fullmatch(job["company"].strip()):
-        job["company"] = site_name(soup)
-    for key in ("company", "title", "location"):
-        job[key] = " ".join(plain(job[key]).split())
-    if len(job["description"]) < 180:
-        job["description"] = ""
-    if all(job[key] for key in ("company", "title", "location", "description")):
-        return job
-    if not assistant:
-        if not job["description"] and soup.select_one('[itemtype*="JobPosting"]'):
-            return page_data(raw, url, "")  # an older way to label the same data
-        if not job["description"]:
-            raise ValueError("This page does not label its job data." + PASTE)
-        return job
+    with parsed_page(raw) as soup:
+        clean = soup.select_one('link[rel="canonical"][href]')
+        clean = clean["href"] if clean else ""
+        if urlsplit(clean)[:2] == urlsplit(url)[:2] and listing_numbers(clean) & listing_numbers(url):
+            url = clean  # the same page without tracking codes
+        jobs = list(standard_data(soup, url, ""))
+        if len({job["title"] for job in jobs}) > 1:
+            raise ValueError("This link leads to several jobs. Open one of them and copy its link.")
+        job = jobs[0] if jobs else row("", "", "", url, "Employer site")
+        if NO_EMPLOYER.fullmatch(job["company"].strip()):
+            job["company"] = site_name(soup)
+        for key in ("company", "title", "location"):
+            job[key] = " ".join(plain(job[key]).split())
+        if len(job["description"]) < 180:
+            job["description"] = ""
+        if all(job[key] for key in ("company", "title", "location", "description")):
+            return job
+        if not assistant:
+            if not job["description"] and soup.select_one('[itemtype*="JobPosting"]'):
+                return page_data(raw, url, "")  # an older way to label the same data
+            if not job["description"]:
+                raise ValueError("This page does not label its job data." + PASTE)
+            return job
     text = page_text(raw)
     if len(text) < 180 and not job["description"]:
         raise ValueError("The site sent no readable text. The ad may be offline, or the page works only in a browser." + PASTE)

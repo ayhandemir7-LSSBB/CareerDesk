@@ -121,7 +121,13 @@ class Readings:
             self.facts = d.stable("|".join(numbered_facts(board["profile"], 2026)))
             self.seen["board"] = board["revision"]
         if report and self.seen.get("daily") != report["at"]:
-            self.daily = {key(job): job for job in self.search.decorate(report)["jobs"] if job["tier"] in ("strong", "review", "other")}
+            # step() computes fresh scores. Do not retain the decorated report's
+            # evidence in the queue or mutate the search result.
+            self.daily = {
+                key(job): {k: v for k, v in job.items() if k != "scores"}
+                for job in self.search.decorate(report)["jobs"]
+                if job["tier"] in ("strong", "review", "other")
+            }
             self.seen["daily"] = report["at"]
 
     def step(self):
