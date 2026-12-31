@@ -119,6 +119,65 @@ async function lists(){
  await click('go','active');await click('go','all');assert.match(button('select','b').textContent,/Äpfel <img src=x>Project Manager <b>x<\/b>/);assert.equal(d.querySelector('.list :is(img,strong *)'),null);
 }
 
+// Follow-ups: one change for several roles, with the rules of the single edit, one save and Undo.
+async function several(){
+ const role=(id,company,stage,date,next,more)=>({id,company,title:'Process Manager',stage,date,next,note:'',location:'Berlin',url:'',source:'Manual',description:'We look for a kind person.',fit:'',win:'',...more});
+ const jobs=[role('a','Birch','applied','2025-03-01','',{note:'Called once.'}),role('b','Cedar','interview','2025-02-05','2025-02-20',{furthest:4}),
+  role('c','Dune','shortlisted','','2025-03-02'),role('d','Elm <img src=x>','applied','2025-03-03',''),role('e','Fig','applied','2025-03-04','2099-01-01'),role('f','Grove','rejected','2025-03-05','2025-03-12')];
+ let saves=[],refuse='';
+ const load=async()=>{
+  saves=[];w.server={command:async data=>{
+   if(data.action==='load')return {state:{profile,revision:0,jobs:structuredClone(jobs)},ratings:{}};
+   assert.equal(data.action,'save');if(refuse)return {error:refuse};
+   assert.equal(data.expected,saves.length);saves.push(structuredClone(data.state.jobs));return {revision:data.expected+1,ratings:{}};
+  }};
+  w.element.innerHTML='<div id="career-desk"></div>';open();await step();await click('go','follow');
+ };
+ const saved=id=>saves.at(-1).find(j=>j.id===id), first=id=>jobs.find(j=>j.id===id), fire=(node)=>node.dispatchEvent(new w.Event('input',{bubbles:true}));
+ const set=(key,value)=>{const node=el('[data-bulk='+key+']');node.value=value;fire(node)}, tick=id=>{const box=el('[data-pick='+id+']');box.checked=!box.checked;fire(box)};
+ const boxes=()=>[...d.querySelectorAll('[data-pick]')].map(x=>x.dataset.pick+(x.checked?'':'-')).join(' '), label=()=>button('bulkSave').textContent, gone=act=>assert.equal(d.querySelector('[data-act='+act+']'),null,act);
+ const only=(...ids)=>['a','b','c','d'].filter(id=>!ids.includes(id)).forEach(tick), message=()=>el('#notice').textContent;
+
+ // The button is only in Follow-ups. Then every row is a tick box, and all of them are ticked.
+ await load();for(const list of ['saved','active','all']){await click('go',list);gone('bulkStart')}
+ await click('go','follow');assert.equal([...d.querySelectorAll('.row')].map(x=>x.dataset.id).join(' '),'b c a d');
+ await click('bulkStart');assert.equal(boxes(),'b c a d');assert.equal(label(),'Save for 4 roles');gone('select');gone('more');gone('bulkStart');assert.equal(d.querySelector('.list img'),null);
+ // Nothing chosen or nothing ticked: no save, and the page says what is missing.
+ await click('bulkSave');assert.match(message(),/Choose a date or a stage, or write a note first/);
+ await click('bulkAll');assert.equal(boxes(),'b- c- a- d-');assert.equal(label(),'Save for 0 roles');assert.equal(button('bulkAll').textContent,'Tick all');
+ set('next','2099-02-01');await click('bulkSave');assert.match(message(),/Tick at least one role first/);assert.equal(saves.length,0);
+ // Only roles in view change. The filter keeps the ticks, and a new drawing keeps the chosen date.
+ await click('bulkAll');tick('b');assert.equal(label(),'Save for 3 roles');choose('stage','applied');assert.equal(label(),'Save for 2 roles');choose('stage','offer');
+ choose('stage','applied');await click('clearFilters');assert.equal(boxes(),'b- c a d');assert.equal(el('[data-bulk=next]').value,'2099-02-01');
+ // A refused save changes nothing and leaves the fields as they are.
+ refuse='Your board changed in another tab.';await click('bulkSave');assert.match(message(),/another tab/);assert.equal(label(),'Save for 3 roles');refuse='';
+ // One save for all. The other records stay exactly as they were.
+ await click('bulkSave');assert.equal(saves.length,1);
+ for(const id of ['a','c','d'])assert.equal(saved(id).next,'2099-02-01');for(const id of ['b','e','f'])assert.deepEqual(saved(id),first(id));
+ for(const id of ['a','c','d'])assert.deepEqual([saved(id).stage,saved(id).date,saved(id).note,saved(id).logChanges],[first(id).stage,first(id).date,first(id).note,undefined]);
+ assert.equal([...d.querySelectorAll('.row')].map(x=>x.dataset.id).join(' '),'b');assert.match(el('.axRange').textContent,/^3 roles changed\.Undo$/);assert.match(message(),/Saved for 3 roles/);
+ await click('bulkUndo');assert.equal(saves.length,2);assert.deepEqual(saves[1],jobs);gone('bulkUndo');assert.equal([...d.querySelectorAll('.row')].length,4);
+ // Stage and note together. The furthest stage stays, and the log gets a line for each role.
+ await click('bulkStart');only('a','b');set('stage','rejected');set('note',' No reply. ');await click('bulkSave');
+ assert.deepEqual([saved('a').note,saved('b').note,saved('b').furthest],['Called once.\nNo reply.','No reply.',4]);
+ assert.deepEqual([saved('a').logChanges[0].summary,saved('b').logChanges[0].summary],['Applied → Rejected','Interview → Rejected']);assert.deepEqual(saved('d'),first('d'));
+ // Undo is there until something else is saved.
+ await click('go','saved');await click('go','follow');button('bulkUndo');await click('select','d');await click('later');gone('bulkUndo');
+ // The furthest stage only goes up. Leaving the page closes the change without a save.
+ await load();await click('bulkStart');only('a','b');set('furthest','3');await click('bulkSave');assert.deepEqual([saved('a').furthest,saved('b').furthest],[3,4]);
+ await click('bulkStart');set('stage','offer');await click('go','active');await click('go','follow');gone('bulkSave');assert.equal(saves.length,1);
+ await click('bulkStart');assert.equal(el('[data-bulk=stage]').value,'');await click('bulkCancel');gone('bulkSave');
+ // The same change in the single edit gives the same record, also the date of a saved role that becomes Applied.
+ for(const [id,stage] of [['a','interview'],['b','offer'],['c','applied'],['d','withdrawn'],['c','new']]){
+  const facts=()=>{const {next,note,date,furthest,logChanges}=saved(id);return {next,note,date,furthest:furthest||0,logChanges,stage:saved(id).stage}};
+  await load();await click('select',id);el('#stage').value=stage;el('#next').value='2099-03-01';await click('track');const single=facts();
+  await load();await click('bulkStart');only(id);assert.equal(label(),'Save for 1 role');set('stage',stage);set('next','2099-03-01');await click('bulkSave');assert.deepEqual(facts(),single,id+' '+stage);
+ }
+ assert.equal(saved('c').stage,'new');
+ // Nothing is due: no button.
+ jobs.splice(0,4);await load();gone('bulkStart');assert.match(el('.empty').textContent,/up to date/);
+}
+
 (async()=>{
  open();
  el('.sk-jobs');start();await step();
@@ -232,6 +291,6 @@ async function lists(){
  assert.equal(d.querySelector('.sk-scores'),null);
  assert.equal(button('preview').getAttribute('aria-busy'),null);
  assert.match(el('#notice').textContent,/Preview failed/);
- await lists();
- console.log('Passed switches, sorting, filters with counts, menu navigation, score previews, progress and retries.');
+ await lists();await several();
+ console.log('Passed switches, sorting, filters with counts, one change for several roles, menu navigation, score previews, progress and retries.');
 })().catch(err=>{console.error(err);process.exitCode=1}).finally(()=>w.close());

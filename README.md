@@ -287,7 +287,7 @@ One posting is not a measurement. Five real applications come next, with minutes
 
 **Saved roles**, **Applications** and **Follow-ups** can be sorted by date, score, employer or next review and filtered by category, stage and score. Each filter says how many roles it would show.
 
-Set the stage to **Applied**. **Follow-ups** brings the role back after seven days. **Analysis** compares volume, scores and outcomes by period and employer.
+Set the stage to **Applied**. **Follow-ups** brings the role back after seven days. **Change several** gives many roles the same review date, stage, furthest stage or note in one step. Every role in the list is ticked at first, you untick the ones that stay as they are, and **Undo** takes the change back. **Analysis** compares volume, scores and outcomes by period and employer.
 
 The **Caseworker report** opens with a message for the job centre, German first and English below: applications per month, current status, interviews by stage and role areas. The app counts every number. With an OpenAI key, a short note about courses or job fairs becomes a paragraph in both languages. I change what I like, copy the message and send it myself. Scores and employer names stay out.
 

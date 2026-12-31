@@ -16,6 +16,7 @@ Status: To do > In progress > Review > Approved > Done. Only Ayhan sets Approved
 | ROI-02 | Validate one-time delivery economics | [ROI scenarios](strategy/roi_risk_assessment.md) | To do | Check seller hours, update obligations, buyer costs and minutes saved in a controlled pilot before offering a price. |
 | AIA-02 | Generated text and provider duties | [EU AI Act assessment](compliance/eu_ai_act_compliance.md) | To do | Confirm the provider role, first-use notice and Article 50 marking through PDF export. Reassess before expanding access. |
 | GDPR-02 | GDPR scope and impact assessment | [Privacy actions](compliance/gdpr_documentation.md#resolve-the-scope-of-ai-scoring-first) | To do | Resolve personal-use scope and German list item 11 before AI scoring. Verify processor terms and transfers, approve retention periods and test deletion across copies. |
+| LIST-02 | One change for several roles in Follow-ups: review date, stage, furthest stage and a note | [README](README.md#5-follow-up-and-learn) | Review | Ayhan reviews #53. |
 
 ## Done
 

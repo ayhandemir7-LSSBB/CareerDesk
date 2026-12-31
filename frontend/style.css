@@ -65,7 +65,8 @@ body:has(#career-desk),.gradio-container:has(#career-desk) { background:#f6f7f5!
 #career-desk .queue,#career-desk .list { padding:0; overflow:hidden }
 #career-desk .task,#career-desk .row { width:100%; justify-content:flex-start; min-height:77px; padding:17px 24px; gap:16px; border:0; border-bottom:1px solid #e8edea; border-radius:0; text-align:left; font-weight:400 }
 #career-desk :is(.task,.row):last-child { border-bottom:none }
-#career-desk :is(.task,.row):hover { background:#f7fbf9 }
+#career-desk :is(.task,.row,.pick):hover { background:#f7fbf9 }
+#career-desk :where(.pick) .row { display:flex; align-items:center }
 #career-desk :is(.task,.row)>svg { margin-left:auto; color:#81908e }
 #career-desk .description { min-width:0; flex:1 }
 #career-desk .description strong { display:block; font-size:16px; font-weight:620; letter-spacing:-.2px; margin-bottom:3px }
@@ -588,6 +589,9 @@ body:has(#career-desk),.gradio-container:has(#career-desk) { background:#f6f7f5!
 #career-desk .jobRow {display:flex;align-items:center;padding-right:14px;border-bottom:1px solid #e8edea}
 #career-desk .jobRow:last-child {border-bottom:0}
 #career-desk .jobRow .row {flex:1;min-width:0;border:0;padding-right:14px}
+/* Follow-ups: a row with a tick box while several roles are changed. */
+#career-desk .pick {margin:0;padding-left:18px;font-weight:450;cursor:pointer}
+#career-desk .pick input {appearance:auto;flex:none;width:20px!important;height:20px;min-height:0!important;margin:0!important;padding:0;accent-color:#087864}
 #career-desk .jobRow .status {min-width:100px}
 #career-desk .jobRow .rating {overflow-wrap:normal}
 #career-desk button.more {

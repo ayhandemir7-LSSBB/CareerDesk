@@ -56,6 +56,11 @@ async function visit(phone){
  await click('[data-act=checkDuplicates]');await click('[data-act=tickDuplicates]');await click('[data-act=trashDuplicates]');
  await go('saved');A.match(text('nav [data-id=saved] small'),/6/);
 
+ // One change for several follow-ups, and Undo.
+ await go('follow');const late=text('nav [data-id=follow] small');A.ok(Number(late)>1);await click('[data-act=bulkStart]');
+ const day=q('[data-bulk=next]');day.value='2027-01-15';day.dispatchEvent(new w.Event('input',{bubbles:true}));await click('[data-act=bulkSave]');
+ A.match(text('nav [data-id=follow] small'),/^0$/);await click('[data-act=bulkUndo]');A.equal(text('nav [data-id=follow] small'),late);
+
  // The report of the unchanged applications, the portfolio and the messages of the demo.
  await go('analysis');await click('[data-act=anPreview]');
  A.match(q('#anMessage').value,/^Guten Tag,[^]*- Verschickt: 14 Bewerbungen an 14 Arbeitgeber\n[^]*Kind regards\nSam Taylor$/);A.doesNotMatch(q('#anMessage').value,/Jobmessen/);
