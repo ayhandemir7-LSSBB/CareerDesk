@@ -4,6 +4,8 @@
 
 **27 December 2026** · Berlin, Germany · Single-user edition · [Release ecdc821](https://github.com/ayhandemir7-LSSBB/CareerDesk/tree/ecdc82174023bf6b6b79b4c6f5fe91d9ca35c58f)
 
+**Update 31 December 2026** · The processing register and the deletion parts now describe [release 8eb1baa](https://github.com/ayhandemir7-LSSBB/CareerDesk/tree/8eb1baaaffaae004b366550bc8bd1cae209f2350), with the new drafting tools ([#48](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/48)). The rating and the legal analysis were not changed.
+
 This is a project assessment. It makes no certification or legal compliance claim.
 
 ## Moderate for one private user
@@ -21,13 +23,16 @@ The buyer normally controls their own workspace. Test legitimate interests (Art.
 ### Processing register for the current release
 
 **Workspace**  
-The signed-in owner keeps CV facts, applications, contacts, notes, drafts and reports in desk.json on a persistent Render disk in Frankfurt. Project pictures stay separate. Login attempts are limited. Board exports are unencrypted. Imported postings can be reused for a day. The Arbeitsagentur cache covers 90 days.
+The signed-in owner keeps CV facts, applications, contacts, notes, drafts and reports in desk.json on a persistent Render disk in Frankfurt. Project pictures stay separate. So do the imported CV master and case studies, in knowledge.json. The board backup leaves both files out. Login attempts are limited. Board exports are unencrypted. Imported postings can be reused for a day. The Arbeitsagentur cache covers 90 days.
 
 **Background AI**  
 When enabled, the app sends eligible posting text and CV facts to OpenAI without a chat click. Changed facts can trigger another reading. The server stores extracts, evidence and scores in readings.json, capped at 2,000 entries by count, with no age limit identified.
 
 **On-demand AI**  
-Chat sends posting text, career evidence, drafts and conversation. Import can send pasted or OCR text. Duplicate review uses role metadata and short excerpts. The caseworker feature sends the designated note. The tab holds the chat between calls.
+A request starts only with a click. **Create cover letter only** sends the posting and three to five matching examples. **Create CV and letter** and **Improve ATS match** send the posting, CV text, the drafts, up to 20 matching examples and check results. With an imported CV master, the CV text comes from it. If a check fails, the app sends one automatic correction with the first answer. Add posting can send pasted text, OCR text or the text of a job page. Duplicate review uses role metadata and short excerpts. The caseworker feature sends the designated note.
+
+**Private portfolio chat**  
+Questions and matching run in the browser. They send nothing to OpenAI, and no request contains the case studies. An excerpt that is used becomes part of the draft, so saving stores it in desk.json and in later backups. After such an edit the OpenAI buttons pause for that draft. Text that is pasted into a draft by hand can still be sent.
 
 **Search and mail**  
 Sites see queries or link requests. Optional Firecrawl handles public Stepstone searches. Google Apps Script sends summaries to the owner. The separate optional alert reader checks mail from the last seven days in read-only mode. The public demo uses fictional records.
@@ -37,7 +42,7 @@ Sites see queries or link requests. Optional Firecrawl handles public Stepstone 
 
 **Sources** · [GDPR](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng) · [OpenAI data controls](https://developers.openai.com/api/docs/guides/your-data) · [Render snapshots](https://render.com/docs/disks)
 
-**Evidence** · [Hosting](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/ecdc82174023bf6b6b79b4c6f5fe91d9ca35c58f/render.yaml) · [Login](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/ecdc82174023bf6b6b79b4c6f5fe91d9ca35c58f/app.py#L480-L511) · [Readings](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/ecdc82174023bf6b6b79b4c6f5fe91d9ca35c58f/backend/reading.py#L116-L155) · [Assistant](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/ecdc82174023bf6b6b79b4c6f5fe91d9ca35c58f/frontend/assistant.js#L49-L69) · [Search](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/ecdc82174023bf6b6b79b4c6f5fe91d9ca35c58f/docs/daily_search.md) · [Mail](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/ecdc82174023bf6b6b79b4c6f5fe91d9ca35c58f/backend/mailer.py)
+**Evidence** · [Hosting](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/ecdc82174023bf6b6b79b4c6f5fe91d9ca35c58f/render.yaml) · [Login](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/ecdc82174023bf6b6b79b4c6f5fe91d9ca35c58f/app.py#L480-L511) · [Readings](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/ecdc82174023bf6b6b79b4c6f5fe91d9ca35c58f/backend/reading.py#L116-L155) · [Assistant](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/8eb1baaaffaae004b366550bc8bd1cae209f2350/frontend/assistant.js#L39-L77) · [Private files](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/8eb1baaaffaae004b366550bc8bd1cae209f2350/app.py#L369-L419) · [Search](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/ecdc82174023bf6b6b79b4c6f5fe91d9ca35c58f/docs/daily_search.md) · [Mail](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/ecdc82174023bf6b6b79b4c6f5fe91d9ca35c58f/backend/mailer.py)
 
 ## Resolve the scope of AI scoring first
 
@@ -55,7 +60,7 @@ Confirm the roles of Render, OpenAI, Google, the alert provider and Firecrawl. V
 The current owner’s choice of standard processing (D32) does not cover buyers or third parties. The app sends `store=false`. OpenAI normally excludes API data from training, but abuse logs can persist for up to 30 days or longer if legally required. Verify each account’s terms and region.
 
 **04 · Retention**  
-Proposed policy. Review closed roles after six months and erase unneeded records. Remove unnecessary contact notes within 30 days of closure. Encrypt exports and replace or delete them after 30 days. Keep required proof separately for its documented purpose. Test deletion across Trash, readings, caches, email, exports and restored snapshots. Purging a role leaves its AI reading intact.
+Proposed policy. Review closed roles after six months and erase unneeded records. Remove unnecessary contact notes within 30 days of closure. Encrypt exports and replace or delete them after 30 days. Keep required proof separately for its documented purpose. Test deletion across Trash, readings, private files, caches, email, exports and restored snapshots. Purging a role leaves its AI reading intact. The app can replace knowledge.json, but it has no button to delete it. The owner has to remove it from the disk.
 
 ### If GDPR applies
 
@@ -90,7 +95,7 @@ Use separate buyer-controlled hosting, credentials, data folder and email settin
 ### Deletion and access checks
 
 **Separate copies**  
-Trash allows recovery. Purge removes a board record but leaves separate readings, caches, downloaded backups and mail. Board backups include Trash. Project images have their own file. Document deletion and snapshot expiry separately for each store.
+Trash allows recovery. Purge removes a board record but leaves separate readings, caches, downloaded backups and mail. Board backups include Trash. Project images have their own file, and so do the imported CV master and case studies. Document deletion and snapshot expiry separately for each store.
 
 **Verify erasure**  
 In an isolated test, track a fictional contact through a draft, reading and export. Purge the role, inspect each store and restore a test snapshot offline. Reapply deletions before restoring service. Record survivors and expiry dates. This deletion test remains open.

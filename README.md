@@ -27,7 +27,7 @@ I built Career Desk to answer a question I kept asking during my job search in B
 | AI | Optional. With your own OpenAI API key, GPT-6 Luna can read postings in the background, compare requirements with CV evidence, help with drafts and spot duplicates. Without a key, the app uses rules and templates. |
 | Who decides | The app recommends and drafts. I check the facts and submit every application myself. |
 | Data | My board stays in a private folder, never in this repository. |
-| Status on 27 December 2026 | Live for my own search. A [one-time personal setup](#personal-setup-and-running-costs) is under consideration. The [board](board.md) tracks what still needs to be verified before a sale. |
+| Status on 31 December 2026 | Live for my own search. A [one-time personal setup](#personal-setup-and-running-costs) is under consideration. The [board](board.md) tracks what still needs to be verified before a sale. |
 
 ![Today shows Sam's next step, the Cedar Works role, with Match 87, Fit 88 and a high Win. Below it are one follow-up, two saved roles and one active application.](screenshots/01_today.png)
 
@@ -65,7 +65,7 @@ I built Career Desk to answer a question I kept asking during my job search in B
 
 [![Eight milestones from the first private tracker through daily search, optional AI and the current workspace.](docs/visuals/product_history.webp)](docs/visuals/README.md#product-history)
 
-The [product history](docs/visuals/README.md#product-history) traces eight milestones from 17 to 27 December 2026. Each row below uses its own baseline. The first build scanned up to eight Greenhouse boards manually. The first scheduled search covered 36 employers. The latest expansion took that list from 118 to 143, a 21% increase.
+The [product history](docs/visuals/README.md#product-history) traces eight milestones from 17 to 27 December 2026. Each row below uses its own baseline. The first build scanned up to eight Greenhouse boards manually. The first scheduled search covered 36 employers. Later expansions took that list from 118 to 143 and then to 157, together a 33% increase.
 
 | Area | Before | Now | Improvement |
 | --- | --- | --- | --- |
@@ -79,7 +79,7 @@ The [product history](docs/visuals/README.md#product-history) traces eight miles
 | **CV:** proven must-haves that a highlight answers | 96 of 182 | 152 of 182 | 58% more ([#39](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/39)) |
 | **Letter:** too similar to another letter | 64 of 103 | 19 of 103 | 70% fewer ([#39](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/39)) |
 | **Add posting:** job pages it can read | 4 of 42 | 40 of 42 | 10 times as many ([#25](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/25)), in the live test [31 of 34](docs/daily_search.md#add-a-posting-from-a-link) |
-| **Quality:** Python tests | [4](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/fff45f7/test_app.py) at first | 176, on each push | 44 times as many ([tests](tests)) |
+| **Quality:** Python tests | [4](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/fff45f7/test_app.py) at first | 203, on each push | 51 times as many ([tests](tests)) |
 
 The original scoring rules ordered 81% of strong versus long-shot pairs correctly. [Revised rules](decisions/decision_log.md#decisions) reached 93%, then [the final blend](docs/daily_search.md#the-ai-reading) reached 98%. That is a gain of 17 percentage points overall, including 5 points from the final blend over the revised rules.
 
@@ -99,7 +99,7 @@ The [proposed Q1 2027 roadmap](strategy/product_roadmap.md) starts with testing 
 | 2 | Assistant, optional | [Format and writing rules](backend/assistant_prompt.md), [connection](backend/ai.py), [checks](frontend/assistant.js), [monthly limit](backend/budget.py), [AI reading](backend/reading.py) | Live, in testing |
 | 3 | Guides | [Setup](docs/setup_guide.md), [daily search](docs/daily_search.md), [application drafts](docs/application_drafts.md) | Done |
 | 4 | Demo page and usage video | [demo](demo/README.md), [invented data](data) | Live |
-| 5 | Automated tests | [tests](tests), [how to run them](docs/setup_guide.md#run-the-checks) | 176 Python tests and 10 interface checks, run on every push |
+| 5 | Automated tests | [tests](tests), [how to run them](docs/setup_guide.md#run-the-checks) | 203 Python tests and 10 interface checks, run on every push |
 | 6 | Board and decisions | [board.md](board.md), [decision log](decisions/decision_log.md), [approvals](decisions/decision_log.md#approvals) | Current |
 | 7 | ROI and risks | [strategy](strategy/roi_risk_assessment.md) | One-time setup model, buyer scenarios and risk register. Actual returns remain unmeasured. |
 | 8 | EU AI Act and GDPR | [EU AI Act](compliance/eu_ai_act_compliance.md), [GDPR](compliance/gdpr_documentation.md) | Assessed for one user. Follow-up checks open. |
@@ -115,7 +115,10 @@ The [proposed Q1 2027 roadmap](strategy/product_roadmap.md) starts with testing 
 | 24 December | The assistant: one chat for the CV, letter and message, ATS match, separate PDFs, duplicate check. Then the fixes after the first real test. |
 | 25 December | Portfolio with two tabs. GitHub shows nine projects, now with the Net Worth Tracker. Career projects get covers, one-page summaries and process maps from a private file. The daily search uses more search words, finds AI deployment roles and reads German requirements more exactly. Add posting opens almost any public job page instead of a fixed list of sites. |
 | 26 December | A [demo](#try-the-demo) for everyone, with the real screens and an invented applicant. It runs in the browser, on a phone or a laptop. The side menu and the save bar now stay in view, and a missing line in the process maps is back. Fields have larger text on phones, so that an iPhone does not zoom in and stay there. |
-| 27 December | **Caseworker report** opens with a finished message in German and English: applications per month, current status, interviews by stage and role areas. A short note becomes a paragraph in both languages. Fit misreads fewer must-haves, and half of it now comes from an AI reading of each posting, line by line. The highlights and the letter answer the must-haves of the posting by name. The daily search covers 143 employers. The lists of roles can be sorted and filtered. You can switch AI off or set a monthly budget. The [assessments](#risk-and-privacy-assessments) now cover private use and a proposed paid handover. |
+| 27 December | **Caseworker report** opens with a finished message in German and English: applications per month, current status, interviews by stage and role areas. A short note becomes a paragraph in both languages. Fit misreads fewer must-haves, and half of it now comes from an AI reading of each posting, line by line. The highlights and the letter answer the must-haves of the posting by name. The daily search covers 143 employers. The lists of roles can be sorted and filtered. You can switch AI off or set a monthly budget. B2B and similar terms no longer block a PDF. A Refresh button and a swipe to go back help on a phone. The [assessments](#risk-and-privacy-assessments) now cover private use and a proposed paid handover. |
+| 28 December | [Four visuals](docs/visuals/README.md), the quick index and a [proposed roadmap](strategy/product_roadmap.md). Stepstone is searched for five words per working day instead of three. |
+| 30 December | The server ran out of memory during the search at 08:00 and restarted by itself. The search now works in smaller steps and needs less memory ([incident and tests](docs/memory_reliability.md)). 14 more employers, three more job boards and [new search rules](docs/daily_search.md#senior-service-and-applied-ai-roles) for senior service, process and applied AI roles. |
+| 31 December | [Private portfolio chat](#private-portfolio-chat-and-optional-ai-drafting) in the browser, without AI. A private 2027 CV with three highlights. The cover letter can be written on its own. The outreach message is gone. A new sign-in page with a Berlin panorama, which also fits a phone. |
 
 The [board](board.md) lists every pull request with its approval, and the [decision log](decisions/decision_log.md) gives the reasons.
 
@@ -350,6 +353,7 @@ These are planning estimates. AI is billed by usage. Optional search services co
 - **The optional morning email** goes to your own Google account. The sender cannot read your inbox. The separate optional [alert reader](docs/daily_search.md#optional-job-alerts) reads recent messages from a dedicated mailbox.
 - **Backups** are readable files that include Trash. Encrypt them and keep them out of GitHub. Purging a role leaves its separate AI reading in storage.
 - **Pictures of your career projects** are in a second private file on the same disk. No draft and no model uses them.
+- **Your private CV and case studies** are in a third private file on the same disk, outside the board backup. Case studies are not part of a request to a model. The CV text can be, when you press **Create CV and letter** or **Improve ATS match**.
 - **The demo page** holds invented data only and has no connection to my board. What you do there stays in your browser until you close the page. GitHub hosts it and [records the IP addresses of visitors](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) for security.
 
 ### Risk and privacy assessments
