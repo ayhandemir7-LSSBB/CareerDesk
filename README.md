@@ -58,6 +58,7 @@ I built Career Desk to answer a question I kept asking during my job search in B
 | 5 | Open **Saved roles**, then **Check duplicates** | One saved role that Sam applied to before |
 | 6 | Choose **Add posting**, then **Fill from link** | The form fills itself from the link that is already there. You see the scores before you save. |
 | 7 | Open **Analysis**, then **Caseworker report**, then **Write paragraph** | A finished message for the job centre, German first and English below. The app counts every number, and Sam's short note becomes a paragraph in both languages. |
+| 8 | Open **Follow-ups**, then **Change several** | Two applications wait for a check. Choose a date, and both move in one step. **Undo** brings them back. |
 
 **What the demo cannot do:** it runs without a server. The real app calculated its scores, search results and PDFs beforehand, and the replies of the assistant were written in advance. So your own job ad gets no score, and a document that you change gets no PDF. [How the demo is made](demo/README.md) · [Run the real app](#6-run-it)
 
@@ -76,14 +77,15 @@ The [product history](docs/visuals/README.md#product-history) traces eight miles
 | **Scores:** must-haves judged correctly | 2 of 14 | 14 of 14 | 7 times as many ([#10](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/10)) |
 | **Scores:** must-haves dropped without a note | 46 of 63 | 11 of 63 | 76% fewer ([#32](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/32)) |
 | **AI reading:** strong roles ranked above long shots | 93% of pairs, rules only | 98% | 5 percentage points more ([#38](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/38)) |
-| **CV:** proven must-haves that a highlight answers | 96 of 182 | 152 of 182 | 58% more ([#39](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/39)) |
-| **Letter:** too similar to another letter | 64 of 103 | 19 of 103 | 70% fewer ([#39](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/39)) |
+| **CV:** proven must-haves that a highlight answers | 96 of 182, with four highlights | 141 of 182, with three | 47% more ([#39](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/39), [#48](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/48)) |
+| **2027 CV:** the same, with its three fixed highlights | 130 of 182 | 161 of 182, with every offered example | 24% more ([#52](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/52)) |
+| **Letter:** too similar to another letter | 64 of 103 | 25 of 103 | 61% fewer ([#39](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/39), [#48](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/48)) |
 | **Add posting:** job pages it can read | 4 of 42 | 40 of 42 | 10 times as many ([#25](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/25)), in the live test [31 of 34](docs/daily_search.md#add-a-posting-from-a-link) |
 | **Quality:** Python tests | [4](https://github.com/ayhandemir7-LSSBB/CareerDesk/blob/fff45f7/test_app.py) at first | 203, on each push | 51 times as many ([tests](tests)) |
 
 The original scoring rules ordered 81% of strong versus long-shot pairs correctly. [Revised rules](decisions/decision_log.md#decisions) reached 93%, then [the final blend](docs/daily_search.md#the-ai-reading) reached 98%. That is a gain of 17 percentage points overall, including 5 points from the final blend over the revised rules.
 
-The strong roles and long shots are [56 real roles that I labelled](docs/setup_guide.md#golden-set), and a long shot misses at least one must-have. The scores were tuned on the same roles, so new roles are the real test. The CV and letter rows compare [first drafts for 103 saved roles](docs/application_drafts.md#built-around-the-must-haves), before and after they use the AI reading. The app pauses new AI calls at an [estimated USD 5 per month by default](docs/setup_guide.md#the-monthly-limit-and-the-switch).
+The strong roles and long shots are [56 real roles that I labelled](docs/setup_guide.md#golden-set), and a long shot misses at least one must-have. The scores were tuned on the same roles, so new roles are the real test. The CV and letter rows compare [first drafts for 103 saved roles](docs/application_drafts.md#built-around-the-must-haves), before and after they use the AI reading. The 2027 row uses the same roles and shows what the [better matches](docs/application_drafts.md#better-matches-for-an-imported-cv) add. The app pauses new AI calls at an [estimated USD 5 per month by default](docs/setup_guide.md#the-monthly-limit-and-the-switch).
 
 ## Product roadmap
 
@@ -118,7 +120,7 @@ The [proposed Q1 2027 roadmap](strategy/product_roadmap.md) starts with testing 
 | 27 December | **Caseworker report** opens with a finished message in German and English: applications per month, current status, interviews by stage and role areas. A short note becomes a paragraph in both languages. Fit misreads fewer must-haves, and half of it now comes from an AI reading of each posting, line by line. The highlights and the letter answer the must-haves of the posting by name. The daily search covers 143 employers. The lists of roles can be sorted and filtered. You can switch AI off or set a monthly budget. B2B and similar terms no longer block a PDF. A Refresh button and a swipe to go back help on a phone. The [assessments](#risk-and-privacy-assessments) now cover private use and a proposed paid handover. |
 | 28 December | [Four visuals](docs/visuals/README.md), the quick index and a [proposed roadmap](strategy/product_roadmap.md). Stepstone is searched for five words per working day instead of three. |
 | 30 December | The server ran out of memory during the search at 08:00 and restarted by itself. The search now works in smaller steps and needs less memory ([incident and tests](docs/memory_reliability.md)). 14 more employers, three more job boards and [new search rules](docs/daily_search.md#senior-service-and-applied-ai-roles) for senior service, process and applied AI roles. |
-| 31 December | [Private portfolio chat](#private-portfolio-chat-and-optional-ai-drafting) in the browser, without AI. A private 2027 CV with three highlights. The cover letter can be written on its own. The outreach message is gone. A new sign-in page with a Berlin panorama, which also fits a phone. |
+| 31 December | [Private portfolio chat](#private-portfolio-chat-and-optional-ai-drafting) in the browser, without AI. A private 2027 CV with three highlights. Below them, better matches for each posting, with one tap to swap one in. The cover letter can be written on its own. The outreach message is gone. **Follow-ups** can change the review date, stage and notes of many roles at once. A new sign-in page with a Berlin panorama, which also fits a phone. |
 
 The [board](board.md) lists every pull request with its approval, and the [decision log](decisions/decision_log.md) gives the reasons.
 
@@ -137,7 +139,7 @@ Read across the illustrations for the customer journey. Read down the same numbe
 | 03 · Tailor your drafts | Prepare application | Choose up to three supported highlights. Edit the CV and letter. AI help is optional. |
 | 04 · Check both PDFs | Download buttons | Review figures, download the two-page CV and one-page letter separately, then check both files. [If a check fails](docs/visuals/README.md#decision-map), edit the draft and retry. |
 | 05 · Apply yourself | Employer website | Upload and submit yourself. After confirmation, return and mark the role Applied with the actual date. |
-| 06 · Follow up | Follow-ups and Analysis | Check your inbox after seven days or on your chosen date. Record the outcome or schedule another review. |
+| 06 · Follow up | Follow-ups and Analysis | Check your inbox after seven days or on your chosen date. Record the outcome or schedule another review, for one role or for several at once. |
 
 [Back to the index](#quick-index)
 

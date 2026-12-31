@@ -28,6 +28,8 @@ The draft keeps the names of the must-haves and their examples, so a later readi
 | Letters that share 75% or more of their phrasing with another one | 64 | 19 |
 | Core terms of the postings that the CV contains | 873 | 873 |
 
+The CV had four highlights then. Since 31 December 2026 it has three. With the reading, that gives 141 of 182, 2.3 must-haves in the letter, 25 similar letters and 866 core terms.
+
 These numbers show that the text follows the posting more closely. They do not show that employers answer more often.
 
 ### Better matches for an imported CV
@@ -39,7 +41,7 @@ An imported 2027 CV starts with the same three highlights for every posting. Two
 
 The examples are the ones that the app chooses for this posting without an imported CV. The box uses the stored reading, so it needs no AI and sends nothing. There is no box without a reading, or once you have applied. A locked highlight stays, and so does the only highlight with a protected figure.
 
-On the same 103 roles, the three fixed highlights tell the example behind 161 of 262 must-haves. The app offers 41 examples on 37 of these roles. With all of them, it is 217 of 262.
+On the same 103 roles, counted in the same way, the three fixed highlights answer 130 of the 182 proven must-haves. The app offers 41 examples on 37 of these roles. With all of them, it is 161 of 182.
 
 A new draft carries no note about changed wording. The note, and the question before a PDF, only come after an edit.
 

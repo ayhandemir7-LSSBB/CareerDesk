@@ -4,7 +4,7 @@
 
 **27 December 2026** · Berlin, Germany · Single-user edition · [Release ecdc821](https://github.com/ayhandemir7-LSSBB/CareerDesk/tree/ecdc82174023bf6b6b79b4c6f5fe91d9ca35c58f)
 
-**Update 31 December 2026** · The processing register and the deletion parts now describe [release 8eb1baa](https://github.com/ayhandemir7-LSSBB/CareerDesk/tree/8eb1baaaffaae004b366550bc8bd1cae209f2350), with the new drafting tools ([#48](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/48)). The rating and the legal analysis were not changed.
+**Update 31 December 2026** · The processing register and the deletion parts now describe [release 8eb1baa](https://github.com/ayhandemir7-LSSBB/CareerDesk/tree/8eb1baaaffaae004b366550bc8bd1cae209f2350), with the new drafting tools ([#48](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/48)), and the changes of [#52](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/52) and [#53](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/53). These two add no recipient, no new place of storage and no new kind of data. The rating and the legal analysis were not changed.
 
 This is a project assessment. It makes no certification or legal compliance claim.
 
@@ -34,6 +34,9 @@ A request starts only with a click. **Create cover letter only** sends the posti
 **Private portfolio chat**  
 Questions and matching run in the browser. They send nothing to OpenAI, and no request contains the case studies. An excerpt that is used becomes part of the draft, so saving stores it in desk.json and in later backups. After such an edit the OpenAI buttons pause for that draft. Text that is pasted into a draft by hand can still be sent.
 
+**Better matches**  
+The examples below the highlights are chosen in the browser from the profile and the stored AI reading. This sends nothing. The app only offers them, the user decides on each swap. A swap does not pause the OpenAI buttons, because these examples can be part of a request anyway.
+
 **Search and mail**  
 Sites see queries or link requests. Optional Firecrawl handles public Stepstone searches. Google Apps Script sends summaries to the owner. The separate optional alert reader checks mail from the last seven days in read-only mode. The public demo uses fictional records.
 
@@ -60,7 +63,7 @@ Confirm the roles of Render, OpenAI, Google, the alert provider and Firecrawl. V
 The current owner’s choice of standard processing (D32) does not cover buyers or third parties. The app sends `store=false`. OpenAI normally excludes API data from training, but abuse logs can persist for up to 30 days or longer if legally required. Verify each account’s terms and region.
 
 **04 · Retention**  
-Proposed policy. Review closed roles after six months and erase unneeded records. Remove unnecessary contact notes within 30 days of closure. Encrypt exports and replace or delete them after 30 days. Keep required proof separately for its documented purpose. Test deletion across Trash, readings, private files, caches, email, exports and restored snapshots. Purging a role leaves its AI reading intact. The app can replace knowledge.json, but it has no button to delete it. The owner has to remove it from the disk.
+Proposed policy. Review closed roles after six months and erase unneeded records. Remove unnecessary contact notes within 30 days of closure. Encrypt exports and replace or delete them after 30 days. Keep required proof separately for its documented purpose. Test deletion across Trash, readings, private files, caches, email, exports and restored snapshots. Purging a role leaves its AI reading intact. The app can replace knowledge.json, but it has no button to delete it. The owner has to remove it from the disk. A note that was added to several roles in one step has to be removed from each of them.
 
 ### If GDPR applies
 
