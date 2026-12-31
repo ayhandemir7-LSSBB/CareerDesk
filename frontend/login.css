@@ -159,3 +159,26 @@
     #spree .headline { font-size: min(7.18vw, 32px); margin-top: min(2.6vw, 12px); }
     #spree + .welcome { font-size: 33px; }
 }
+/* Gradio adds outer padding around the full-height login on phones. */
+@media (max-width: 500px) and (pointer: coarse) {
+    .main.app:has(#spree) { padding: 0; }
+    .wrap:has(#spree) > .panel {
+        --banner: max(180px, min(78vw, 42dvh, 100dvh - 318px));
+        --space: clamp(10px, 5dvh - 18px, 21px);
+        width: 100%;
+        min-height: 100dvh;
+        border-radius: 0;
+        padding-block: calc(var(--banner) + var(--space)) var(--space);
+        gap: var(--space);
+    }
+    .panel:has(#spree) > .auth { margin-bottom: 0; }
+    .panel:has(#spree) .form .block + .block { margin-top: var(--space); }
+    #spree svg { bottom: min(-6.5%, var(--banner) - 78vw); }
+}
+@media (max-width: 500px) and (pointer: coarse) and (max-height: 640px) {
+    #spree { padding-top: 14px; }
+    #spree .headline { font-size: min(6vw, 24px); margin-top: 6px; }
+    #spree svg { bottom: min(-6.5%, var(--banner) - 72vw); }
+    #spree + .welcome { font-size: 27px; margin-bottom: 4px; }
+    .panel:has(#spree) :is(input, button) { min-height: 46px; }
+}
