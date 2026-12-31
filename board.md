@@ -2,7 +2,7 @@
 
 Status: To do > In progress > Review > Approved > Done. Only Ayhan sets Approved and Done.
 
-**31 December 2026:** every pull request up to #53 is merged and live, and everyone can try the [demo](README.md#try-the-demo). Three sprints now improve the search and the scores, one card at a time. Each card ends with a report and Ayhan's yes. The three assessments cover private use and a proposed paid handover. Follow-up actions remain open.
+**31 December 2026:** every pull request up to #54 is merged and live, and everyone can try the [demo](README.md#try-the-demo). Three sprints now improve the search and the scores, one card at a time. Each card ends with a report and Ayhan's yes. The three assessments cover private use and a proposed paid handover. Follow-up actions remain open.
 
 [Visual guide](docs/visuals/README.md) · [Proposed roadmap](strategy/product_roadmap.md) · [Decision log](decisions/decision_log.md)
 
@@ -23,6 +23,7 @@ Ayhan approved each pull request from #14 on in the chat. #1 to #13 were merged 
 
 | Merged | Pull request | Card | Decisions | Approved by Ayhan |
 | --- | --- | --- | --- | --- |
+| 31 Dec 2026 | [#54](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/54) | [One change for several roles](README.md#5-follow-up-and-learn) in Applications too, before a review is due (LIST-03) | D62 | 31 Dec, merge and deploy after his review |
 | 31 Dec 2026 | [#53](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/53) | [One change for several roles](README.md#5-follow-up-and-learn) in Follow-ups: review date, stage, furthest stage and a note (LIST-02) | D61 | 31 Dec, merge and deploy after his review |
 | 31 Dec 2026 | [#52](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/52) | [Better matches for each posting](docs/application_drafts.md#better-matches-for-an-imported-cv) below the three fixed highlights, and the must-have list names them (DRAFT-03) | D60 | 31 Dec, merge and deploy after his review |
 | 31 Dec 2026 | [#51](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/51) | Board, decision log, README and GDPR file follow #40 to #50 (DOC-06) | | 31 Dec, merge and deploy after his review |
