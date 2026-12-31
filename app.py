@@ -29,13 +29,17 @@ from backend.reading import Readings
 ROOT = Path(__file__).resolve().parent
 COMPASS = site_icons.FAVICON
 # Gradio omits the workspace title and custom head on its sign-in screen.
-# It also leaves out style.css, so the rule against the iPhone's zoom is repeated here.
 LOGIN_MESSAGE = (
     '<style>@media (pointer:coarse) { input { font-size:16px!important } }</style>'
-    '<div style="display:flex;align-items:center;gap:12px">'
-    '<img src="/favicon.png" width="44" height="44" alt="">'
-    '<div><strong style="font-size:20px">Career Desk</strong><br>'
-    'Sign in to your private workspace</div></div>'
+    "<style>" + (ROOT / "frontend/login.css").read_text() + "</style>"
+    '<span id="spree">'
+    '<span class="brand"><img src="/favicon.png" width="44" height="44" alt="">Career Desk</span>'
+    '<span class="headline">Your next move,<br>in focus.</span>'
+    '<span class="summary">Find roles, tailor your CV and track<br>applications in one place.</span>'
+    + (ROOT / "frontend/spree.svg").read_text() +
+    '</span>'
+    '<span class="welcome" role="heading" aria-level="1">Welcome back</span>'
+    'Sign in to your private workspace.'
 )
 DATA = Path(os.environ.get("DESK_DATA", ROOT / "private" / "workspace")).resolve()
 STATE = DATA / "desk.json"

@@ -1,0 +1,161 @@
+/* Gradio supplies the controls. Scope every override to the signed-out panel. */
+.wrap:has(#spree) {
+    background: #e8eeeb;
+    margin: 0;
+    min-height: 100svh;
+    color-scheme: light;
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+}
+.wrap:has(#spree) > .panel {
+    position: relative;
+    box-sizing: border-box;
+    flex: none;
+    width: min(100%, 1200px);
+    min-height: clamp(540px, 60vw, 720px);
+    padding: 48px min(8.33vw, 100px) 48px min(60.33vw, 724px);
+    justify-content: center;
+    gap: 24px;
+    background: white;
+    border: 0;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 12px 48px #123e3412;
+}
+.panel:has(#spree) > h2 { display: none; }
+.panel:has(#spree) > .auth {
+    margin: 0 0 12px;
+    color: #536b65;
+    font-family: inherit;
+    font-size: clamp(15px, 1.42vw, 17px);
+    line-height: 1.45;
+    text-align: left;
+}
+#spree + .welcome {
+    display: block;
+    font-size: clamp(30px, 3.17vw, 38px);
+    font-weight: 650;
+    line-height: 1.2;
+    letter-spacing: -.04em;
+    color: #192f34;
+    margin-bottom: 8px;
+}
+#spree {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 52%;
+    box-sizing: border-box;
+    padding: min(4.33vw, 52px) min(5.17vw, 62px);
+    background: linear-gradient(169deg, #bce8da, #eaf5e3 55%, #ffe2b7 90%);
+    color: #103f3b;
+    overflow: hidden;
+}
+#spree svg {
+    display: block;
+    position: absolute;
+    width: 100%;
+    height: auto;
+    bottom: 0;
+    left: 0;
+}
+#spree .brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    font-size: clamp(19px, 2vw, 24px);
+    font-weight: 600;
+    letter-spacing: -.035em;
+}
+#spree .brand img { width: min(3.6vw, 43px); height: auto; }
+#spree .headline {
+    display: block;
+    margin-top: min(5vw, 60px);
+    font-size: min(4.88vw, 59px);
+    font-weight: 600;
+    letter-spacing: -.045em;
+    line-height: 1.07;
+}
+#spree .summary {
+    display: block;
+    margin-top: min(2.4vw, 29px);
+    color: #345e57;
+    font-size: clamp(15px, 1.58vw, 19px);
+    line-height: 1.5;
+}
+.panel:has(#spree) > .creds {
+    color: #a52224;
+    margin: 0;
+}
+.panel:has(#spree) .form,
+.panel:has(#spree) .form .block,
+.panel:has(#spree) .form label,
+.panel:has(#spree) .input-container {
+    display: block;
+    flex: none;
+    border: none;
+    background: transparent;
+    padding: 0;
+    margin: 0;
+    overflow: visible;
+    box-shadow: none;
+}
+.panel:has(#spree) .form .block + .block { margin-top: 24px; }
+.panel:has(#spree) label > span {
+    text-transform: capitalize;
+    display: block;
+    color: #192f34;
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 7px;
+}
+.panel:has(#spree) input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 54px;
+    border-radius: 10px;
+    border: 1px solid #a9c1bc;
+    background: white var(--field-icon) no-repeat 16px center;
+    color: #192f34;
+    padding: 12px 12px 12px 46px;
+    font-size: 16px;
+    box-shadow: none;
+}
+.panel:has(#spree) input[type=text] {
+    --field-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23536b65' stroke-width='1.5'%3E%3Ccircle cx='10' cy='6' r='3.5'/%3E%3Cpath d='M3 18a7 6 0 0 1 14 0'/%3E%3C/svg%3E");
+}
+.panel:has(#spree) input[type=password] {
+    --field-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23536b65' stroke-width='1.5'%3E%3Crect x='3' y='8' width='14' height='10' rx='2'/%3E%3Cpath d='M6 8V6a4 4 0 0 1 8 0v2m-4 4v3'/%3E%3C/svg%3E");
+}
+.panel:has(#spree) > button {
+    background: #096557;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    min-height: 54px;
+    font-size: 17px;
+    font-weight: 600;
+    box-shadow: none;
+}
+.panel:has(#spree) > button::after { content: " →"; margin-left: 8px; }
+.panel:has(#spree) > button:hover { background: #074c42; }
+.panel:has(#spree) :is(input, button):focus-visible {
+    outline: 3px solid #16766b;
+    outline-offset: 3px;
+}
+@media (max-width: 800px) {
+    .wrap:has(#spree) > .panel {
+        --banner: min(72vw, 324px);
+        width: min(100%, 450px);
+        min-width: 0 !important;
+        min-height: 0;
+        padding: calc(var(--banner) + 40px) 7% 48px;
+        padding-inline: min(7vw, 32px);
+        gap: 21px;
+    }
+    #spree { width: 100%; height: var(--banner); padding: min(7vw, 32px); }
+    #spree svg { bottom: -6.5%; }
+    #spree svg g[stroke="#32726b"], #spree .summary { display: none; }
+    #spree .brand { font-size: 20px; gap: 9px; }
+    #spree .brand img { width: min(8.7vw, 38px); }
+    #spree .headline { font-size: min(7.18vw, 32px); margin-top: min(2.6vw, 12px); }
+    #spree + .welcome { font-size: 33px; }
+}
