@@ -110,3 +110,4 @@ Nothing goes live without a yes from Ayhan. With a pull request he also approves
 | 31 Dec 2026 | #48 | Merge, publish and deploy | Approve browser-based portfolio chat, the private 2027 master with three highlights, letter-only generation and removal of outreach. Keep the private import outside GitHub. |
 | 31 Dec 2026 | #49 | Merge and deploy | Ayhan approved option 1, Spree Panorama, after reviewing the sign-in preview. |
 | 31 Dec 2026 | #50 | He merged and deployed it himself | The phone view of the new sign-in page: one screen, no dark side margins. |
+| 31 Dec 2026 | #51 | Merge and deploy, after his review | Board, decision log, README and GDPR file in one pull request. Documents only. |

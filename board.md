@@ -2,7 +2,7 @@
 
 Status: To do > In progress > Review > Approved > Done. Only Ayhan sets Approved and Done.
 
-**31 December 2026:** every pull request up to #50 is merged and live, and everyone can try the [demo](README.md#try-the-demo). Three sprints now improve the search and the scores, one card at a time. Each card ends with a report and Ayhan's yes. The three assessments cover private use and a proposed paid handover. Follow-up actions remain open.
+**31 December 2026:** every pull request up to #51 is merged and live, and everyone can try the [demo](README.md#try-the-demo). Three sprints now improve the search and the scores, one card at a time. Each card ends with a report and Ayhan's yes. The three assessments cover private use and a proposed paid handover. Follow-up actions remain open.
 
 [Visual guide](docs/visuals/README.md) · [Proposed roadmap](strategy/product_roadmap.md) · [Decision log](decisions/decision_log.md)
 
@@ -15,7 +15,6 @@ Status: To do > In progress > Review > Approved > Done. Only Ayhan sets Approved
 | AI-03 | Test the assistant with real applications | [docs/application_drafts.md](docs/application_drafts.md#the-assistant) | To do | Write five applications, note minutes, comments and wrong facts, then keep it, limit it or remove the key |
 | ROI-02 | Validate one-time delivery economics | [ROI scenarios](strategy/roi_risk_assessment.md) | To do | Check seller hours, update obligations, buyer costs and minutes saved in a controlled pilot before offering a price. |
 | AIA-02 | Generated text and provider duties | [EU AI Act assessment](compliance/eu_ai_act_compliance.md) | To do | Confirm the provider role, first-use notice and Article 50 marking through PDF export. Reassess before expanding access. |
-| DOC-06 | Board, decision log, README and GDPR file follow #40 to #50 | [#51](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/51) | Review | Ayhan reviews the pull request before the merge. |
 | GDPR-02 | GDPR scope and impact assessment | [Privacy actions](compliance/gdpr_documentation.md#resolve-the-scope-of-ai-scoring-first) | To do | Resolve personal-use scope and German list item 11 before AI scoring. Verify processor terms and transfers, approve retention periods and test deletion across copies. |
 
 ## Done
@@ -24,6 +23,7 @@ Ayhan approved each pull request from #14 on in the chat. #1 to #13 were merged 
 
 | Merged | Pull request | Card | Decisions | Approved by Ayhan |
 | --- | --- | --- | --- | --- |
+| 31 Dec 2026 | [#51](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/51) | Board, decision log, README and GDPR file follow #40 to #50 (DOC-06) | | 31 Dec, merge and deploy after his review |
 | 31 Dec 2026 | [#50](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/50) | The sign-in page fits one phone screen, without dark side margins (LOGIN-01) | D58 | 31 Dec, merged and deployed by Ayhan himself |
 | 31 Dec 2026 | [#49](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/49) | Spree Panorama on the desktop and mobile sign-in page (LOGIN-01) | D58 | 31 Dec, merge and deploy |
 | 31 Dec 2026 | [#48](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/48) | [Private portfolio chat, three-highlight CV and letter-only drafting](docs/application_drafts.md#the-assistant) (DRAFT-02) | D57 | 31 Dec, merge, publish and deploy |
