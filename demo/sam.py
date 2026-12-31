@@ -484,7 +484,7 @@ ANSWERS = [
         summary="Operations lead in customer service, returns and supplier quality since 2016, most recently as Service Operations Lead at Paper Kite "
                 "Supply. Redesigns handoffs together with support agents, warehouse teams and finance, using Lean Six Sigma and root cause analysis to "
                 "remove the reason for a repeat contact, with $5M in verified savings.",
-        highlights=[RETURNS, OWNER, CAUSES, COACH], letter=LETTER)),
+        highlights=[RETURNS, OWNER, CAUSES], letter=LETTER)),
     ("shorter", dict(
         reply="The letter is shorter now. I removed the paragraph about controls, because the CV already shows it." + NOTE,
         letter="\n\n".join(part for part in LETTER.split("\n\n") if not part.startswith("The second proof")))),
@@ -495,7 +495,7 @@ ANSWERS = [
         summary="Operations lead in customer service, returns and supplier quality since 2016, most recently as Service Operations Lead at Paper Kite "
                 "Supply. Maps the customer journey from the first request to the final refund, removes gaps together with support agents and warehouse "
                 "teams, and tests workflow automation on synthetic cases before a wider rollout, with $5M in verified savings.",
-        highlights=[TRIAL, RETURNS, OWNER, CAUSES])),
+        highlights=[TRIAL, RETURNS, OWNER])),
 ]
 # The note for the caseworker report and the paragraph that belongs to it
 REPORT = dict(
@@ -504,7 +504,6 @@ REPORT = dict(
            "Onlinekurs zu Retourensoftware gemacht. Im Januar bewerbe ich mich bei weiteren Teams im Kundenservice.",
     english="I went to two job fairs in Berlin and had a call with a recruiter for logistics. I also took an online course on returns software. "
             "In January I will apply to more customer service teams.")
-OTHER_COMMENT = ("The demo has no language model, so I can only show prepared answers for Cedar Works: use the buttons, or ask for a shorter letter, "
-                 "a short call or more AI projects. In the real app, GPT-6 Luna answers every comment.")
+OTHER_COMMENT = "The demo has prepared document examples for Cedar Works. Use private chat to explore the sample evidence."
 OTHER_ROLE = ("The demo has no language model. My prepared answers belong to the role at Cedar Works. The drafts for this role are real: the app "
               "writes them in your browser with its own rules, from the posting and Sam's evidence.")

@@ -889,6 +889,10 @@ body:has(#career-desk .ghDialog[open]) { overflow:hidden }
 
 /* The assistant's chat, the source below each highlight and the duplicate list. */
 #career-desk header>.actions {flex:none;margin-top:0}
+#career-desk #portfolioChat {border-bottom:1px solid var(--line);margin-bottom:18px;padding-bottom:14px;overflow-wrap:anywhere}
+#career-desk #portfolioChat .chatMessage {max-width:100%;margin:12px 0}
+#career-desk #portfolioChat .actions {display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+#career-desk #portfolioChat .chosen {background:var(--sea);color:white}
 #career-desk #draftChat {border-bottom:1px solid var(--line);margin:2px 0 18px;padding-bottom:14px}
 #career-desk #draftChat .hint {margin:10px 0 0;line-height:1.45}
 #career-desk .chatLog {display:flex;flex-direction:column;gap:10px;max-height:300px;overflow-y:auto;margin:14px 0;overflow-wrap:anywhere}

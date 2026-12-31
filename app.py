@@ -84,12 +84,12 @@ def portfolio_images(album):
             for i in range(1, 4)}
 
 
-def career_projects(case=None):
+def career_projects(case=None, text_only=False):
     """Pictures and texts of the career projects. One private file next to the board, never in the repository."""
     projects = json.loads(CAREER.read_text(encoding="utf-8"))["projects"] if CAREER.exists() else {}
     if case is not None:
         return {str(i): view for i, view in enumerate(projects[case]["images"], 1)}
-    return {key: {k: v for k, v in t.items() if k != "images"} for key, t in projects.items()}
+    return {key: {k: v for k, v in t.items() if k != "images" and not (text_only and k == "cover")} for key, t in projects.items()}
 
 
 def save_career_projects(projects):
@@ -362,18 +362,73 @@ def ai_status():
     return {**now, **readings.status(), "paused": ai.paused()}
 
 
+def import_knowledge(pack):
+    """Keep local source material separate from the profile used for AI readings."""
+    def check(condition):
+        if not condition:
+            raise ValueError("Choose a valid private CV and case studies file.")
+
+    def line(value):
+        return isinstance(value, str) and 0 < len(value.strip()) <= 5500
+
+    check(isinstance(pack, dict) and pack.get("format") == "career-desk-private-v1")
+    raw = json.dumps(pack, ensure_ascii=False).encode()
+    check(len(raw) <= 2_000_000 and set(pack) == {"format", "cv", "studies"})
+    cv, studies = pack["cv"], pack["studies"]
+    check(isinstance(studies, list) and len(studies) <= 500)
+    for row in studies:
+        check(isinstance(row, dict) and set(row) == {"title", "source", "passages"}
+              and line(row["title"]) and line(row["source"])
+              and isinstance(row["passages"], list) and row["passages"] and all(map(line, row["passages"])))
+    check(isinstance(cv, dict) and set(cv) == {"head", "intro", "bullets", "sections"})
+    for key, size in (("head", 4), ("bullets", 3)):
+        check(isinstance(cv[key], list) and len(cv[key]) == size and all(map(line, cv[key])))
+    check(line(cv["intro"]) and isinstance(cv["sections"], list))
+    rows = [dict(kind=k, text=v) for k, v in zip(("name", "tag", "contact", "links"), cv["head"])]
+    rows[0]["layout"] = "portfolio-2027"
+    rows.extend([dict(kind="section", text="EXECUTIVE SUMMARY"), dict(kind="body", text=cv["intro"])])
+    rows.extend(dict(kind="lead", text=t) for t in cv["bullets"])
+    for item in cv["sections"]:
+        check(isinstance(item, list) and len(item) == 2)
+        kind, text = item
+        check((kind == "page" and text == "") or
+              (kind in ("firm", "role", "section", "body", "bullet", "skill", "foot") and line(text)))
+        rows.append(dict(kind=kind, text=text))
+    render(rows, 2, {})  # A broken replacement must leave the previous version intact.
+    with LOCK:
+        data = read()
+        check(data and data["profile"]["head"][0].strip().casefold() == cv["head"][0].strip().casefold())
+        _replace(DATA / "knowledge.json", raw)
+    return {"count": len(studies)}
+
+
+def private_knowledge(data):
+    path = DATA / "knowledge.json"
+    if not data or not path.is_file():
+        return None
+    try:
+        pack = json.loads(path.read_text(encoding="utf-8"))
+        if pack["cv"]["head"][0].strip().casefold() == data["profile"]["head"][0].strip().casefold():
+            return pack
+    except (ValueError, KeyError, TypeError, IndexError, AttributeError, OSError):
+        pass
+    return None
+
+
 def command(payload):
     """Only registered via the authenticated Gradio component endpoint."""
     try:
         if isinstance(payload, list) and len(payload) == 1:
             payload = payload[0]
         action = payload["action"]
+        if action == "import_knowledge":
+            return import_knowledge(payload["pack"])
         if action == "portfolio_covers":
             return {"images": portfolio_covers()}
         if action == "portfolio_images":
             return {"images": portfolio_images(payload.get("album"))}
         if action == "career_projects":
-            return {"projects": career_projects()}
+            return {"projects": career_projects(text_only=payload.get("textOnly", False))}
         if action == "career_images":
             return {"images": career_projects(payload["id"])}
         if action == "save_career_projects":
@@ -388,7 +443,7 @@ def command(payload):
             return save_skills(payload["lines"], payload["expected"])
         if action == "load":
             data=read()
-            return {"state":data, "ratings":board_ratings(data) if data else {}, "ai":ai.enabled(), "paused":ai.paused(), "limits":ai.LIMITS}
+            return {"state":data, "knowledge":private_knowledge(data), "ratings":board_ratings(data) if data else {}, "ai":ai.enabled(), "paused":ai.paused(), "limits":ai.LIMITS}
         if action == "ai_status":
             return ai_status()
         if action == "ai_switch":
@@ -397,7 +452,7 @@ def command(payload):
         if action == "readings":
             return {"readings": list(readings.rows.values())}
         if action == "chat":
-            return ai.chat(payload, read()["profile"]["head"][0])
+            return ai.document_action(payload, read()["profile"]["head"][0])
         if action == "report_paragraph":
             return ai.report_paragraph(payload["note"], read()["profile"]["head"][0])
         if action == "check_duplicates":

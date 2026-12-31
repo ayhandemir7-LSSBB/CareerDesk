@@ -267,7 +267,7 @@ const Tailoring = (() => {
       if(source.needs.length)source.relevance=Math.max(1,source.relevance);
     }
     const selected=[], covered=new Set(), answered=new Set();
-    while(rows.length&&selected.length<4){
+    while(rows.length&&selected.length<3){
       const value=x=>{
         const fallback=!x.relevance&&!(chosen&&ids.includes(x.id));
         const fresh=core.filter(t=>x.keywords.includes(t.name)&&!covered.has(t.name));
@@ -295,7 +295,7 @@ const Tailoring = (() => {
       if(index<0){
         const i=p.points.findIndex(x=>x.includes(key)&&complete(x)&&safeClaim(x,p.rules));
         if(i<0)continue;
-        index=selected.length<4?selected.length:selected.findLastIndex((_,i)=>!locked.has(i));
+        index=selected.length<3?selected.length:selected.findLastIndex((_,i)=>!locked.has(i));
         if(index<0)continue;
         selected[index]={id:'profile-'+i,name:'Protected profile figure',kind:'Profile',claim:p.points[i],keywords:[],relevance:0};
       }
@@ -541,11 +541,27 @@ const Tailoring = (() => {
     const proves=x=>x.needs.some(n=>n.linked); // the examples behind the must-haves are always among them
     return rows.filter(x=>x.needs).sort((a,b)=>used.includes(b.id)-used.includes(a.id)||proves(b)-proves(a)||b.score-a.score).slice(0,limit);
   }
+  // Private sources are available to the verifier, never to the scoring or AI evidence picker.
+  let library=[];
+  function setLibrary(rows){library=rows}
+  function references(d){
+    const ids=new Set([...(d.tailoring?.refs||[]),...(d.tailoring?.letterRefs||[])]);
+    return library.filter(x=>ids.has(x.id)||d.tailoring?.layout&&x.id.startsWith('master-'));
+  }
+  function documentRules(r,d){
+    const facts=references(d).map(x=>x.claim).join('\n');
+    const money=[...new Set([...r.money,...(facts.match(/\$[\d.,]+[kKMB]+\+?/g)||[])])];
+    if(!d.tailoring?.layout)return {...r,money};
+    const intro=library.find(x=>x.id==='master-intro')?.claim||'';
+    const total=intro.match(/\$[\d.,]+[kKMB]+\+?/)?.[0]||r.total;
+    const control=money.find(v=>v.replace('MM','M')===r.control?.replace('MM','M')&&facts.includes(v));
+    return {...r,money,total,control};
+  }
   function review(j,p,d,extra=[],history=[]) {
     const front=[d.intro,...d.bullets].join(' ');
     const sections=d.tailoring?.sections||p.sections;
     const full=[d.tag,front,...sections.map(x=>x[1])].join(' ');
-    const evidence=sources(p,extra);
+    const evidence=[...sources(p,extra),...references(d)];
     const analysis=analyse(j);
     const current=coverage(j,full);
     // Compare manual edits with the current evidence, never a self-asserted approval flag.
@@ -563,7 +579,7 @@ const Tailoring = (() => {
     const overlap=nearest(j,d,history);
     const stale=!!d.tailoring&&d.tailoring.posting!==signature(j);
     const flags=[];
-    if(d.bullets.length<4)flags.push('Fewer than four supported examples. Check your project evidence before export.');
+    if(d.bullets.length<3)flags.push('Fewer than three supported examples. Check your project evidence before export.');
     if(d.tailoring&&d.tailoring.version!==2)flags.push('Earlier draft. Preview the updated highlights and letter before you save or download.');
     const facts=[p.intro,...p.points,...p.sections.map(x=>x[1]),...evidence.flatMap(x=>[x.claim,x.story,x.summary,x.detail,x.skill])].join('\n');
     const known=new Set(metrics(facts));
@@ -599,6 +615,75 @@ const Tailoring = (() => {
       ...(wanted(n.label)&&d.letter.includes(wanted(n.label))||matched.some(x=>n.ids.includes(x.id))?['Letter']:[]),...(n.ids.length?[]:['Rest of the CV'])]}));
     return {score,dimensions,refs,overlap,flags,unknown,stale,edited,needs,matched:matched.map(x=>x.name),...current};
   }
-  return {create,analyse,answers,review,coverage,similarity,body,sources,pack,signature,display,roleName,norm,sourceText,sourceOf,missing,linked,skillRows,closest};
+  // Only text already present in this private installation. No URLs, images or remote lookups.
+  function portfolio(p,builds,details,extra,pack,tours=new Map()){
+    const rows=[];
+    function add(id,group,name,claim,tags=[],unit=id){
+      if(typeof claim!=='string'||!claim.trim())return;
+      rows.push({id,group,name,claim:claim.trim().replace(/\s*—\s*/g,", "),unit,tags});
+    }
+    const cv=pack?.cv;
+    if(cv){
+      add('master-intro','CV','Executive summary',cv.intro);
+      cv.bullets.forEach((v,i)=>add('master-'+i,'CV','Highlight '+(i+1),v));
+      let label='Experience';
+      cv.sections.forEach(([k,v],i)=>{
+        if(['role','firm','section'].includes(k))label=v;
+        if(k!=='page')add('master-row-'+i,'CV',label,v,[k]);
+      });
+    }
+    for(const [group,list] of [['GitHub',builds],['Career',p.cases||[]]]){
+      list.forEach((x,i)=>{
+        const id='local-'+group+'-'+(x.id||i), info=group==='Career'?details[x.id]:null;
+        const tour=group==='GitHub'?tours.get(String(x.repo).toLowerCase()):null;
+        // A demo screen may show fictional results. Match on its vocabulary only.
+        const context=tour?[tour.summary,tour.field,...(tour.screens||[]).flat(),...(tour.flow||[]).flat(Infinity)]:[];
+        const name=info?.title||x.name, tags=[...(x.tags||[]),x.role,x.group,x.repo,info?.field,...context,...(info?.tags||[])];
+        const description=[x.process,x.result].filter(Boolean).map(sentence).join(' ');
+        const text=[info?.summary,info?.part].filter(Boolean).map(sentence).join(' ');
+        const descriptions=[info?.screens,info?.flow].filter(Array.isArray).flat().map(item=>
+          typeof item==='string'?item:Array.isArray(item)?item.slice(0,3).join(' '):[item?.title,item?.description,item?.text,item?.caption].filter(Boolean).join(' '));
+        distinct([description,x.claim,text,...descriptions]).forEach((v,k)=>add(id+'-'+k,group,name,v,tags,id));
+      });
+    }
+    (extra||[]).forEach((x,i)=>distinct([x.claim,x.story,x.detail,x.summary]).forEach((v,k)=>
+      add('local-proof-'+i+'-'+k,'Evidence',x.name,v,x.tags,'proof-'+i)));
+    (pack?.studies||[]).forEach((x,i)=>x.passages.forEach((v,k)=>
+      add('local-case-'+i+'-'+k,'Study',x.title,v,[x.source],'case-'+i)));
+    return rows;
+  }
+  function suggest(rows,query,j){
+    const q=norm(query), terms=s=>new Set(norm(s).split(' ').filter(t=>t.length>=2&&
+      !/^(my|me|an|in|to|on|is|it|at|as|by|of|or|and|for|from|with|the|this|that|about|give|bring|show|use|find|please|can|you|what|which|your|more|focus|add|some|only|best|top|strongest|highlights?|cover|letters?|draft|portfolio|projects?|examples?|jobs?|roles?|posting|matches?|relevant|studies|case|github|career|cv|evidence|experience|sources?)$/.test(t)));
+    const wanted=terms(q), posting=terms(j.title+' '+j.description);
+    const group=/\bgithub\b/.test(q)?'GitHub':/\b(case stud(y|ies)|phase 1[ab])\b/.test(q)?'Study':
+      /\bcareer projects?\b/.test(q)?'Career':/\b(from (my )?cv|master cv)\b/.test(q)?'CV':'';
+    const aliases=[['ai','automation','llm','agentic','rag','artificial intelligence'],['cx','customer service','customer experience','support'],
+      ['leadership','stakeholders','strategy','governance','team'],['savings','impact','cost','efficiency'],['lean','dmaic','six sigma','process excellence']];
+    const related=aliases.filter(a=>a.some(x=>(' '+q+' ').includes(' '+x+' '))).flat();
+    const ranked=[];
+    for(const row of rows){
+      if(group&&row.group!==group||row.claim.length<28||row.claim.length>520)continue;
+      if(row.group==='CV'&&['firm','role','section','foot'].includes(row.tags[0]))continue;
+      if(/^(year|level|pillar|evidence|awards)\s*·|\bL[4-7]\b|fully compliant|\$8B\b/i.test(row.claim))continue;
+      const title=norm(row.name), words=terms([title,row.claim,...row.tags].join(' '));
+      const hits=[...wanted].filter(t=>words.has(t)||title.includes(t)&&t.length>3);
+      const near=related.filter(t=>words.has(t)||norm(row.claim).includes(t)&&t.includes(' '));
+      if(wanted.size&&!hits.length&&!near.length)continue;
+      const fit=[...words].filter(t=>posting.has(t)).length;
+      if(!wanted.size&&!group&&!fit)continue;
+      const proof=/\b(I |we |led |designed |delivered |built |achieved |reduced |improved |implemented )/i.test(row.claim);
+      const score=(proof?8:0)+(row.group==='CV'&&row.tags.includes('skill')?-10:0)+hits.length*20+hits.filter(t=>title.includes(t)).length*8+near.length*2+Math.min(8,fit)+
+        (row.group==='CV'?4:0)+(/\d/.test(row.claim)?3:0)+(row.claim.length>=80&&row.claim.length<=330?3:0);
+      ranked.push({...row,score});
+    }
+    const result=[];
+    for(const row of ranked.sort((a,b)=>b.score-a.score)){
+      if(!result.some(r=>r.unit===row.unit||r.claim===row.claim))result.push(row);
+      if(result.length===5)break;
+    }
+    return result;
+  }
+  return {voice,sameExample,portfolio,suggest,setLibrary,references,documentRules,create,analyse,answers,review,coverage,similarity,body,sources,pack,signature,display,roleName,norm,sourceText,sourceOf,missing,linked,skillRows,closest};
 })();
 if(typeof module!=='undefined')module.exports=Tailoring;

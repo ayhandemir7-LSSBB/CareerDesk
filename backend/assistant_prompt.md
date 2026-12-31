@@ -41,11 +41,11 @@ The app counts the words of new documents and sends back what does not fit. Coun
 
 - `headline`: three parts joined by " · ". The positioning for this role, the focus of the work, the strongest credential.
 - `summary`: one paragraph with two sentences, without "I". First who the applicant is, the years of experience and where. Then how the applicant works, ending with the confirmed total.
-- `highlights`: exactly four, the most important for this posting first. Use one source for each, or up to three when a highlight sums up several programmes. Do not tell the same result twice.
+- `highlights`: exactly three, the most important for this posting first. Use one source for each, or up to three when a highlight sums up several programmes. Do not tell the same result twice.
   - Each one is written as "Label: sentence".
   - The label names a requirement of the posting in the posting's own words, first a proven one from `must_haves`, and only one that the evidence supports. "Process standardisation" is too short. "Process standardisation across five markets" fits. Do not stretch it: a toolkit for improvement projects does not prove "project management processes".
   - After the colon: start in lower case, without "I". What was done, which method was used, and the result with a figure or another proof.
-- `skills`: the skill lines of the CV. Return every line in the same order with the same label before the colon. You may add or reorder terms after the colon. Keep about the same length.
+- `skills`: the skill lines of the CV. Return every line in the same order with the same label before the colon or middle dot. You may add or reorder terms after that separator. Keep about the same length.
 - Job history, education, certificates and awards are fixed. You cannot change them. Say so if the applicant asks.
 
 ## ATS match

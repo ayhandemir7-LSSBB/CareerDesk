@@ -54,7 +54,7 @@ function run(){
  const subset={...profile,sections:profile.sections.map(()=>['body','History'])};
  const safe=D.draft(job,subset,'',extra);
  A.ok(safe.bullets.some(s=>s.includes('$2M')));
- const sparse=D.draft(job,profile);A.equal(sparse.bullets.length,4);A.ok(sparse.bullets.every(x=>profile.points.includes(x)));
+ const sparse=D.draft(job,profile);A.equal(sparse.bullets.length,3);A.ok(sparse.bullets.every(x=>profile.points.includes(x)));
  const custom=D.draft(job,profile,'Manufacturing',extra);A.equal(custom.focus,'Manufacturing');
  const gap={...job,title:'Lead',description:'No specific details available.'};
  A.equal(T.review(gap,profile,D.draft(gap,profile)).score,null);
@@ -100,7 +100,7 @@ function evidenceRegression(){
  const extras=T.pack({format:'career-evidence-v1',projects:[detailed]});
  const current=D.draft(role,p,'',extras);
  A.equal(current.tailoring.version,2);
- A.equal(current.bullets.length,4);
+ A.equal(current.bullets.length,3);
  A.ok(current.letter.includes(detailed.story)&&current.letter.includes('MCP'));
  A.ok(!current.letter.includes('Celonis'));
  A.equal(current.bullets.filter(v=>v.includes('assistant')).length,1);
@@ -138,7 +138,7 @@ function evidenceRegression(){
  const blank=D.draft(role,gap);
  A.equal(blank.bullets.length,0);
  A.ok(D.validate(blank).length);
- A.ok(T.review(role,gap,blank).flags.some(s=>s.includes('Fewer than four')));
+ A.ok(T.review(role,gap,blank).flags.some(s=>s.includes('Fewer than three')));
  D.personalise(profile);
 }
 // The findings of the AI reading, in the form that the server sends. Everything is fictional.

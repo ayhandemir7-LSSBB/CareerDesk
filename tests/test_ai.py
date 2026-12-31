@@ -99,7 +99,7 @@ class TestAssistant(unittest.TestCase):
             return post.call_args[1]["json"]["text"]["format"]["schema"]["properties"]
         self.assertEqual(fields()["letter"], {"type": ["string", "null"]})
         both = fields(create=True)
-        self.assertEqual((both["letter"], both["highlights"]["minItems"]), ({"type": "string"}, 4))
+        self.assertEqual((both["letter"], both["highlights"]["minItems"]), ({"type": "string"}, 3))
         self.assertEqual(list(both)[-1], "reply")  # written last, so it cannot promise a missing letter
 
     def test_word_counts_come_from_the_format_file(self):
