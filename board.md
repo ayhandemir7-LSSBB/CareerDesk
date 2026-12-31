@@ -2,7 +2,7 @@
 
 Status: To do > In progress > Review > Approved > Done. Only Ayhan sets Approved and Done.
 
-**27 December 2026:** every feature is merged and live, and everyone can try the [demo](README.md#try-the-demo). Three sprints now improve the search and the scores, one card at a time. Each card ends with a report and Ayhan's yes. The three assessments cover private use and a proposed paid handover. Follow-up actions remain open.
+**31 December 2026:** every pull request up to #50 is merged and live, and everyone can try the [demo](README.md#try-the-demo). Three sprints now improve the search and the scores, one card at a time. Each card ends with a report and Ayhan's yes. The three assessments cover private use and a proposed paid handover. Follow-up actions remain open.
 
 [Visual guide](docs/visuals/README.md) · [Proposed roadmap](strategy/product_roadmap.md) · [Decision log](decisions/decision_log.md)
 
@@ -15,6 +15,7 @@ Status: To do > In progress > Review > Approved > Done. Only Ayhan sets Approved
 | AI-03 | Test the assistant with real applications | [docs/application_drafts.md](docs/application_drafts.md#the-assistant) | To do | Write five applications, note minutes, comments and wrong facts, then keep it, limit it or remove the key |
 | ROI-02 | Validate one-time delivery economics | [ROI scenarios](strategy/roi_risk_assessment.md) | To do | Check seller hours, update obligations, buyer costs and minutes saved in a controlled pilot before offering a price. |
 | AIA-02 | Generated text and provider duties | [EU AI Act assessment](compliance/eu_ai_act_compliance.md) | To do | Confirm the provider role, first-use notice and Article 50 marking through PDF export. Reassess before expanding access. |
+| DOC-06 | Board, decision log, README and GDPR file follow #40 to #50 | [#51](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/51) | Review | Ayhan reviews the pull request before the merge. |
 | GDPR-02 | GDPR scope and impact assessment | [Privacy actions](compliance/gdpr_documentation.md#resolve-the-scope-of-ai-scoring-first) | To do | Resolve personal-use scope and German list item 11 before AI scoring. Verify processor terms and transfers, approve retention periods and test deletion across copies. |
 
 ## Done
@@ -23,6 +24,7 @@ Ayhan approved each pull request from #14 on in the chat. #1 to #13 were merged 
 
 | Merged | Pull request | Card | Decisions | Approved by Ayhan |
 | --- | --- | --- | --- | --- |
+| 31 Dec 2026 | [#50](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/50) | The sign-in page fits one phone screen, without dark side margins (LOGIN-01) | D58 | 31 Dec, merged and deployed by Ayhan himself |
 | 31 Dec 2026 | [#49](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/49) | Spree Panorama on the desktop and mobile sign-in page (LOGIN-01) | D58 | 31 Dec, merge and deploy |
 | 31 Dec 2026 | [#48](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/48) | [Private portfolio chat, three-highlight CV and letter-only drafting](docs/application_drafts.md#the-assistant) (DRAFT-02) | D57 | 31 Dec, merge, publish and deploy |
 | 30 Dec 2026 | #47 | [Senior service, process and applied AI discovery](docs/daily_search.md#additional-sources) and HTML cleanup (CX-01) | D56 | 30 Dec, merge and deploy after final checks |
@@ -32,6 +34,7 @@ Ayhan approved each pull request from #14 on in the chat. #1 to #13 were merged 
 | 27 Dec 2026 | #43 | EU AI Act (AIA-01), GDPR (GDPR-01) and one-time ROI model with risk register (ROI-01) | D52 | 27 Dec, documentation merge after checks |
 | 27 Dec 2026 | #42 | Refresh and swipe right to go back | D51 | 27 Dec, merge and deploy |
 | 27 Dec 2026 | #41 | PDF export with B2B and similar terms | D50 | 27 Dec, merge and deploy |
+| 27 Dec 2026 | #40 | An employer in another spelling is no longer new, German beside another language is read correctly, and the assistant names no gap in something optional | D59 | 27 Dec, merged by Ayhan himself, then deploy |
 | 27 Dec 2026 | #39 | More employers in the daily search (FIND-02), sort and filter in the lists of roles (LIST-01), highlights and letter built around the must-haves of the reading (DRAFT-01), README section with the biggest improvements (DOC-04) | D47 to D49 | 27 Dec, merge and deploy |
 | 27 Dec 2026 | #38 | The AI half of Fit is balanced with the real results, and a missing degree always caps Fit (SCORE-01) | D46 | 27 Dec, merge and deploy |
 | 27 Dec 2026 | #37 | The AI reads each posting line by line, with one verdict for each bullet. While AI is on, half of Fit comes from this reading, and a role shows one list (SCORE-01) | D44, D45 | 27 Dec, merge and deploy |

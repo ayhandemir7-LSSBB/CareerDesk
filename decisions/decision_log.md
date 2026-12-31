@@ -1,6 +1,6 @@
 # Decision log
 
-D1 to D12 were collected on 23 December 2026 from the commit messages, pull requests and guides. The others were added with their pull request.
+D1 to D12 were collected on 23 December 2026 from the commit messages, pull requests and guides. The others were added with their pull request, only D59 for #40 followed on 31 December.
 
 **On this page:** [Decisions](#decisions) · [Approvals](#approvals)
 
@@ -65,7 +65,8 @@ D1 to D12 were collected on 23 December 2026 from the commit messages, pull requ
 | D55 | 30 Dec 2026 | MEM-01 (#46). Keep four source workers and all sources. Bound pending work, cache buffers and session retention. [Measurements and trade-offs](../docs/memory_reliability.md). |
 | D56 | 30 Dec 2026 | CX-01 (#47). Extend [discovery](../docs/daily_search.md#senior-service-and-applied-ai-roles) across 14 employers and three boards. Keep prior matches, scoring and the Director stretch rule. Check scope for new CX and process roles and allow applied AI across relevant professional levels. Release HTML descendants when each page closes. Keep batching and concurrency unchanged. |
 | D57 | 31 Dec 2026 | DRAFT-02 (#48). Retire outreach and preserve historical drafts. Use the private 2027 master with three highlights. Keep portfolio chat in the browser. Limit letter-only AI to three to five relevant examples. Keep search and scoring independent. [Data flow and rollback](../docs/application_drafts.md#the-assistant) |
-| D58 | 31 Dec 2026 | LOGIN-01 (#49). Use the Spree Panorama illustration beside the sign-in form on wide screens and above it on phones. Keep the existing Gradio controls and authentication. Bundle the artwork and styles with the app. |
+| D58 | 31 Dec 2026 | LOGIN-01 (#49). Use the Spree Panorama illustration beside the sign-in form on wide screens and above it on phones. Keep the existing Gradio controls and authentication. Bundle the artwork and styles with the app. Since #50 the page fits one phone screen, without dark side margins. |
+| D59 | 27 Dec 2026 | Compare employer names without spaces, regions and time stamps, so a known role does not come back as new and a rejection counts for every spelling. A remark in brackets that another language is optional says nothing about German. The assistant never writes about a gap in something the posting only calls ideal. The code holds no employer name from the private board, because this repository is public. (#40) |
 
 ## Approvals
 
@@ -98,6 +99,7 @@ Nothing goes live without a yes from Ayhan. With a pull request he also approves
 | 27 Dec 2026 | #37 | Merge and deploy, after a report | One verdict for a bullet instead of pieces was his idea. The new score goes live at once, for all postings, and is adjusted with the results. |
 | 27 Dec 2026 | #38 | Merge and deploy, after a report with the real results | The new score stays live until 17 January and is tested on new roles. |
 | 27 Dec 2026 | #39 | Merge and deploy, given with the list of tasks | Four tasks in one merge and one deploy: more employers, sort and filter for the lists, CV highlights and a letter that use the AI results without extra cost, and a README section that shows the improvements with numbers. |
+| 27 Dec 2026 | #40 | Merge and deploy, after a report. He merged it himself. | Three corrections after the first search with 143 employers. |
 | 27 Dec 2026 | #41 | Implement, merge and deploy | Fix the false 2B warning on PDF export while preserving evidence checks. |
 | 27 Dec 2026 | #42 | Merge and deploy after tests pass | Refresh and touch navigation on long screens. |
 | 27 Dec 2026 | #43 | Merge documentation after checks | Complete the three assessments for personal use and paid handover. No compliance certification, product changes or deployment. |
@@ -107,3 +109,4 @@ Nothing goes live without a yes from Ayhan. With a pull request he also approves
 | 30 Dec 2026 | #47 | Merge and deploy after final review | Approve the 17-source expansion and immediate HTML cleanup. [Offline comparisons](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/47) preserved all 207 results across seven refreshes. Production memory validation remains open under MEM-01. |
 | 31 Dec 2026 | #48 | Merge, publish and deploy | Approve browser-based portfolio chat, the private 2027 master with three highlights, letter-only generation and removal of outreach. Keep the private import outside GitHub. |
 | 31 Dec 2026 | #49 | Merge and deploy | Ayhan approved option 1, Spree Panorama, after reviewing the sign-in preview. |
+| 31 Dec 2026 | #50 | He merged and deployed it himself | The phone view of the new sign-in page: one screen, no dark side margins. |
