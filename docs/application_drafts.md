@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Setup guide](setup_guide.md) · [Daily search](daily_search.md)
 
-Choose **Prepare application** on a saved role with the full description. The editor ranks supported achievements from project examples, employment history and profile statements. It selects up to four distinct highlights for the two-page CV. Short descriptions and missing evidence trigger review. Project names, category labels and tags alone cannot qualify as achievements. The cover letter uses the strongest examples and proposes first steps related to the role. This first draft is written inside the private application and sends nothing to a job board or a language model.
+Choose **Prepare application** on a saved role with the full description. The editor ranks supported achievements from project examples, employment history and profile statements. Without a master import it selects up to three distinct highlights for the two-page CV. Short descriptions and missing evidence trigger review. Project names, category labels and tags alone cannot qualify as achievements. The cover letter uses the strongest examples and proposes first steps related to the role. This first draft is written inside the private application and sends nothing to a job board or a language model.
 
 ## Built around the must-haves
 
@@ -32,17 +32,31 @@ These numbers show that the text follows the posting more closely. They do not s
 
 ## The assistant
 
-The assistant is optional. It appears right below the tabs CV and Cover letter when the server has an OpenAI key ([setup](setup_guide.md#turn-on-the-assistant)). If you switch AI off or the [monthly limit](setup_guide.md#the-monthly-limit-and-the-switch) is reached, a sentence in its place says so, and you go on by hand. A comment is about the document that is open, unless it names another one.
+### Private portfolio chat
+
+Use **Your data → Private CV and case studies** to install a prepared JSON file under 2 MB. The authenticated server checks the owner, fields and two-page PDF before replacing the separate private file on disk. Keep the original file for recovery. A board backup contains saved drafts, including any excerpts in those drafts, but excludes the separate source file.
+
+The file uses format `career-desk-private-v1`. Its `cv` holds four header lines, a summary, three highlights and typed section rows with a page break. Its `studies` contain a title, source and passages per chapter. The profile used for scoring is unchanged. For the 2027 CV, update the import to change the master skills. The original profile skills editor still applies to the original profile.
+
+Open a new draft or explicitly rebuild an older one. Ask for a topic such as “process excellence”, “GitHub automation” or “case studies about service quality”. Follow up with “show the second one”. The browser ranks passages using terms in your request and the posting. It searches the master, case studies, project evidence, career project descriptions and curated GitHub entries. It does not crawl repositories or examine image pixels. Each result names its source. Verify older figures, dates, credentials and any test conditions against the current master.
+
+Lock a highlight to keep it. Apply a single suggestion or fill the unlocked positions. **Use in letter** inserts an example before the closing paragraph. Review the first-person wording and shorten long passages as needed. **Undo local edit** restores the last version. Save or download only after checking the drafts.
+
+Queries and results are local to the editor. Saving drafts and making PDFs sends the chosen text to your own installation. Private edits pause OpenAI document tools, including after reopening a saved draft. Undo the edit or explicitly rebuild to use those tools again. Manually pasted text in a normal draft can be sent when an OpenAI tool is selected.
+
+### Optional OpenAI actions
+
+These controls require a configured key and available budget. Private chat remains available with the switch off.
 
 | Button | What it does |
 | --- | --- |
-| **Create CV and letter** | Writes both documents from the posting and the matching evidence |
-| **Send** | Changes what your comment asks for |
-| **Improve ATS match** | Adds terms of the posting that are missing in the CV and proven by your evidence. If there are none, it changes nothing, names the gaps and sends nothing. |
-| **Download CV PDF**, **Download letter PDF** | Appear in the chat after a change, for the open document and for every document of the last reply. The download also saves the drafts. |
-| **Undo** | Brings back the version before the last reply. It asks first if you edited the text since then. |
+| **Create cover letter only** | Sends the posting and three to five distinct, relevant examples from the standard evidence pool. If fewer than three qualify, the app offers local drafting instead. Only the letter can change. |
+| **Create CV and letter** | Writes both documents from the posting and the matching evidence. |
+| **Improve ATS match** | Adds missing terms supported by evidence. If the CV already contains them, no request is sent. |
+| **Download CV PDF**, **Download letter PDF** | Checks the PDF and saves the drafts. |
+| **Undo** | Restores the previous version of that document. |
 
-**What it can change.** The headline, the summary, the four highlights, the skill lines, and the letter. Job history, education, certificates and awards are fixed. The skill lines must come back in the same number, with the same labels and a similar length. Otherwise the app keeps the old ones. Each highlight gets a capital letter at the start. After every change the app creates the real PDF once to test that the CV still has two pages and the letter one.
+**Combined generation and ATS checks.** The headline, the summary, the three highlights, the skill lines, and the letter. Job history, education, certificates and awards are fixed. The skill lines must come back in the same number, with the same labels and a similar length. Otherwise the app keeps the old ones. Each highlight gets a capital letter at the start. After every change the app creates the real PDF once to test that the CV still has two pages and the letter one.
 
 **The format** is in [assistant_prompt.md](../backend/assistant_prompt.md), in plain text. Change that file to change how the documents are written. It contains one fictional example and no personal data. The PDFs keep the app's own layout and are always black and white.
 
@@ -61,7 +75,9 @@ If something is wrong, the app sends the list back once and the assistant correc
 
 The checks compare words. They cannot see an exaggerated sentence or a wrong connection between two true facts. In the first test with a real posting, one summary spread the years at one employer over two employers, and no check noticed it. Only the applicant can confirm the text.
 
-**What is sent.** The posting, the CV text without name and contact details, up to 20 matching examples, the must-haves of the AI reading with their proof, the current drafts, the open checks and the chat. Email addresses, phone numbers and links are removed, also from the posting. The chat stays in the browser tab. It ends when you leave the drafts and after 30 comments.
+**What is sent.** Combined generation and ATS can use CV text from the current draft, the posting, draft letter, up to 20 matching profile examples, stored must-haves and check results. The server masks the full name and common contact patterns. Identifying information can remain. Letter-only correction uses the first letter, its checks and the same selected evidence. No action includes private chat history or the case-study collection.
+
+**Rollback.** Keep a board backup and the original private import. Revert this PR and redeploy the previous version. The separate knowledge file remains on disk and is ignored by that version. Avoid editing new-format drafts with an older release. Restore the current code and reimport the private file if needed.
 
 ## The skill lines of the CV
 

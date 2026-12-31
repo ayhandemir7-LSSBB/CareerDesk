@@ -105,7 +105,7 @@ The file has one object, `projects`. Its keys are the IDs of the career projects
 
 ## Turn on the assistant
 
-The assistant writes and changes the CV and letter, finds duplicate roles with other wording, reads postings that you add and writes one paragraph of the caseworker report. It also reads each complete posting line by line in the background, and [half of Fit](daily_search.md#the-ai-reading) comes from there. Without a key, the chat stays hidden, **Check duplicates** uses the written rules only, **Add posting** reads only pages that label their job data and **Caseworker report** has no field for a note.
+The assistant writes and changes the CV and letter, finds duplicate roles with other wording, reads postings that you add and writes one paragraph of the caseworker report. It also reads each complete posting line by line in the background, and [half of Fit](daily_search.md#the-ai-reading) comes from there. Without a key, private portfolio chat still works, **Check duplicates** uses the written rules only, **Add posting** reads only pages that label their job data and **Caseworker report** has no field for a note.
 
 1. Create a project on the [OpenAI platform](https://platform.openai.com) and add a payment method. The model GPT-6 Luna has no free tier.
 2. In the project settings under **Limits**, set a monthly spend limit and turn on [Enforce a hard limit](https://developers.openai.com/api/docs/guides/spend-limits). Without that switch, OpenAI only sends an alert and keeps charging. The [cost scenarios](../strategy/roi_risk_assessment.md#notes-on-the-assistant) assume light AI use. Background readings, retries and chat all count toward your bill. The app also has [a limit of its own](#the-monthly-limit-and-the-switch).
@@ -114,7 +114,7 @@ The assistant writes and changes the CV and letter, finds duplicate roles with o
 
 | Setting | Default | When to change it |
 | --- | --- | --- |
-| `OPENAI_API_KEY` | none | Required for the assistant |
+| `OPENAI_API_KEY` | none | Required for optional cloud actions |
 | `OPENAI_MODEL` | `gpt-6-luna` | To test another OpenAI model. Add its price in [budget.py](../backend/budget.py). |
 | `AI_BUDGET_USD` | `5` | To change the app's own monthly limit in US dollars |
 | `OPENAI_BASE_URL` | `https://api.openai.com/v1` | Only if OpenAI has approved your project for [processing in Europe](https://developers.openai.com/api/docs/guides/data-residency): `https://eu.api.openai.com/v1` |
@@ -131,7 +131,7 @@ The Render log shows two numbers for each call, for example `AI drafts: 11300 to
 | --- | --- |
 | You press **Switch AI off** | Nothing goes to OpenAI until you switch AI on again, also after a restart. |
 | The month reaches 5 US dollars | The app switches to its version without AI by itself. On the first day of the next month, Berlin time, AI is back. The button cannot lift the limit. |
-| Without AI | The daily search, the scores, the email, the first drafts, your edits and the PDFs go on with the written rules. The chat, the caseworker paragraph and the AI reading pause, so Fit comes from the rules alone. A sentence in the place of the chat says why. |
+| Without AI | The daily search, the scores, the email, the first drafts, your edits and the PDFs go on with the written rules. Cloud drafting, the caseworker paragraph and the AI reading pause, so Fit comes from the rules alone. Private chat remains available. |
 
 The app counts the tokens of every request at the list price, so the amount is an estimate. One request can end slightly above the limit, because its cost is known only afterwards. A model without a price in [budget.py](../backend/budget.py) counts at 10 US dollars for one million tokens in and 50 for one million out. OpenAI's hard limit from step 2 stays the second safety net.
 
