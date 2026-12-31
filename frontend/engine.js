@@ -37,12 +37,20 @@ const Desk=(()=>{
    return {issues,checks,evidence,priority,verdict,ranking};
  }
  // needs: the must-haves of the AI reading, if there is one.
- function draft(j,p,choice,extra=[],needs=[]){
+ function draft(j,p,choice,extra=[],needs=[],cv=null){
    const ranking=assess(j).ranking;
    const lead=themes.find(t=>t.name===choice)||ranking.find(t=>j.title.match(t.re))||ranking[0];
-   return writer().create(j,p,extra,lead,choice,needs);
+   const d=writer().create(j,p,extra,lead,choice,needs);
+   if(cv){
+     // The document master is independent of the scoring profile and of older drafts.
+     d.tag=cv.head[1];d.intro=cv.intro;d.bullets=[...cv.bullets];
+     Object.assign(d.tailoring,{layout:'portfolio-2027',head:[...cv.head],sections:cv.sections.map(row=>[...row]),
+       refs:cv.bullets.map((_,i)=>'master-'+i)});
+   }
+   return d;
  }
  function pages(j,p,d){
+   if(d.tailoring?.head)p={...p,head:d.tailoring.head};
    const header=[['name',p.head[0].toUpperCase()],['tag',d.tag],['contact',p.head[2]],['links',p.head[3]]];
    const rows=a=>a.map(([kind,text])=>({kind,text}));
    let sections=d.tailoring?.sections;
@@ -57,18 +65,20 @@ const Desk=(()=>{
    const subject=d.tailoring?.version===2?writer().roleName(j):j.title;
    const documents={cv:rows([...header,['section','EXECUTIVE SUMMARY'],['body',d.intro],...d.bullets.map(t=>['lead',t]),...sections]),letter:rows([...header,['subject',writer().display(subject+' · '+j.company)],...d.letter.split(/\n\n+/).map(t=>['letter',t])])};
    if(d.tailoring?.version===2){
+     if(d.tailoring.layout)documents.cv[0].layout=d.tailoring.layout;
      documents.cv[0].balanced=true;
      documents.letter[0].balanced=true;
    }
    return documents;
  }
  function validate(d){
-  let t=[d.tag,d.intro,...d.bullets,d.letter,d.contact].join('\n'),errors=[];
+  let t=[d.tag,d.intro,...d.bullets,d.letter].join('\n'),errors=[];
   if(!d.bullets.length||!d.tag.trim()||!d.intro.trim()||!d.letter.trim()||d.bullets.some(x=>!x.trim()))errors.push('Complete all document fields.');
   if(/\bL[4-7]\b|fully compliant|\$8B\b|—/i.test(t))errors.push('Remove internal levels, compliance guarantees, broad estimates or em dashes.');
   const sums=t.match(/\$[\d.,]+[kKMB]+\+?/g)||[];
-  if(sums.some(v=>!rules.money.includes(v)))errors.push('Review the amount against the approved figures.');
-  if(!d.intro.includes(rules.total)||![...d.bullets,...(d.tailoring?(d.tailoring.sections||profile.sections).map(x=>x[1]):[])].join(' ').includes(rules.control))errors.push('Preserve the confirmed total and the control gap amount.');
+  const r=writer().documentRules(rules,d);
+  if(sums.some(v=>!r.money.includes(v)))errors.push('Review the amount against the approved figures.');
+  if(r.total&&!d.intro.includes(r.total)||r.control&&![...d.bullets,...(d.tailoring?(d.tailoring.sections||profile.sections).map(x=>x[1]):[])].join(' ').includes(r.control))errors.push('Preserve the confirmed total and the control gap amount.');
   if(t.split('\n').some(s=>s.includes(rules.opportunity)&&!/opportunity/i.test(s)))errors.push('Label the packing gap as an opportunity.');
   if(t.split('\n').some(s=>s.includes(rules.test)&&(!/synthetic/i.test(s)||!/(?:3|three) (?:testers|people)/i.test(s))))errors.push('Include the synthetic data and three testers beside the result.');
   return errors;

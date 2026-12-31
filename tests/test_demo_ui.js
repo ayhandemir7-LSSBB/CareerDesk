@@ -39,7 +39,7 @@ async function visit(phone){
  await until(()=>w.document.querySelectorAll('.chatChange').length===2,'Both documents');
  A.deepEqual([...w.document.querySelectorAll('.chatChange b')].map(x=>x.textContent),['Your CV is ready.','Your cover letter is ready.']);
  await click('.chatChange [data-act=pdf][data-id=cv]');await click('.chatChange [data-act=pdf][data-id=letter]');
- q('#chatText').value='make the letter shorter';q('#chatText').dispatchEvent(new w.Event('input',{bubbles:true}));await click('[data-act=chatSend]');
+ await click('[data-act=chatLetter]');
  await until(()=>/The letter is shorter now/.test(text('#draftChat')),'The shorter letter');
  await click('.chatChange [data-act=pdf][data-id=letter]');
  A.deepEqual(files,Array(3).fill('application/pdf'));

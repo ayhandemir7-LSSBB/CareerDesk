@@ -101,7 +101,7 @@ function demoServer(prepared, read) {
 
   // ---------- one function for every action in app.py ----------
   const answers = {
-    load: () => ({ ...board(), ai, paused: '', limits: prepared.limits }),
+    load: () => ({ ...board(), knowledge: null, ai, paused: '', limits: prepared.limits }),
     // The switch works. The demo has no model, so nothing is read and nothing costs money.
     ai_status: () => ({ state: ai ? 'on' : 'off', usd: 0, limit: 5, month: 'December', until: '1 January', read: 0, waiting: 0,
       paused: ai ? '' : 'AI is switched off. You can switch it on under Your data.' }),
@@ -142,10 +142,11 @@ function demoServer(prepared, read) {
 
     facts: () => ({ facts: prepared.facts }),
     save_facts: () => fail('The demo cannot calculate new scores. In the real app every score follows your facts.'),
+    import_knowledge: () => fail("Private imports are available only in the signed-in workspace."),
     save_skills: () => fail('The demo has PDFs only for its own skill lines. In the real app every new draft uses yours.'),
 
-    async chat({ posting, messages }) {
-      const comment = messages.at(-1).text, role = state.jobs.find(job => job.id === chat.role);
+    async chat({ posting, messages, letterOnly }) {
+      const comment = letterOnly ? 'shorter' : messages.at(-1).text, role = state.jobs.find(job => job.id === chat.role);
       await wait(1400);
       if (!role || !posting.startsWith(`Company: ${role.company}\nTitle: ${role.title}\n`)) return chat.other;
       return chat.answers.find(([words]) => new RegExp(`\\b${words}\\b`, 'i').test(comment))?.[1] || chat.comment;

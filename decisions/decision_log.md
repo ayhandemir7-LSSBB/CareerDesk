@@ -64,6 +64,7 @@ D1 to D12 were collected on 23 December 2026 from the commit messages, pull requ
 | D54 | 28 Dec 2026 | Search five of the eight Stepstone words per working day instead of three, so each word runs every one or two working days. Full ads stay at three a day. All eight words every day would need a paid Firecrawl plan. (#45) |
 | D55 | 30 Dec 2026 | MEM-01 (#46). Keep four source workers and all sources. Bound pending work, cache buffers and session retention. [Measurements and trade-offs](../docs/memory_reliability.md). |
 | D56 | 30 Dec 2026 | CX-01 (#47). Extend [discovery](../docs/daily_search.md#senior-service-and-applied-ai-roles) across 14 employers and three boards. Keep prior matches, scoring and the Director stretch rule. Check scope for new CX and process roles and allow applied AI across relevant professional levels. Release HTML descendants when each page closes. Keep batching and concurrency unchanged. |
+| D57 | 31 Dec 2026 | DRAFT-02 (#48). Retire outreach and preserve historical drafts. Use the private 2027 master with three highlights. Keep portfolio chat in the browser. Limit letter-only AI to three to five relevant examples. Keep search and scoring independent. [Data flow and rollback](../docs/application_drafts.md#the-assistant) |
 
 ## Approvals
 
@@ -103,3 +104,4 @@ Nothing goes live without a yes from Ayhan. With a pull request he also approves
 | 28 Dec 2026 | #45 | Merge and deploy | Five Stepstone words a day (option B of 3). New ads should show up sooner without a paid Firecrawl plan. |
 | 30 Dec 2026 | #46 | Merge and deploy after final checks | P0 and P1 only. Keep the existing instance and all search sources. Verify seven consecutive production searches before closing the incident. |
 | 30 Dec 2026 | #47 | Merge and deploy after final review | Approve the 17-source expansion and immediate HTML cleanup. [Offline comparisons](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/47) preserved all 207 results across seven refreshes. Production memory validation remains open under MEM-01. |
+| 31 Dec 2026 | #48 | Merge, publish and deploy | Approve browser-based portfolio chat, the private 2027 master with three highlights, letter-only generation and removal of outreach. Keep the private import outside GitHub. |

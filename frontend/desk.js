@@ -236,7 +236,7 @@ function guide(){
  q('#canvas').innerHTML=top('Swipe right on a page with a Back button to return. Refresh reloads Career Desk with your latest saved data.',false)+'<section class="guide">'+
  step(1,'Bring in a job','Use Add posting for a link or copied job text. Use Find jobs to search employer feeds and job boards. Choose a focus or start with your profile. Save your preferred filters under Daily search.',btn('add','Add posting','quiet')+btn('go','Find jobs','quiet','find'))+
  step(2,'Decide whether to apply','Choose a saved role. Check the original requirements and any language or location gaps. Shortlist a good fit or dismiss it. The match is a keyword guide. Check duplicates marks roles that you applied to before.',btn('go','See saved roles','quiet','saved'))+
- step(3,'Prepare your documents','Open the role and choose Prepare application. '+(ai?'Ask the assistant to write or change the CV and letter. Check the facts, then download each PDF.':'Review your evidence, edit the CV and letter, then download each PDF.')+' You can also copy a message for outreach.',btn('go','Find a saved draft','quiet','drafts')+btn('go','Explore projects','quiet','stories'))+
+ step(3,'Prepare your documents','Open the role and choose Prepare application. '+(ai?'Choose evidence with private chat or use the optional OpenAI tools. Check the facts, then download each PDF.':'Review your evidence, edit the CV and letter, then download each PDF.'),btn('go','Find a saved draft','quiet','drafts')+btn('go','Explore projects','quiet','stories'))+
  step(4,'Record what happened','Apply on the employer’s site yourself. Set the role to Applied and save the date. Record replies or interviews in Applications. Only your private job summary can be emailed. Employers are never contacted.',btn('go','Track applications','quiet','active')+btn('go','Review your application log','quiet','analysis'))+
  step(5,'Check back','Follow-ups lists applications after seven days or on the date you choose. Check your inbox, then update the stage or schedule another review.',btn('go','See follow-ups','quiet','follow'))+'</section>';
 }
@@ -715,14 +715,14 @@ function evidenceImport(){
  '<input type="file" id="proofFile" aria-label="Private project evidence" accept=".json,application/json"><div class="actions">'+btn('previewProof','Review file')+'</div><div id="proofPreview"></div></section>';
 }
 function pictureImport(){
- return '<section><h3>Project pictures</h3><p>Pictures and details of your career projects for the Portfolio. The file stays on your private disk and never feeds a draft. Your backup does not contain it, so keep the file.</p>'+
+ return '<section><h3>Project pictures</h3><p>Pictures and details of your career projects for the Portfolio. Private chat can suggest the descriptions. Images stay out of drafts. Your backup does not contain it, so keep the file.</p>'+
  '<input type="file" id="pictureFile" aria-label="Private project pictures" accept=".json,application/json"><div class="actions">'+btn('savePictures','Save pictures')+'</div></section>';
 }
 async function savePictures(){
  const file=q('#pictureFile').files[0];
  if(!file||file.size>12e6)throw Error('Choose your project pictures file. It is a JSON file under 12 MB.');
  const {count}=await api('save_career_projects',{projects:JSON.parse(await file.text()).projects});
- pictures=renderGallery=null;view='stories';collection='career';render();
+ projectText=pictures=renderGallery=null;view='stories';collection='career';render();
  notice(count+' career projects now have pictures.');
 }
 let pendingProof=null;
@@ -810,8 +810,8 @@ async function recordAction(action,id){
 }
 function backups(){
  q('#canvas').innerHTML=top('Keep a personal copy of your workspace.',false)+'<section><h2>'+state.jobs.length+' records</h2><p>Download your career profile, job history, notes and saved drafts in one private JSON file. Use it to initialise an empty installation.</p>'+btn('backup','Download backup','primary')+'</section><section id="aiPanel"><h3>AI</h3><p>Loading…</p></section><section id="facts"><h3>Facts for scoring</h3><p>Loading…</p></section>'+
- '<section id="cvSkills"><h3>Skills in your CV</h3><p>One line for each group. A line with “Tools” in its name stays in every CV. The others give way to lines that fit the posting better. New drafts use these lines, saved drafts keep theirs.</p>'+
- input('skillLines','Skill lines',Tailoring.skillRows(state.profile.sections).map(r=>r[1]).join('\n'),'',8)+'<div class="actions">'+btn('saveSkills','Save skills','primary')+'</div></section>'+trashPanel()+evidenceImport()+pictureImport()+analysis.historyPanel()+'<section><h3>Privacy</h3><p>Searches request public job listings. Daily searches and delivery settings stay on this installation, separate from your backup. Google can deliver the daily summary without reading your inbox. '+'Drafts start from local rules. While AI is on, the assistant, Check duplicates and the AI reading of postings send the text they need to OpenAI, without your name and contact details. Nothing is submitted to employers.</p><p>Keep your backup private and out of GitHub.</p></section>';
+ '<section id="cvSkills"><h3>Skills in your CV</h3>'+(knowledge?'<p>The imported master supplies the skills for your 2027 CV. These lines apply to your original profile.</p>':'')+'<p>One line for each group. A line with “Tools” in its name stays in every CV. The others give way to lines that fit the posting better. New drafts use these lines, saved drafts keep theirs.</p>'+
+ input('skillLines','Skill lines',Tailoring.skillRows(state.profile.sections).map(r=>r[1]).join('\n'),'',8)+'<div class="actions">'+btn('saveSkills','Save skills','primary')+'</div></section>'+trashPanel()+knowledgeImport()+evidenceImport()+pictureImport()+analysis.historyPanel()+'<section><h3>Privacy</h3><p>Searches request public job listings. Daily searches and delivery settings stay on this installation, separate from your backup. Google can deliver the daily summary without reading your inbox. '+'Drafts start from local rules. Private portfolio chat uses no AI. While AI is on, explicit OpenAI drafting actions, Check duplicates and the AI reading of postings send the text they need to OpenAI, without your name and contact details. Nothing is submitted to employers.</p><p>Keep your backup private and out of GitHub.</p></section>';
  drawAi();drawFacts();
 }
 // The switch between the app with AI and the app with its written rules only. At the monthly limit the server switches by itself.
@@ -823,7 +823,7 @@ async function drawAi(now){
  const goesOn='The daily search, scores, email, drafts and PDFs go on with the written rules.';
  const text={
   on:'At '+e(now.limit)+' US dollars a month Career Desk switches to its version without AI by itself. '+goesOn,
-  off:goesOn+' Only the chat, the caseworker paragraph and the AI reading pause, so Fit comes from the written rules alone.',
+  off:goesOn+' Only cloud drafting, the caseworker paragraph and the AI reading pause, so Fit comes from the written rules alone.',
   limit:'The '+e(now.limit)+' US dollars for '+e(now.month)+' are used up, so Career Desk switched to its version without AI. '+goesOn+' You do not have to do anything.',
   none:goesOn+' The setup guide shows how to add an OpenAI key.'}[now.state];
  box.innerHTML='<h3>AI · '+({on:'on',off:'off',limit:'paused until '+e(now.until),none:'not set up'})[now.state]+'</h3>'+
@@ -857,6 +857,90 @@ async function saveFacts(){
  state=reply.state;ratings=reply.ratings;Desk.personalise(state.profile);dirty=false;
  await drawFacts();notice('Facts saved. All scores are updated.');
 }
+let knowledge=null, portfolioRows=[], local, projectText=null;
+function resetConversation(){
+ local={locks:new Set(),history:[],matches:[],text:'',before:null};
+ if(ai)chat=Assistant.newChat();
+}
+async function indexPortfolio(){
+ if(!projectText){
+  try{projectText=pictures||(await api('career_projects',{textOnly:true})).projects||{}}
+  catch{projectText=null}
+ }
+ portfolioRows=Tailoring.portfolio(state.profile,projects(),projectText||{},state.evidence,knowledge,typeof projectTours==='function'?projectTours():new Map());
+ Tailoring.setLibrary(portfolioRows);
+}
+function knowledgeImport(){
+ return '<section><h3>Private CV and case studies</h3><p>'+
+  (knowledge?'2027 master active · three highlights · '+knowledge.studies.length+' chapters. ':'Choose your prepared private JSON file. ')+
+  'Stored separately on this installation. Keep your original file for recovery. New and rebuilt drafts use this CV. Search and scoring keep their current profile.</p>'+
+  '<input type="file" id="knowledgeFile" aria-label="Private CV and case studies" accept=".json,application/json"><div class="actions">'+btn('saveKnowledge','Import private knowledge')+'</div></section>';
+}
+function portfolioPanel(){
+ if(draft.tailoring?.version!==2)return '';
+ if(knowledge&&!draft.tailoring.layout)return '<p>This saved CV predates your master. Rebuild drafts to use the 2027 format and private chat.</p>';
+ const locks=local.locks, matches=local.matches;
+ const lockButtons=draft.bullets.map((_,i)=>choice('localLock',(locks.has(i)?'Unlock ':'Lock ')+(i+1),String(i),locks.has(i))).join('');
+ const cards=matches.map((x,k)=>{
+  const buttons=draft.bullets.map((_,i)=>locks.has(i)?'':btn('localUse','Highlight '+(i+1),'outline',k+'-'+i)).join('');
+  return '<div class="chatMessage assistant"><b>'+e((k+1)+'. '+(x.group==='Study'?x.tags[0]:x.group)+' · '+x.name)+'</b><p>'+e(x.claim)+'</p><div class="actions">'+buttons+
+   btn('localLetter','Use in letter','outline',String(k))+'</div>'+
+   (Tailoring.voice(x)!==x.claim?'<details><summary>Letter wording</summary><p>'+e(Tailoring.voice(x))+'</p></details>':'')+'</div>';
+ }).join('');
+ return '<div id="portfolioChat"><h3>Private portfolio chat</h3><p class="hint">Searches your sources in this browser. No AI or web lookup. '+
+  projects().length+' GitHub projects · '+work().length+' career projects · '+(knowledge?knowledge.studies.length+' chapters · 2027 CV':'Add your master under Your data')+
+  (projectText?'':' · Extra project descriptions unavailable')+'</p>'+
+  '<div role="log" aria-live="polite">'+local.history.map(([q,a])=>'<p><b>'+e(q)+'</b><br>'+e(a)+'</p>').join('')+'</div>'+
+  '<label>Ask for evidence<textarea id="portfolioPrompt" rows="2" maxlength="1200" placeholder="Show my AI automation projects or find a stronger example for this role">'+e(local.text)+'</textarea></label>'+
+  '<div class="actions">'+btn('localAsk','Find evidence','primary')+['Best for this posting','AI automation','Customer service','Process excellence','Leadership','GitHub'].map(t=>btn('localAsk',t,'quiet',t)).join('')+'</div>'+
+  '<div class="actions">'+lockButtons+(local.before?btn('localUndo','Undo local edit','outline'):'')+'</div>'+
+  (cards?'<p>Review the figures and context. Older case studies can differ from the current CV. Use in letter inserts the excerpt before the closing paragraph.</p>'+cards+
+    (matches.length>=draft.bullets.length-locks.size&&locks.size<draft.bullets.length?btn('localAll','Apply top matches to unlocked highlights','outline'):''):'')+'</div>';
+}
+function portfolioAction(a,id){
+ capture();
+ if(a==='localLock'){
+  const i=Number(id);
+  if(local.locks.has(i))local.locks.delete(i);else local.locks.add(i);
+ }else if(a==='localAsk'){
+  const prompt=id||val('portfolioPrompt').trim();
+  if(!prompt)throw Error('Enter a topic or select a shortcut.');
+  const pick=Tailoring.norm(prompt).match(/^(?:(?:use|show|select|choose|the|number|example|result) )*(first|second|third|fourth|fifth|[1-5])\b/);
+  const number=pick&&(['first','second','third','fourth','fifth'].indexOf(pick[1])+1||Number(pick[1]));
+  const matches=number&&local.matches.length?local.matches.slice(number-1,number):Tailoring.suggest(portfolioRows,prompt,active());
+  local.matches=matches;local.text='';
+  local.history=[...local.history,[prompt,matches.length?'I found '+matches.length+' source excerpts. Choose where to use them below.':'No matching passage. Try a project name, skill or outcome.']].slice(-4);
+ }else if(a==='localUndo'){
+  if(!local.before)return;
+  if(JSON.stringify(draft)!==local.after&&!confirm('Also undo manual changes since this local edit?'))return;
+  draft=local.before;local.before=null;dirty=true;
+ }else{
+  const [k,i]=id.split('-').map(Number), item=local.matches[k];
+  const next=structuredClone(draft), t=next.tailoring;
+  if(a==='localLetter'){
+   const passage=Tailoring.voice(item);
+   if(next.letter.includes(passage)||next.letter.includes(item.claim))throw Error('This passage is already in your letter.');
+   const parts=next.letter.split(/\n\n+/);
+   const closing=parts.findLastIndex(p=>/^I would welcome|^I look forward/i.test(p));
+   parts.splice(closing<0?Math.max(0,parts.length-1):closing,0,passage);
+   next.letter=parts.join('\n\n');t.letterRefs=[...(t.letterRefs||[]),item.id];t.aiLetter=false;tab='letter';
+  }else{
+   const seen=new Set(next.bullets.filter((_,n)=>local.locks.has(n)));
+   const choices=local.matches.filter(x=>!seen.has(x.claim));
+   next.bullets.forEach((v,n)=>{
+    if(local.locks.has(n)||a==='localUse'&&n!==i)return;
+    const x=a==='localAll'?choices.shift():item;
+    if(!x)throw Error('Find more distinct examples or lock another highlight.');
+    next.bullets[n]=x.claim;t.refs[n]=x.id;
+   });
+   t.ai=false;tab='cv';
+  }
+  t.privateEdit=true;
+  local.before=draft;local.after=JSON.stringify(next);draft=next;dirty=true;
+ }
+ materials();
+}
+
 function capture(){
  if(tab==='cv'){draft.tag=val('tag');draft.intro=val('intro');draft.bullets=draft.bullets.map((_,i)=>val('b'+i))}
  else draft[tab]=val(tab);
@@ -864,14 +948,15 @@ function capture(){
 function materials(){
  const j=active();
  const focus={'':'Automatic · match this posting',...Object.fromEntries(Desk.themes.map(t=>[t.name,t.name]))};
- const tabs={cv:'CV',letter:'Cover letter',contact:'Outreach'};
+ const tabs={cv:'CV',letter:'Cover letter'};
  // With the assistant on, each highlight shows the evidence behind it.
- const evidence=ai?Tailoring.sources(state.profile,state.evidence):[];
+ const evidence=[...Tailoring.sources(state.profile,state.evidence),...Tailoring.references(draft)];
  const source=i=>{const x=Tailoring.sourceOf(draft.tailoring?.refs?.[i],evidence);return x?'<details class="source"><summary>Source · '+e(x.name)+'</summary><p>'+e(Tailoring.sourceText(x))+'</p></details>':''};
- q('#canvas').innerHTML='<div class="editor">'+goBack('Back to role')+'<h1>Application drafts</h1><p>'+e(j.company)+' · '+e(j.title)+'</p><section id="draftReview">'+draftingReport()+'</section><section class="draftPanel"><details class="regenerate"><summary>Change evidence focus · ' +e(draft.focus)+'</summary><p>Rebuilding replaces all three drafts. Save any edits you want to keep first.</p><div class="inline"><label>Evidence focus<select id="focus">'+opts(focus,draft.tailoring?.chosen?draft.focus:'')+'</select></label>'+btn('regenerate','Rebuild drafts')+'</div></details><div class="tabs"'+glide('drafts','Application documents')+'>'+Object.entries(tabs).map(([id,t])=>choice('tab',t,id,id===tab)).join('')+'</div>'+
- (ai?Assistant.panel(chat,draft,tab,{e,btn}):paused?'<p class="hint">'+e(paused)+'</p>':'')+
+ q('#canvas').innerHTML='<div class="editor">'+goBack('Back to role')+'<h1>Application drafts</h1><p>'+e(j.company)+' · '+e(j.title)+'</p><section id="draftReview">'+draftingReport()+'</section><section class="draftPanel"><details class="regenerate"><summary>Change evidence focus · ' +e(draft.focus)+'</summary><p>Rebuilding replaces both drafts. Save any edits you want to keep first.</p><div class="inline"><label>Evidence focus<select id="focus">'+opts(focus,draft.tailoring?.chosen?draft.focus:'')+'</select></label>'+btn('regenerate','Rebuild drafts')+'</div></details><div class="tabs"'+glide('drafts','Application documents')+'>'+Object.entries(tabs).map(([id,t])=>choice('tab',t,id,id===tab)).join('')+'</div>'+
+ portfolioPanel()+
+ (knowledge&&!draft.tailoring?.layout?'':draft.tailoring?.privateEdit||local.locks.size?'<p>OpenAI editing is paused while private excerpts or locks are in use. Undo, unlock or rebuild to resume.</p>':ai?Assistant.panel(chat,draft,tab,{e,btn}):paused?'<p class="hint">'+e(paused)+'</p>':'')+
  (tab==='cv'?input('tag','Headline',draft.tag)+input('intro','Executive summary',draft.intro,'',4)+draft.bullets.map((t,i)=>input('b'+i,'Highlight '+(i+1),t,'',3)+source(i)).join('')+'<details><summary>Review remaining CV sections</summary>'+Desk.pages(j,state.profile,draft).cv.slice(6+draft.bullets.length).map(r=>r.kind==='page'?'<hr>':'<p class="'+(r.kind==='section'?'eyebrow':'')+'">'+e(r.text)+'</p>').join('')+'</details>':input(tab,tabs[tab],draft[tab],'',tab==='letter'?18:10))+
- '<p>'+(tab==='contact'?'Personalise the message before sending it yourself.':'Check the facts before downloading. After you apply, return to the role and set its stage to Applied.')+'</p><div class="actions draftActions">'+btn('saveDraft','Save drafts','outline')+(tab==='contact'?btn('copy','Copy message','primary'):btn('pdf','Download '+(tab==='cv'?'CV':'letter')+' PDF','primary'))+'</div></section><details><summary>Original posting</summary><p class="posting">'+e(j.description)+'</p></details></div>';
+ '<p>'+'Check the facts before downloading. After you apply, return to the role and set its stage to Applied.</p><div class="actions draftActions">'+btn('saveDraft','Save drafts','outline')+btn('pdf','Download '+(tab==='cv'?'CV':'letter')+' PDF','primary')+'</div></section><details><summary>Original posting</summary><p class="posting">'+e(j.description)+'</p></details></div>';
 }
 function openJob(j){
  view=closed.includes(j.stage)?'closed':['new','shortlisted'].includes(j.stage)?'saved':'active';
@@ -1486,6 +1571,7 @@ Kind regards
 })();
 async function exportPdf(job,kind,saveFirst,update){
  const material=job.draft;
+ if(!saveFirst)await indexPortfolio();
  const audit=Tailoring.review(job,state.profile,material,state.evidence);
  if(material.tailoring&&audit.unknown.length)throw Error('Check unsupported figures before export: '+audit.unknown.join(', '));
  if(audit.stale&&!confirm('This posting changed after drafting. Export the saved wording anyway?'))return;
@@ -1517,7 +1603,7 @@ async function duplicateAction(a,update){
  state=reply.state;ratings=reply.ratings;Desk.personalise(state.profile);ticked.clear();tracker();
  notice('Moved '+label+' to Trash. You can restore them under Your data.');
 }
-// One chat for all three documents. Changes appear in the fields. A PDF download or Save drafts stores them.
+// Optional OpenAI document actions. Changes appear in the fields. A PDF download or Save drafts stores them.
 async function chatAction(a,id,update){
  capture();
  const j=active(), p=state.profile, evidence=state.evidence;
@@ -1527,8 +1613,10 @@ async function chatAction(a,id,update){
    delete chat.before[id];materials();
    return notice('Previous version restored.');
  }
- const text={chatStart:Assistant.start,chatAts:Assistant.ats,chatOutreach:Assistant.outreach}[a]||val('chatText');
- if(!text)throw Error('Write a comment first.');
+ if(draft.tailoring.privateEdit||local.locks.size)return;
+ const only=a==='chatLetter';
+ const text={chatStart:Assistant.start,chatLetter:Assistant.letterOnly,chatAts:Assistant.ats}[a];
+ if(!text)return;
  const messages=[...chat.messages,{role:'user',text}], create=a==='chatStart', score=()=>Assistant.keywords(j,p,draft,evidence);
  const show=()=>{
    materials();q('#notice').hidden=true; // an earlier error no longer applies
@@ -1536,18 +1624,23 @@ async function chatAction(a,id,update){
  };
  const full=a==='chatAts'&&Assistant.complete(score());
  if(full){chat.messages=[...messages,full];chat.last=[];return show()}
- const ask=(list,all)=>api('chat',Assistant.request(j,p,draft,evidence,list,tab,all,asked(j)));
+ const ask=(list,all)=>{
+   const correction=list.length>messages.length?list.at(-1).text:'';
+   const task=only?Assistant.letterRequest(j,p,draft,evidence,asked(j),correction):
+     Assistant.request(j,p,draft,evidence,correction?list.slice(-3):list.slice(-1),tab,all,asked(j));
+   return api('chat',task);
+ };
  const reply=await ask(messages,create);
  capture(); // keeps what was typed while the assistant was writing
  const old=score(), before=Assistant.versions(draft);
  const changed=()=>Object.keys(before).filter(kind=>!Assistant.same(before[kind],Assistant.copy[kind](draft)));
- // A name from a comment is only listed, never corrected, because the applicant may want it. Own public projects are no secret.
- const comments=messages.filter(m=>m.role==='user').map(m=>m.text).join('\n');
- const internal=commented=>Assistant.internal(j,p,draft,evidence,changed(),projects().map(x=>x.name).join('\n')).filter(x=>comments.includes(x.name)===commented).map(x=>x.note);
+ const internal=()=>Assistant.internal(j,p,draft,evidence,changed(),projects().map(x=>x.name).join('\n')).map(x=>x.note);
  const use=async answer=>{
-   const open=[...Assistant.apply(draft,answer),...Assistant.checks(j,p,draft,evidence),...internal(false)];
+   const notes=Assistant.apply(draft,only?{letter:answer.letter,highlights:[],skills:[]}:answer);
+   const open=only?[...Assistant.letterChecks(j,p,draft,evidence,asked(j),limits),...internal()]:
+     [...notes,...Assistant.checks(j,p,draft,evidence),...internal()];
    // The real PDF shows whether the CV still has two pages and the letter one.
-   for(const kind of changed())if(kind!=='contact')try{await api('pdf',{kind,rows:Desk.pages(j,p,draft)[kind]})}catch(err){open.push(err.message)}
+   for(const kind of changed())try{await api('pdf',{kind,rows:Desk.pages(j,p,draft)[kind]})}catch(err){open.push(err.message)}
    return open;
  };
  let problems=await use(reply);
@@ -1558,10 +1651,9 @@ async function chatAction(a,id,update){
    try{problems=await use(await ask([...messages,{role:'assistant',text:reply.reply},{role:'user',text:Assistant.fix+wrong.join('\n- ')}]))}catch{}
  }
  const kinds=changed(), info=kinds.includes('cv')?Assistant.progress(old,score(),before.cv,draft):kinds.length?[]:['No text changed.'];
- chat.messages=[...messages,{role:'assistant',text:reply.reply||'Done.',info,notes:[...problems,...internal(true),...Assistant.mentions(j,p,draft,evidence)]}];
+ chat.messages=[...messages,{role:'assistant',text:reply.reply||'Done.',info,notes:[...problems,...(only?[]:Assistant.mentions(j,p,draft,evidence))]}];
  for(const kind of kinds){chat.before[kind]=before[kind];chat.after[kind]=Assistant.copy[kind](draft);dirty=true}
  chat.problems=problems.length;chat.last=kinds;
- if(chat.text.trim()===text)chat.text='';
  if(kinds.length&&!kinds.includes(tab))tab=kinds[0];
  const log=show();
  ([...root.querySelectorAll('.chatChange')].at(-1)||log).scrollIntoView?.({block:'nearest'}); // shows the PDF buttons
@@ -1611,10 +1703,17 @@ async function action(a,id,update){
    return;
  }
  if(a==='logout'){if(allow()){dirty=false;window.location.replace('/logout')}return}
+ if(a==='saveKnowledge'){
+   const file=q('#knowledgeFile').files[0];
+   if(!file||file.size>2e6)throw Error('Choose a private JSON file under 2 MB.');
+   const pack=JSON.parse(await file.text());
+   if(!confirm('Use this master CV and '+pack.studies?.length+' chapters for new drafts? This replaces any previous private import.'))return;
+   await api('import_knowledge',{pack});knowledge=pack;render();return notice('Private knowledge imported.');
+ }
  if(a==='import'){
    const f=q('#import').files[0];if(!f||f.size>24000000)throw Error('Choose a Career Desk JSON file under 24 MB.');
    const data=JSON.parse(await f.text());if(!data.profile?.themes)throw Error('Choose your Career Desk private import.');
-   Desk.personalise(data.profile);await save(data);state=(await api('load')).state;return render();
+   Desk.personalise(data.profile);await save(data);const loaded=await api('load');state=loaded.state;knowledge=loaded.knowledge||null;projectText=pictures=null;return render();
  }
  if(a==='go'){
    analysis.leave();clearTimeout(pollTimer);
@@ -1717,33 +1816,40 @@ async function action(a,id,update){
  }
  if(mode===''&&finderActive()&&q('#filters'))return searchAction(a,id);
  if(a.endsWith('Duplicates'))return duplicateAction(a,update);
+ if(a.startsWith('local'))return portfolioAction(a,id);
  if(a.startsWith('chat'))return chatAction(a,id,update);
  if(a==='draft'){
    if(!active().draft&&!ready(active()))throw Error('Please add the full posting first.');
    if(!active().draft){update('Preparing drafts…');await ui.paint()}
-   draft=active().draft?structuredClone(active().draft):Desk.draft(active(),state.profile,'',state.evidence,asked(active()));
-   if(ai)chat=Assistant.newChat();
+   await indexPortfolio();
+   draft=active().draft?structuredClone(active().draft):Desk.draft(active(),state.profile,'',state.evidence,asked(active()),knowledge?.cv);
+   resetConversation();
    mode='draft';tab='cv';return render();
  }
  if(a==='previewDraft'){
    if(!allow())return;
    update('Preparing preview…');await ui.paint();
    const focus=draft.tailoring?.chosen?draft.focus:'';
-   draft=Desk.draft(active(),state.profile,focus,state.evidence,asked(active()));
-   if(ai)chat.before={};
+   draft=Desk.draft(active(),state.profile,focus,state.evidence,asked(active()),knowledge?.cv);
+   resetConversation();
    dirty=true;materials();
    return notice('Preview only. Save or download to replace your previous drafts.');
  }
  if(a==='regenerate'){
-   if(!confirm('Rebuild all three drafts for the selected focus? Saving will replace your previous drafts.'))return;
+   if(!confirm('Rebuild both drafts for the selected focus? Saving will replace your previous drafts.'))return;
    update('Rebuilding…');await ui.paint();
-   draft=Desk.draft(active(),state.profile,val('focus'),state.evidence,asked(active()));if(ai)chat.before={};dirty=true;return materials();
+   const focus=val('focus');
+   draft=Desk.draft(active(),state.profile,focus,state.evidence,asked(active()),knowledge?.cv);
+   resetConversation();dirty=true;
+   if(knowledge&&focus)local.matches=Tailoring.suggest(portfolioRows,focus,active());
+   return materials();
  }
  if(a==='tab'){capture();tab=id;materials();q('.tabs .chosen').focus({preventScroll:true});return}
- if(['copy','pdf','saveDraft'].includes(a)){
+ if(['pdf','saveDraft'].includes(a)){
    capture();
-   if(a==='copy'){await navigator.clipboard.writeText(draft.contact);return notice('Message copied. Replace the name before sending.')}
    const j={...active(),draft:structuredClone(draft)};
+   // Preserve the retired field in old records even after a rebuild.
+   if(active().draft?.contact!==undefined)j.draft.contact=active().draft.contact;
    if(a==='pdf')return exportPdf(j,id||tab,true,update);
    await saveJob(j);return notice('Drafts saved.');
  }
@@ -1762,7 +1868,7 @@ root.addEventListener('click',async ev=>{
  const glide=ui.glideFrom(b),act=b.dataset.act;
  const labels={scan:'Starting search…',preview:'Evaluating…',reevaluate:'Checking…',ocr:'Reading…',
    extract:'Reading text…',post:'Saving…',scheduleSave:'Saving…',saveDraft:'Saving…',saveSkills:'Saving…',anDownload:'Preparing…',anWrite:'Writing…',
-   chatSend:'Writing…',chatStart:'Writing…',chatAts:'Writing…',chatOutreach:'Writing…',checkDuplicates:'Comparing…'};
+   chatLetter:'Writing…',chatStart:'Writing…',chatAts:'Writing…',checkDuplicates:'Comparing…'};
  const update=label=>ui.working(trigger,label);
  busy=true;
  try{
@@ -1778,7 +1884,7 @@ root.addEventListener('click',async ev=>{
 root.addEventListener('input',ev=>{
  const id=ev.target.id;
  if(id==='proofFile'){pendingProof=null;q('#proofPreview').innerHTML='';return}
- if(id==='chatText'){chat.text=ev.target.value;return}
+ if(id==='portfolioPrompt'){local.text=ev.target.value;return}
  if(ev.target.dataset.duplicate){ticked[ev.target.checked?'add':'delete'](ev.target.dataset.duplicate);return}
  if(mode==='draft'&&id!=='focus'){clearTimeout(reviewTimer);reviewTimer=setTimeout(refreshDraft,320)}
  if(analysis.inputChange(ev.target))return;
@@ -1800,12 +1906,12 @@ root.addEventListener('input',ev=>{
  if(id==='sortBy'){order[section()]=ev.target.value;drawList();return}
  if(ev.target.dataset.filter){filter[ev.target.dataset.filter]=ev.target.value;drawList();return}
  if(id==='oldBoard'){q('#historyCheck').textContent='';return}
- if(!['import','focus','pictureFile'].includes(id))dirty=true;
+ if(!['import','focus','pictureFile','knowledgeFile'].includes(id))dirty=true;
 });
 window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue=''}});
 const destination=new URLSearchParams(location.search).get('view');
 root.innerHTML=ui.skeleton(destination==='analysis'?'analysis':'jobs','Opening your workspace…');
-try{const loaded=await api('load');ratings=loaded.ratings||{};state=loaded.state;ai=!!loaded.ai;paused=loaded.paused||'';limits=loaded.limits||{};if(!state)return intro();Desk.personalise(state.profile);
+try{const loaded=await api('load');knowledge=loaded.knowledge||null;ratings=loaded.ratings||{};state=loaded.state;ai=!!loaded.ai;paused=loaded.paused||'';limits=loaded.limits||{};if(!state)return intro();Desk.personalise(state.profile);
  if (['find','analysis'].includes(destination))view=destination;
  render();q('#canvas').classList.add('handoff')}
 catch(err){root.textContent='Could not open Career Desk. '+err.message}

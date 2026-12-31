@@ -1,26 +1,24 @@
 /* The assistant: what is sent, what comes back, what is checked and how it looks.
-   Without an OpenAI key only the duplicate list is used. */
+   Private portfolio chat lives separately in the local drafting module. */
 const Assistant=(()=>{
  const writer=()=>typeof Tailoring!=='undefined'?Tailoring:require('./tailoring.js');
  const engine=()=>typeof Desk!=='undefined'?Desk:require('./engine.js');
  const start='Create the CV and the cover letter for this posting.';
+ const letterOnly='Create a cover letter only.';
  const ats='Raise the ATS match of my CV. Keep the structure and the layout.';
- const outreach='Write the outreach message for this posting.';
  const fix='The app checked your text. Correct only these points and keep everything else:\n- ';
- const names={cv:'CV',letter:'cover letter',contact:'outreach message'};
- const newChat=()=>({messages:[],before:{},after:{},text:'',problems:0,last:[]});
+ const names={cv:'CV',letter:'cover letter'};
+ const newChat=()=>({messages:[],before:{},after:{},problems:0,last:[]});
 
  // What the assistant can change. In the CV: headline, summary, highlights and skill lines. Everything else stays as it is.
  const copy={
   cv:d=>({tag:d.tag,intro:d.intro,bullets:[...d.bullets],refs:[...d.tailoring.refs],sections:d.tailoring.sections.map(r=>[...r]),ai:!!d.tailoring.ai}),
   letter:d=>({letter:d.letter,ai:!!d.tailoring.aiLetter}),
-  contact:d=>({contact:d.contact,ai:!!d.tailoring.aiContact})
  };
- const versions=d=>({cv:copy.cv(d),letter:copy.letter(d),contact:copy.contact(d)});
+ const versions=d=>({cv:copy.cv(d),letter:copy.letter(d)});
  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  function restore(d,kind,old){
   if(kind==='letter'){d.letter=old.letter;d.tailoring.aiLetter=old.ai;return}
-  if(kind==='contact'){d.contact=old.contact;d.tailoring.aiContact=old.ai;return}
   d.tag=old.tag;d.intro=old.intro;d.bullets=[...old.bullets];
   Object.assign(d.tailoring,{refs:[...old.refs],sections:old.sections.map(r=>[...r]),ai:old.ai});
  }
@@ -37,21 +35,14 @@ const Assistant=(()=>{
    covered:pick(x=>x.found),possible:pick(x=>!x.found&&proven.has(x.name)),gaps:pick(x=>!x.found&&!proven.has(x.name))};
  }
 
- // The outreach message starts with the recipient and ends with the first name. Neither is sent.
- const recipient=d=>d.contact.match(/^Hi (.+?),/)?.[1]||'[name]';
- const hidden=(p,d)=>{
-  const lines=d.contact.replace(/^Hi .+?,/,'Hi [recipient],').trimEnd().split('\n');
-  if(lines.at(-1)===p.head[0].split(' ')[0])lines[lines.length-1]='[name]';
-  return lines.join('\n');
- };
-
  // 1. What is sent. The server also removes the name, email addresses, phone numbers and links.
  function request(j,p,d,extra,messages,open,create,needs=[]){
-  const T=writer(), r=p.rules, k=keywords(j,p,d,extra), elsewhere=d.tailoring.sections.map(x=>x[1]).join(' ');
+  if(d.tailoring.privateEdit)throw Error('Private excerpts cannot be sent to OpenAI.');
+  const T=writer(), r=T.documentRules(p.rules,d), k=keywords(j,p,d,extra), elsewhere=d.tailoring.sections.map(x=>x[1]).join(' ');
   const found=T.answers(needs,p,T.sources(p,extra)); // the findings of the AI reading
   return {
    posting:['Company: '+j.company,'Title: '+j.title,'Location: '+j.location,'',j.description].join('\n'),
-   career:[p.intro,...p.sections.filter(([kind])=>!['bullet','page','foot'].includes(kind)).map(x=>x[1])].join('\n'),
+   career:[d.tailoring.layout?d.intro:p.intro,...(d.tailoring.layout?d.tailoring.sections:p.sections).filter(([kind])=>!['bullet','page','foot'].includes(kind)).map(x=>x[1])].join('\n'),
    evidence:T.closest(j,p,d,extra,found).map(x=>'['+x.id+'] '+x.name+': '+T.sourceText(x)).join('\n'),
    must_haves:found.map(n=>'- '+n.label+': '+({met:'proven',missing:'not proven'}[n.status]||'partly proven')+
     (n.status==='missing'?'':' by '+(n.ids.map(id=>'['+id+']').join(' ')||'career'))).join('\n'),
@@ -63,21 +54,45 @@ const Assistant=(()=>{
    create:!!create, open:names[open],
    draft:['Headline: '+d.tag,'Summary: '+d.intro,
     ...d.bullets.map((text,i)=>'Highlight '+(i+1)+' ['+(d.tailoring.refs[i]||'no source')+']: '+text),
-    ...skills(d).map((text,i)=>'Skill line '+(i+1)+': '+text),'Letter:',d.letter,'Outreach message:',hidden(p,d)].join('\n'),
+    ...skills(d).map((text,i)=>'Skill line '+(i+1)+': '+text),'Letter:',d.letter].join('\n'),
    keywords:['In the CV: '+k.covered.join(', '),'Missing but proven: '+(k.possible.join(', ')||'none'),'Missing without proof: '+(k.gaps.join(', ')||'none')].join('\n'),
    checks:checks(j,p,d,extra).join('\n'),
    messages:messages.map(({role,text})=>({role,text}))
   };
  }
 
+ function letterRequest(j,p,d,extra,needs=[],correction){
+  if(d.tailoring.privateEdit)throw Error('Private excerpts cannot be sent to OpenAI.');
+  const T=writer(),found=T.answers(needs,p,T.sources(p,extra));
+  const ranked=T.closest(j,p,{...d,tailoring:{...d.tailoring,refs:[]}},extra,found,Infinity);
+  const examples=[];
+  for(const x of ranked){
+   if(!x.relevance||examples.some(y=>T.sameExample(x,y))||T.sourceText(x).length>1800)continue;
+   examples.push(x);
+   if(examples.length===5)break;
+  }
+  if(examples.length<3)throw Error('Fewer than three distinct matching examples. Add evidence or use private chat.');
+  return {letterOnly:true,posting:['Company: '+j.company,'Title: '+j.title,'Location: '+j.location,'',j.description].join('\n'),
+    examples:examples.map(T.sourceText),...(correction?{correction,letter:d.letter}:{})};
+ }
+
+ function letterChecks(j,p,d,extra,needs,limits){
+  const facts=letterRequest(j,p,d,extra,needs).examples.join('\n');
+  const gaps=writer().missing(writer().body(j,d),facts).filter(x=>/\d/.test(x));
+  const notes=format(d,limits).filter(x=>x.startsWith('The letter'));
+  if(gaps.length)notes.push('Remove figures absent from the selected examples.');
+  if(!d.letter.includes(p.head[0]))notes.push('Finish with [name].');
+  if(!d.letter.includes(j.company))notes.push('Use the exact employer name.');
+  return [...notes,...misspelled(j,d.letter,facts)];
+ }
+
  // 2. What comes back. Returns what could not be used.
  function apply(d,reply){
-  const before=versions(d), list=reply.highlights.slice(0,4), notes=[];
-  const label=text=>text.includes(':')?writer().norm(text.split(':')[0]):'', old=skills(d);
+  const before=versions(d), list=reply.highlights.slice(0,3), notes=[];
+  const label=text=>/[:·]/.test(text)?writer().norm(text.split(/[:·]/)[0]):'', old=skills(d);
   if(reply.headline)d.tag=reply.headline;
   if(reply.summary)d.intro=reply.summary;
   if(reply.letter)d.letter=reply.letter;
-  if(reply.outreach)d.contact=reply.outreach.replace('[recipient]',recipient(d));
   if(list.length&&list.length<d.bullets.length)notes.push('Only '+list.length+' of '+d.bullets.length+' highlights came back, so the highlights stay as they were.');
   // A highlight starts with a capital letter. Names such as "n8n" or "iPhone" keep their spelling.
   else if(list.length){d.bullets=list.map(h=>h.text.replace(/^\p{Ll}(?=\p{Ll}*(?:[\s:,-]|$))/u,c=>c.toUpperCase()));d.tailoring.refs=list.map(h=>h.sources.slice(0,3).join('+'))}
@@ -88,7 +103,7 @@ const Assistant=(()=>{
    d.tailoring.sections=d.tailoring.sections.map(r=>[...r]);
    writer().skillRows(d.tailoring.sections).forEach((row,i)=>{row[1]=reply.skills[i]});
   }
-  for(const [kind,flag] of [['cv','ai'],['letter','aiLetter'],['contact','aiContact']])if(!same(before[kind],copy[kind](d)))d.tailoring[flag]=true;
+  for(const [kind,flag] of [['cv','ai'],['letter','aiLetter']])if(!same(before[kind],copy[kind](d)))d.tailoring[flag]=true;
   return notes;
  }
 
@@ -105,7 +120,7 @@ const Assistant=(()=>{
   return start>0&&end>0&&Math.max(a.length,b.length)-start-end===1;
  };
  // Every note names its document, or the assistant corrects just one of them.
- const texts=d=>({cv:[d.tag,d.intro,...d.bullets].join('\n'),letter:d.letter,contact:d.contact});
+ const texts=d=>({cv:[d.tag,d.intro,...d.bullets].join('\n'),letter:d.letter});
  function misspelled(j,text,facts){
   const words=t=>[...new Set(t.match(/[\p{L}\p{N}]{4,}/gu))], own=words(facts.toLowerCase()), usual=[...own,...words([j.company,j.title,j.description].join(' ').toLowerCase())];
   // Ordinary words in a company name, such as "Contact" or "Services", are not compared.
@@ -122,17 +137,16 @@ const Assistant=(()=>{
   return kinds.flatMap(kind=>titles.filter(name=>texts(d)[kind].includes(name))
    .map(name=>({name,note:'The '+names[kind]+' says “'+name+'”. This is an internal project name. Say what it is or does instead.'})));
  }
- const letterOf=(j,d)=>writer().body(j,d)+'\n'+writer().body(j,{letter:d.contact.replace(/^Hi .+?,/,'')});
  // Problems that the assistant can correct. Most of them also block the PDF.
  function checks(j,p,d,extra){
-  const T=writer(), evidence=T.sources(p,extra), notes=[];
+  const T=writer(), evidence=[...T.sources(p,extra),...T.references(d)], notes=[];
   d.bullets.forEach((text,i)=>{
    const source=T.sourceOf(d.tailoring.refs[i],evidence);
    const added=source?T.missing(text,T.sourceText(source)):[];
    if(!source)notes.push('Highlight '+(i+1)+' has no source. Check it against your records.');
    else if(added.length)notes.push('Highlight '+(i+1)+' says '+added.join(', ')+'. Its source “'+source.name+'” does not.');
   });
-  const figures=T.missing([d.tag,d.intro,...skills(d),letterOf(j,d)].join('\n'),factsOf(p,extra)).filter(x=>/\d/.test(x));
+  const figures=T.missing([d.tag,d.intro,...skills(d),writer().body(j,d)].join('\n'),[factsOf(p,extra),...T.references(d).map(x=>x.claim)].join('\n')).filter(x=>/\d/.test(x));
   if(figures.length)notes.push('Not in your evidence · '+figures.join(', ')+'.');
   if(!d.letter.includes(p.head[0]))notes.push('The letter does not end with your name.');
   for(const [kind,text] of Object.entries(texts(d))){
@@ -143,7 +157,7 @@ const Assistant=(()=>{
  }
  // Tools and names that the evidence does not contain. A letter may name one as an honest gap, so only the applicant can judge this.
  function mentions(j,p,d,extra){
-  const T=writer(), facts=factsOf(p,extra), letter=letterOf(j,d), known=new Set(T.norm([facts,p.head[0],j.company,j.title,j.location,j.description].join(' ')).split(' '));
+  const T=writer(), facts=factsOf(p,extra), letter=writer().body(j,d), known=new Set(T.norm([facts,p.head[0],j.company,j.title,j.location,j.description].join(' ')).split(' '));
   let unknown=capitals([d.intro,...d.bullets,...skills(d),letter].join('\n')).filter(w=>!T.norm(w).split(' ').every(x=>known.has(x)));
   // German capitalises every noun, so a long list only shows that the text is German.
   if(unknown.length>12)unknown=[];
@@ -171,27 +185,25 @@ const Assistant=(()=>{
 
  // The answer of the ATS button when no proven term is missing. A model would only reword the CV.
  const complete=k=>k.total&&!k.possible.length&&({role:'assistant',text:'Every term that your evidence proves is already in your CV: '+k.hits+' of '+k.total+'. I changed nothing.',
-  info:k.gaps.length?['Missing without evidence, so not added · '+k.gaps.join(', '),'Do you have this experience? Describe it in a comment.']:[],notes:[]});
+  info:k.gaps.length?['Missing without evidence, so not added · '+k.gaps.join(', '),'Use private portfolio chat to look for further evidence.']:[],notes:[]});
 
- // 4. How it looks: one chat below the tabs, for the document that is open.
- const finish={cv:['pdf','Download CV PDF'],letter:['pdf','Download letter PDF'],contact:['copy','Copy message']};
- const example={cv:'focus more on AI projects',letter:'make the letter shorter',contact:'ask for a short call'};
+ // Optional actions are separate from private chat.
+ const finish={cv:['pdf','Download CV PDF'],letter:['pdf','Download letter PDF']};
  function panel(chat,d,tab,{e,btn}){
-  if(d.tailoring?.version!==2)return '<div id="draftChat"><p>This draft has an older format. Choose Preview updated drafts above, then ask for changes here.</p></div>';
-  const old=(kind,v)=>kind==='letter'?v.letter:kind==='contact'?v.contact:[v.tag,v.intro,...v.bullets,...writer().skillRows(v.sections).map(r=>r[1])].join('\n\n');
+  if(d.tailoring?.version!==2||d.bullets.length>3)return '<div id="draftChat"><p>This draft has an older format. Rebuild drafts to use three highlights and the new tools.</p></div>';
+  const old=(kind,v)=>kind==='letter'?v.letter:[v.tag,v.intro,...v.bullets,...writer().skillRows(v.sections).map(r=>r[1])].join('\n\n');
   const log=chat.messages.map(m=>'<div class="chatMessage '+m.role+'"><p>'+e(m.text)+'</p>'+(m.info?.length?'<p class="chatInfo">'+m.info.map(e).join('<br>')+'</p>':'')+
    (m.notes?.length?'<ul>'+m.notes.map(n=>'<li>'+e(n)+'</li>').join('')+'</ul>':'')+'</div>').join('');
   // Each finished document offers its own PDF: the ones of the last reply and the open one.
   const ready=Object.keys(finish).filter(kind=>chat.before[kind]&&(kind===tab||chat.last.includes(kind))).map(kind=>'<div class="chatChange"><p><b>Your '+names[kind]+' is '+(chat.problems?'changed':'ready')+'.</b> '+
-   (chat.problems?'Check the points above first.':kind==='contact'?'Copy it and add the name.':'Download it as a PDF?')+'</p>'+
+   (chat.problems?'Check the points above first.':'Download it as a PDF?')+'</p>'+
    btn(...finish[kind],'primary',kind)+btn('chatUndo','Undo','outline',kind)+
    '<details><summary>Previous version</summary><p>'+e(old(kind,chat.before[kind]))+'</p></details></div>').join('');
   return '<div id="draftChat">'+(log?'<div class="chatLog" role="log" aria-label="Chat with the assistant">'+log+'</div>':'')+ready+
-   '<label>Ask the assistant<textarea id="chatText" rows="2" maxlength="2000" placeholder="For example: '+example[tab]+'">'+e(chat.text)+'</textarea></label>'+
-   '<div class="actions">'+btn('chatSend','Send',ready?'outline':'primary')+
-   (tab==='contact'?btn('chatOutreach','Write message','outline'):chat.messages.some(m=>m.text===start)?'':btn('chatStart','Create CV and letter','outline'))+
+   '<h3>Optional OpenAI tools</h3><div class="actions">'+btn('chatLetter','Create cover letter only','outline')+
+   (chat.messages.some(m=>m.text===start)?'':btn('chatStart','Create CV and letter','outline'))+
    (tab==='cv'?btn('chatAts','Improve ATS match','outline'):'')+'</div>'+
-   '<p class="hint">Sends the posting, your CV text and matching evidence to OpenAI. Your name and contact details stay here.</p></div>';
+   '<p class="hint">Letter only sends the posting and 3–5 matching examples. CV and ATS actions send the posting, CV text, draft letter and matching evidence. Private chat stays here.</p></div>';
  }
  function duplicates(found,ticked,jobs,{e,btn,when,stages}){
   const job=id=>jobs.find(j=>j.id===id), marks=found.marks.filter(m=>['new','shortlisted'].includes(job(m.id)?.stage)&&job(m.other));
@@ -209,6 +221,6 @@ const Assistant=(()=>{
     '<p class="hint">Checked with the written rules only. With AI, translated titles, short forms and recruiter ads are found too.</p>')+
    (marks.length?'<ul>'+marks.map(line).join('')+'</ul><div class="actions">'+btn('trashDuplicates','Move selected to Trash','danger')+btn('tickDuplicates','Tick all','quiet')+'</div>':'')+'</section>';
  }
- return {start,ats,outreach,fix,newChat,copy,versions,same,restore,keywords,request,apply,misspelled,internal,checks,mentions,format,progress,complete,panel,duplicates};
+ return {start,letterChecks,letterOnly,letterRequest,ats,fix,newChat,copy,versions,same,restore,keywords,request,apply,misspelled,internal,checks,mentions,format,progress,complete,panel,duplicates};
 })();
 if(typeof module!=='undefined')module.exports=Assistant;

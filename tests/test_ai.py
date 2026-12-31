@@ -12,7 +12,7 @@ import app
 from backend import ai
 
 NAME = "Sam Taylor"
-EMPTY = {"headline": None, "summary": None, "highlights": [], "skills": [], "letter": None, "outreach": None, "reply": ""}
+EMPTY = {"headline": None, "summary": None, "highlights": [], "skills": [], "letter": None, "reply": ""}
 
 
 def reply(answer, status=200, **changes):
@@ -86,11 +86,11 @@ class TestAssistant(unittest.TestCase):
     def test_answer_is_ready_for_the_editor(self):
         result, _ = self.ask(reply({**EMPTY, "headline": "Lead \u00b7 Returns", "skills": ["Analysis:  SQL \u2014 Excel"], "highlights": [
             {"text": "Faster **returns**: cut the wait \u2014 two days", "sources": ["returns"]}],
-            "letter": "Dear Cedar Works Hiring Team,\n\nIt works \u2014 well\u2011tested.\n\nSincerely,\n[Your name]", "outreach": "Hi [recipient],\n\nBest,\n[name]"}))
+            "letter": "Dear Cedar Works Hiring Team,\n\nIt works \u2014 well\u2011tested.\n\nSincerely,\n[Your name]"}))
         self.assertEqual(result["highlights"], [{"text": "Faster returns: cut the wait, two days", "sources": ["returns"]}])
         self.assertTrue(result["letter"].endswith("It works, well-tested.\n\nSincerely,\nSam Taylor"))
         self.assertEqual((result["headline"], result["summary"], result["skills"]), ("Lead \u00b7 Returns", "", ["Analysis: SQL, Excel"]))
-        self.assertEqual(result["outreach"], "Hi [recipient],\n\nBest,\nSam Taylor")
+        self.assertNotIn("outreach", result)
 
     def test_create_cannot_leave_a_document_out(self):
         def fields(**changes):
@@ -99,7 +99,7 @@ class TestAssistant(unittest.TestCase):
             return post.call_args[1]["json"]["text"]["format"]["schema"]["properties"]
         self.assertEqual(fields()["letter"], {"type": ["string", "null"]})
         both = fields(create=True)
-        self.assertEqual((both["letter"], both["highlights"]["minItems"]), ({"type": "string"}, 4))
+        self.assertEqual((both["letter"], both["highlights"]["minItems"]), ({"type": "string"}, 3))
         self.assertEqual(list(both)[-1], "reply")  # written last, so it cannot promise a missing letter
 
     def test_word_counts_come_from_the_format_file(self):

@@ -2,8 +2,8 @@
    Career projects bring the same fields from the private file, see career_projects in app.py.
    Each screen has a short label and a description. Each step names the actor,
    their action, what changes, and optional branches at a decision or handoff. */
-function projectGallery({api,e,icon,link,norm}) {
- const tours = new Map([
+function projectTours(){
+ return new Map([
   ['email-thread-mapper', {
    album:'mapper', field:'Decision support', source:'Fictional project emails · Three different cases', start:'fork',
    summary:'Trace a delayed handover back to the decisions, owners and emails holding it up.',
@@ -164,6 +164,9 @@ function projectGallery({api,e,icon,link,norm}) {
    ]
   }]
  ]);
+}
+function projectGallery({api,e,icon,link,norm}) {
+ const tours=projectTours();
  const symbols={
   mail:'M3 5h18v14H3z M3 6l9 7 9-7',
   notes:'M4 3h16v12l-6 6H4z M14 21v-6h6 M8 8h8 M8 12h5',

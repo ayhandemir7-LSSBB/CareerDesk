@@ -461,14 +461,6 @@ I would welcome the opportunity to discuss how Cedar Works decides today who own
 
 Sincerely,
 Sam Taylor"""
-MESSAGE = """Hi [recipient],
-
-I saw the Operational Excellence Lead role at Cedar Works. In my current role I redesigned the customer service handoff so one agent owned each refund until it closed. Repeat contacts fell by 18% in the first quarter.
-
-{question}
-
-Best,
-Sam"""
 RETURNS = dict(sources=["returns"], text="Continuous improvement across service and fulfilment: led a Lean Six Sigma review of the returns process with "
                "warehouse and support teams, so customers received a decision in two days instead of five.")
 OWNER = dict(sources=["handoffs"], text="Clear ownership of repeat contacts: redesigned the customer service handoff so one agent owned each refund "
@@ -482,7 +474,7 @@ TRIAL = dict(sources=["trial", "profile-2"], text="Workflow automation tested wi
 NOTE = " This answer was prepared for the demo, nothing was sent."
 
 ANSWERED = "demo-cedar"
-NOTHING = dict(headline="", summary="", highlights=[], skills=[], letter="", outreach="")
+NOTHING = dict(headline="", summary="", highlights=[], skills=[], letter="")
 # The words in a comment and the answer to it. The first one that fits counts.
 ANSWERS = [
     ("create the cv", dict(
@@ -492,13 +484,7 @@ ANSWERS = [
         summary="Operations lead in customer service, returns and supplier quality since 2016, most recently as Service Operations Lead at Paper Kite "
                 "Supply. Redesigns handoffs together with support agents, warehouse teams and finance, using Lean Six Sigma and root cause analysis to "
                 "remove the reason for a repeat contact, with $5M in verified savings.",
-        highlights=[RETURNS, OWNER, CAUSES, COACH], letter=LETTER)),
-    ("outreach message", dict(
-        reply="The message is short and ends with one question." + NOTE,
-        outreach=MESSAGE.format(question="Where do cases lose their owner in your team today?"))),
-    ("call", dict(
-        reply="The message now asks for a short call." + NOTE,
-        outreach=MESSAGE.format(question="Would you have time for a short call next week?"))),
+        highlights=[RETURNS, OWNER, CAUSES], letter=LETTER)),
     ("shorter", dict(
         reply="The letter is shorter now. I removed the paragraph about controls, because the CV already shows it." + NOTE,
         letter="\n\n".join(part for part in LETTER.split("\n\n") if not part.startswith("The second proof")))),
@@ -509,7 +495,7 @@ ANSWERS = [
         summary="Operations lead in customer service, returns and supplier quality since 2016, most recently as Service Operations Lead at Paper Kite "
                 "Supply. Maps the customer journey from the first request to the final refund, removes gaps together with support agents and warehouse "
                 "teams, and tests workflow automation on synthetic cases before a wider rollout, with $5M in verified savings.",
-        highlights=[TRIAL, RETURNS, OWNER, CAUSES])),
+        highlights=[TRIAL, RETURNS, OWNER])),
 ]
 # The note for the caseworker report and the paragraph that belongs to it
 REPORT = dict(
@@ -518,7 +504,6 @@ REPORT = dict(
            "Onlinekurs zu Retourensoftware gemacht. Im Januar bewerbe ich mich bei weiteren Teams im Kundenservice.",
     english="I went to two job fairs in Berlin and had a call with a recruiter for logistics. I also took an online course on returns software. "
             "In January I will apply to more customer service teams.")
-OTHER_COMMENT = ("The demo has no language model, so I can only show prepared answers for Cedar Works: use the buttons, or ask for a shorter letter, "
-                 "a short call or more AI projects. In the real app, GPT-6 Luna answers every comment.")
+OTHER_COMMENT = "The demo has prepared document examples for Cedar Works. Use private chat to explore the sample evidence."
 OTHER_ROLE = ("The demo has no language model. My prepared answers belong to the role at Cedar Works. The drafts for this role are real: the app "
               "writes them in your browser with its own rules, from the posting and Sam's evidence.")

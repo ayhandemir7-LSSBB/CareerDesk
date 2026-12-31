@@ -53,7 +53,7 @@ I built Career Desk to answer a question I kept asking during my job search in B
 | --- | --- | --- |
 | 1 | On **Today**, choose **View role** | The role at Cedar Works with Match 87, Fit 88 and a high Win. German is only a plus there, so it costs no points. Power BI is not in Sam's profile, so the app asks about it. |
 | 2 | Choose **Prepare application**, then **Create CV and letter** | Both documents, built from Sam's evidence. The posting requires Power BI. Sam cannot prove it, so the app names the gap. |
-| 3 | Write “make the letter shorter” in the chat, then choose **Download letter PDF** | A shorter letter and its PDF, one page in black and white |
+| 3 | Choose **Create cover letter only**, then choose **Download letter PDF** | A shorter letter and its PDF, one page in black and white |
 | 4 | Open **Find jobs**, then **Excluded** | The app checked 19 job ads. Oak Bank is out, and the card quotes the sentence that requires fluent German. |
 | 5 | Open **Saved roles**, then **Check duplicates** | One saved role that Sam applied to before |
 | 6 | Choose **Add posting**, then **Fill from link** | The form fills itself from the link that is already there. You see the scores before you save. |
@@ -131,7 +131,7 @@ Read across the illustrations for the customer journey. Read down the same numbe
 | --- | --- | --- |
 | 01 · Find a role | Find jobs | Search now, use the hosted 08:00 Berlin default or add a posting. The app filters and groups duplicates. |
 | 02 · Check the fit | Daily results and Saved roles | Compare Match, Fit and Win with the original requirements. **Check duplicates** points out possible repeats. You decide what to save or remove. |
-| 03 · Tailor your drafts | Prepare application | Choose up to four supported highlights. Edit the CV, letter and outreach message. AI help is optional. |
+| 03 · Tailor your drafts | Prepare application | Choose up to three supported highlights. Edit the CV and letter. AI help is optional. |
 | 04 · Check both PDFs | Download buttons | Review figures, download the two-page CV and one-page letter separately, then check both files. [If a check fails](docs/visuals/README.md#decision-map), edit the draft and retry. |
 | 05 · Apply yourself | Employer website | Upload and submit yourself. After confirmation, return and mark the role Applied with the actual date. |
 | 06 · Follow up | Follow-ups and Analysis | Check your inbox after seven days or on your chosen date. Record the outcome or schedule another review. |
@@ -215,8 +215,8 @@ Cedar Works wants fewer repeat customer contacts, so the letter uses Sam's refun
 
 ![The Cedar Works cover letter connects Sam's refund project to a proposed first step. Document readiness is 84 out of 100 and flags Power BI.](screenshots/04_cover_letter.png)
 
-- **CV:** up to four highlights from your career history and projects, on two pages.
-- **Cover letter and outreach:** relevant examples and what you could do first in the role. The letter fits one page.
+- **CV:** up to three highlights from your career history and projects, on two pages.
+- **Cover letter:** relevant examples and what you could do first in the role. The letter fits one page.
 - **After the AI reading:** the highlights and the letter answer the must-haves of the posting by name. This uses the stored reading, so it costs nothing. A gap is listed for you and never written into the text.
 - **Document readiness:** an editing aid for skill coverage, evidence and repeated wording. It does not predict an employer's own system.
 
@@ -225,23 +225,21 @@ Cedar Works wants fewer repeat customer contacts, so the letter uses Sam's refun
 <details>
 <summary><strong>See the CV editor</strong></summary>
 
-![CV editor with the headline, the summary and four editable highlights selected for Cedar Works.](screenshots/05_cv_editor.png)
+![Earlier editor showing a saved four-highlight CV for Cedar Works.](screenshots/05_cv_editor.png)
 
 </details>
 
-### Change it in one chat
+### Private portfolio chat and optional AI drafting
 
-With an OpenAI key, a chat appears below the tabs CV, Cover letter and Outreach. It knows my CV and letter format from a [readable file](backend/assistant_prompt.md): a headline in three parts, a summary of two sentences, four highlights with proof, and a one-page letter that starts with the employer's problem.
+**Private portfolio chat** works without an API key. Ask for examples, review each passage and its source, then choose a highlight or insert it in the letter. You can lock individual highlights and undo the last change. Questions and matching run in the browser.
 
-1. **Create CV and letter** writes both from the posting, its must-haves and the matching evidence. **Write message** does the same for the outreach message.
-2. The app checks the text and sends problems back once. What is left appears below the reply.
-3. Comment in plain words, for example "make it shorter". The comment is about the open tab.
-4. **Improve ATS match** works missing terms of the posting into the CV when the evidence proves them. If there are none, it changes nothing and names the gaps. The structure and the layout stay the same.
-5. Each finished document offers its own PDF, in black and white. **Undo** brings the previous version back.
+Import a prepared master once under **Your data → Private CV and case studies**. New and rebuilt CVs use the 2027 two-page layout with three highlights, including when you choose AI drafting. Older drafts keep their saved text. [Setup, data boundaries and rollback](docs/application_drafts.md#the-assistant)
 
-<img src="screenshots/08_assistant.png" width="620" alt="The chat sits below the tabs CV, Cover letter and Outreach. The assistant created both documents for Cedar Works and names Power BI as a gap without evidence. Below the reply, the CV and the letter each offer a PDF download.">
+The separate OpenAI actions are optional.
 
-*Sample reply, written for this picture.*
+- **Create cover letter only** sends the posting and three to five matching examples. Any correction uses the generated letter and checks. The CV stays unchanged.
+- **Create CV and letter** and **Improve ATS match** use the posting, CV text, draft and relevant profile evidence. The [writing rules](backend/assistant_prompt.md) limit changes and require source IDs.
+- The app tests the PDFs and allows one correction round. Check every claim before using a document.
 
 A language model can invent facts, so the app checks every reply:
 
@@ -333,9 +331,9 @@ The buyer would control a fresh installation and enter their own credentials. We
 
 | Option | What works | Illustrative monthly bill |
 | --- | --- | ---: |
-| Local, without AI | Search, rule-based scores, template drafts, tracking and PDF export. The computer must be running for scheduled searches. | €0 for hosting and AI |
+| Local, without AI | Search, rule-based scores, template drafts, private portfolio chat, tracking and PDF export. The computer must be running for scheduled searches. | €0 for hosting and AI |
 | Hosted, without AI | The same features, with scheduled searches on the server | €8 for hosting |
-| Hosted, with AI | Adds background readings, chat, assisted drafting and duplicate review using the buyer’s own OpenAI API key | €8 for hosting plus €2 for light AI use |
+| Hosted, with AI | Adds background readings, assisted drafting and duplicate review using the buyer’s own OpenAI API key | €8 for hosting plus €2 for light AI use |
 
 These are planning estimates. AI is billed by usage. Optional search services cost extra. Allow another 30 minutes per month for backups, updates and checking failed job feeds. At €20 per hour, that adds €10 in time.
 
@@ -346,7 +344,7 @@ These are planning estimates. AI is billed by usage. Optional search services co
 - **Your board** (CV, applications, notes, drafts) stays in your own data folder. On Render, that is a private disk in Frankfurt.
 - **Search, scores and first drafts** run in the app. When available, AI readings inform Fit, Win and draft content.
 - **Background AI** can send eligible postings and CV facts to OpenAI without a chat request. A change to the facts can trigger a new [AI reading](docs/daily_search.md#the-ai-reading). Turn AI off under **Your data** to stop new requests.
-- **On-demand AI** can send posting text, CV extracts, matching evidence, draft text and chat messages. The duplicate check uses job metadata and short excerpts. Add posting can send pasted text, extracted image text or unstructured page text. The caseworker feature sends the note you write for it.
+- **On-demand AI** can send posting text, CV extracts, matching evidence, draft text and correction instructions. Private chat questions and case-study files stay out of those requests. The duplicate check uses job metadata and short excerpts. Add posting can send pasted text, extracted image text or unstructured page text. The caseworker feature sends the note you write for it.
 - **Filtering has limits.** The app masks the owner’s full name, email addresses, web links and some phone formats. Other names and distinctive work histories can still identify people. Remove unnecessary details. OpenAI does [not train on API data by default](https://developers.openai.com/api/docs/guides/your-data). Standard abuse monitoring logs may persist for up to 30 days.
 - **Search requests** go to the job sites in section 2. A link that you add is opened by the server.
 - **The optional morning email** goes to your own Google account. The sender cannot read your inbox. The separate optional [alert reader](docs/daily_search.md#optional-job-alerts) reads recent messages from a dedicated mailbox.

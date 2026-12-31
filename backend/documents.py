@@ -34,10 +34,84 @@ SPACE = dict(name=0, tag=2, contact=2, links=0, section=9, firm=5, role=4, itali
 LOCK = RLock()
 
 
+def _portfolio_cv(rows):
+    """Two left-aligned A4 pages. Keep the explicit page break and typed hierarchy."""
+    if (sum(r["kind"] == "lead" for r in rows) != 3 or sum(r["kind"] == "page" for r in rows) != 1
+            or any(not r["text"].strip() for r in rows if r["kind"] != "page")):
+        raise ValueError("Check both CV pages and all three highlights.")
+    width, height = A4
+    margin = 36
+    sizes = dict(name=16, tag=9, contact=8, links=8, section=10.5, role=10, foot=7.5)
+    gaps = dict(name=0, tag=2, contact=2, links=0, section=9, firm=4, role=4, foot=6, lead=5, skill=3)
+    for scale in (1, .975, .95, .925, .9, .875):
+        out = BytesIO()
+        pdf = Canvas(out, pagesize=A4)
+        pdf.setTitle("Curriculum Vitae")
+        pdf.setAuthor(rows[0]["text"][:100])
+        pdf.setLineWidth(.65)
+        y, page = height - 33, 1
+        for row in rows:
+            kind, text = row["kind"], row["text"].strip()
+            if kind == "page":
+                pdf.showPage()
+                pdf.setLineWidth(.65)
+                y, page = height - 31, 2
+                continue
+            if len(text) > 5500 or any(ord(c) not in pdfmetrics.getFont("Desk").face.charToGlyph
+                                      for c in text if not c.isspace()):
+                raise ValueError("Check unsupported characters or long text in the CV.")
+            y -= (0 if page == 2 and y == height - 31 else gaps.get(kind, 4)) * scale
+            if kind == "foot":
+                pdf.line(margin, y, width - margin, y)
+                y -= 3
+            face = "DeskB" if kind in ("name", "firm", "role", "section") else (
+                "DeskI" if kind in ("tag", "foot") else "Desk")
+            size = sizes.get(kind, 9.5) * scale
+            pad = 13 if kind in ("lead", "bullet") else 0
+            body = escape(text)
+            if kind == "lead" and ":" in body:
+                label, rest = body.split(":", 1)
+                body = "<b>" + label + "</b><br/>" + rest.strip()
+            if kind == "role":
+                body = re.sub(r"(\([^()]+\))$", r'<font size="8.5">\1</font>', body)
+            if kind == "firm":
+                date = re.search(r" [A-Za-z]{3} \d{4} [–-] [A-Za-z]{3} \d{4}$", body)
+                if date and pdfmetrics.stringWidth(text, face, size) < width - 2*margin - 6:
+                    pdf.setFont(face, size)
+                    pdf.drawRightString(width - margin, y - size, date.group().strip())
+                    body = body[:date.start()]
+            style = ParagraphStyle(kind, fontName=face, fontSize=size, leading=size * 1.33)
+            para = Paragraph(body, style)
+            _, h = para.wrap(width - 2*margin - pad, height)
+            if y - h < 28:
+                break
+            if pad:
+                pdf.setFont("Desk", size)
+                pdf.drawString(margin + 3, y - size, "•")
+            para.drawOn(pdf, margin + pad, y - h)
+            y -= h
+            if kind in ("section", "links"):
+                y -= 2
+                pdf.line(margin, y, width - margin, y)
+                y -= 3
+        else:
+            pdf.save()
+            doc = PdfReader(BytesIO(out.getvalue()))
+            text = "\n".join(p.extract_text() for p in doc.pages)
+            if re.search(r"—|\bL[4-7]\b|fully compliant|\$8B\b", text, re.I):
+                raise ValueError("Check internal levels, compliance claims, estimates or punctuation.")
+            if len(doc.pages) != 2 or not all(k in text for k in ("EXECUTIVE SUMMARY", "CAREER TRAJECTORY", "CERTIFICATIONS")):
+                raise ValueError("Check the imported CV sections before export.")
+            return out.getvalue()
+    raise ValueError(f"Page {page} overflows. Shorten the summary or highlights.")
+
+
 def render(rows, pages, rules):
     if not isinstance(rows, list) or not 5 < len(rows) <= 120:
         raise ValueError("Invalid document length.")
     with LOCK:
+        if pages == 2 and rows[0].get("layout") == "portfolio-2027":
+            return _portfolio_cv(rows)
         # A longer role title or extra lines of evidence can change a page
         # break. Try the more readable layout first, then the original spacing.
         if rows[0].get("balanced") is True:
