@@ -28,6 +28,7 @@ const val=id=>q('#'+id).value.trim();
 let ratings={}, state, view='today',collection='github',origin='', selected='', term='', filter={}, hits=[],busy=false, dirty=false, edit=null, draft=null,mode='',tab='cv';
 // For the assistant. This stays in the browser tab and is never saved.
 let ai=false, paused='', limits={}, chat=null, found=null, ticked=new Set();
+let bulk=null, changed=null; // Follow-ups: the open change for several roles, and the roles as they were before the last one
 const active=()=>state.jobs.find(j=>j.id===selected);
 async function api(action,values={}){
  const res=await server.command({action,...values});
@@ -38,7 +39,8 @@ async function save(next){
  const reply=await api('save',{expected:state?state.revision:-1,state:next});
  ratings=reply.ratings||ratings;state={...next,revision:reply.revision};Desk.personalise(state.profile);dirty=false;
 }
-async function saveJob(job){
+// What a change adds to a role: the furthest stage and a line for the tracking log. Nothing is saved here.
+function tracked(job){
  const previous=state.jobs.find(x=>x.id===job.id);
  const changes=[];
  if(['applied','interview','offer','rejected','withdrawn'].includes(job.stage)){
@@ -53,6 +55,10 @@ async function saveJob(job){
  if(changes.length&&(job.date||previous?.date||submitted(job)||closed.includes(job.stage))){
    job={...job,logChanges:[...(previous?.logChanges||[]),{on:today(),summary:changes.join(' · ')}]};
  }
+ return job;
+}
+async function saveJob(job){
+ job=tracked(job);
  const list=state.jobs.some(x=>x.id===job.id)?state.jobs.map(x=>x.id===job.id?job:x):[job,...state.jobs];
  await save({...state,jobs:list});
 }
@@ -238,7 +244,7 @@ function guide(){
  step(2,'Decide whether to apply','Choose a saved role. Check the original requirements and any language or location gaps. Shortlist a good fit or dismiss it. The match is a keyword guide. Check duplicates marks roles that you applied to before.',btn('go','See saved roles','quiet','saved'))+
  step(3,'Prepare your documents','Open the role and choose Prepare application. '+(ai?'Choose evidence with private chat or use the optional OpenAI tools. Check the facts, then download each PDF.':'Review your evidence, edit the CV and letter, then download each PDF.'),btn('go','Find a saved draft','quiet','drafts')+btn('go','Explore projects','quiet','stories'))+
  step(4,'Record what happened','Apply on the employer’s site yourself. Set the role to Applied and save the date. Record replies or interviews in Applications. Only your private job summary can be emailed. Employers are never contacted.',btn('go','Track applications','quiet','active')+btn('go','Review your application log','quiet','analysis'))+
- step(5,'Check back','Follow-ups lists applications after seven days or on the date you choose. Check your inbox, then update the stage or schedule another review.',btn('go','See follow-ups','quiet','follow'))+'</section>';
+ step(5,'Check back','Follow-ups lists applications after seven days or on the date you choose. Check your inbox, then update the stage or schedule another review. Change several gives many roles the same date, stage or note.',btn('go','See follow-ups','quiet','follow'))+'</section>';
 }
 function render(){
  frame();
@@ -266,9 +272,10 @@ function tracker(){
  const roleTabs=tabs.length?'<div class="tabs"'+glide('roles','Role lists')+'>'+tabs.map(k=>choice('go',title[k]+' <small>'+count(k)+'</small>',k,view===k)).join('')+'</div>':'';
  const selects='<label>Sort by<select id="sortBy">'+opts(sorts,order[parent])+'</select></label>'+
    Object.keys(filters).map(k=>'<label>Filter by '+k+'<select data-filter="'+k+'"></select></label>').join('');
- q('#canvas').innerHTML='<header><div><h1>'+title[parent]+'</h1><p>'+hints[parent]+'</p></div><div class="actions">'+(here('saved')?btn('checkDuplicates',icon('all')+'Check duplicates','outline'):'')+btn('add',icon('add')+'Add posting','outline')+'</div></header>'+roleTabs+
- (found&&here('saved')?Assistant.duplicates(found,ticked,state.jobs,{e,btn,when,stages}):'')+
- '<div class="trackerKey">Scores out of 100 · ≈ means a provisional score based on limited posting details.</div><section class="list"><div class="tools"><input type="search" id="search" aria-label="Search jobs" placeholder="Search company, job title or notes" value="'+e(term)+'">'+selects+'</div><div id="shown" role="status"></div><div id="rows"></div></section>';
+ q('#canvas').innerHTML='<header><div><h1>'+title[parent]+'</h1><p>'+hints[parent]+'</p></div><div class="actions">'+(here('saved')?btn('checkDuplicates',icon('all')+'Check duplicates','outline'):'')+(view==='follow'&&listed.size&&!bulk?btn('bulkStart',icon('edit')+'Change several','outline'):'')+btn('add',icon('add')+'Add posting','outline')+'</div></header>'+roleTabs+
+ (found&&here('saved')?Assistant.duplicates(found,ticked,state.jobs,{e,btn,when,stages}):'')+(view==='follow'?bulkPanel():'')+
+ '<div class="trackerKey">Scores out of 100 · ≈ means a provisional score based on limited posting details.</div><section class="list"><div class="tools"><input type="search" id="search" aria-label="Search jobs" placeholder="Search company, job title or notes" value="'+e(term)+'">'+selects+'</div><div id="shown" role="status"></div><div id="rows"></div></section>'+
+ (bulk?'<div class="actions draftActions">'+btn('bulkSave','Save','primary')+btn('bulkAll','Untick all','outline')+btn('bulkCancel','Cancel','quiet')+'</div>':'');
  ui.reveal(q('.tabs .chosen'));drawList();
 }
 function scoreData(j){
@@ -340,9 +347,49 @@ function drawList(){
    const dueLabel=due(j)?'Review due':j.draft&&!submitted(j)&&!closed.includes(j.stage)?'Draft saved':'';
    // Sorted by the next review, a row shows that date, without the year to stay in one line. Otherwise the list would look unsorted.
    const review=(view==='follow'||order[section()]==='next')&&sortValue(j,'next'),date=review||j.date;
-   return '<div class="jobRow">'+btn('select',avatar(j)+'<span class="description"><strong>'+e(j.company)+'</strong><span>'+e(j.title)+'</span></span>'+scoreStrip(j,true)+'<span class="status"><span class="badge '+(due(j)?'warn':'')+'">'+e(dueLabel||stages[j.stage])+'</span><small>'+e(review&&!due(j)?'Review '+when(review).slice(0,-5):date?when(date):dueLabel?stages[j.stage]:'')+'</small></span>','row',j.id)+more(j,'row',j.id)+'</div>';
+   const text=avatar(j)+'<span class="description"><strong>'+e(j.company)+'</strong><span>'+e(j.title)+'</span></span>'+scoreStrip(j,true)+'<span class="status"><span class="badge '+(due(j)?'warn':'')+'">'+e(dueLabel||stages[j.stage])+'</span><small>'+e(review&&!due(j)?'Review '+when(review).slice(0,-5):date?when(date):dueLabel?stages[j.stage]:'')+'</small></span>';
+   return bulk?'<label class="jobRow pick"><input type="checkbox" data-pick="'+e(j.id)+'"'+(bulk.off.has(j.id)?'':' checked')+'><span class="row">'+text+'</span></label>':
+    '<div class="jobRow">'+btn('select',text,'row',j.id)+more(j,'row',j.id)+'</div>';
  }).join('')||(filtered?'<div class="empty"><p>There is no role like this here, so try fewer filters or another search word.</p>'+clear+'</div>':
   '<div class="empty"><h3>'+(view==='follow'?'You’re up to date':view==='drafts'?'No saved drafts yet':view==='shortlisted'?'No shortlisted roles yet':'No roles here yet')+'</h3><p>'+(view==='follow'?'Scheduled reviews will appear here.':view==='drafts'?'Open a saved role and choose Prepare application.':view==='shortlisted'?'Open a saved role and choose Shortlist.':'Scan your employer boards or add a posting.')+'</p>'+btn('go',here('saved')&&view!=='saved'?'View saved roles':'Find jobs','outline',here('saved')&&view!=='saved'?'saved':'find')+'</div>');
+ if(bulk)bulkCount();
+}
+// Follow-ups: one change for several roles. Every role in the list is ticked until you untick it. An empty field changes nothing.
+const roleCount=n=>n+' role'+(n===1?'':'s');
+const bulkRows=()=>rows().filter(j=>!bulk.off.has(j.id));
+function bulkCount(){
+ const n=bulkRows().length;
+ q('[data-act="bulkSave"]').textContent='Save for '+roleCount(n);
+ q('[data-act="bulkAll"]').textContent=n?'Untick all':'Tick all';
+}
+function bulkPanel(){
+ // Undo is there until something else is saved.
+ if(!bulk)return changed?.revision===state.revision?'<div class="axRange" role="status"><span>'+roleCount(changed.jobs.length)+' changed.</span>'+btn('bulkUndo','Undo','outline')+'</div>':'';
+ const choose=(key,label,choices)=>'<label>'+label+'<select data-bulk="'+key+'"><option value="">Keep as it is</option>'+opts(choices,bulk[key])+'</select></label>';
+ return '<section><h3>Change several roles</h3><p class="hint">Every role in the list is ticked. Untick the ones that stay as they are. An empty field changes nothing.</p><div class="fields">'+
+  '<label>Next review<input type="date" data-bulk="next" value="'+e(bulk.next)+'"></label>'+choose('stage','Stage',stages)+choose('furthest','Furthest stage reached',analysis.rounds)+'</div>'+
+  '<label>Add to the notes<textarea data-bulk="note" rows="2">'+e(bulk.note)+'</textarea></label></section>';
+}
+async function bulkAction(a){
+ if(a==='bulkStart'||a==='bulkCancel'){bulk=a==='bulkStart'?{off:new Set(),next:'',stage:'',furthest:'',note:''}:null;return render()}
+ if(a==='bulkAll'){const some=bulkRows().length;rows().forEach(j=>bulk.off[some?'add':'delete'](j.id));return drawList()}
+ if(a==='bulkUndo'){
+  const before=new Map(changed.jobs.map(j=>[j.id,j]));
+  await save({...state,jobs:state.jobs.map(j=>before.get(j.id)||j)});
+  render();return notice('Undone. '+roleCount(before.size)+' as before.');
+ }
+ const picked=bulkRows(),{next,stage,furthest}=bulk,note=bulk.note.trim();
+ if(!picked.length)throw Error('Tick at least one role first.');
+ if(!next&&!stage&&!furthest&&!note)throw Error('Choose a date or a stage, or write a note first.');
+ const after=new Map(picked.map(j=>{
+  const job={...j,...(next&&{next}),...(stage&&{stage}),...(note&&{note:[j.note,note].filter(Boolean).join('\n')})};
+  if(furthest)job.furthest=Math.max(Number(j.furthest)||0,Number(furthest)); // never lower than before
+  if(stage==='applied'&&['new','shortlisted','dismissed'].includes(j.stage)&&!j.date)job.date=today(); // as in the single edit
+  return [j.id,tracked(job)];
+ }));
+ await save({...state,jobs:state.jobs.map(j=>after.get(j.id)||j)});
+ changed={revision:state.revision,jobs:picked};bulk=null;
+ render();notice('Saved for '+roleCount(picked.length)+'.');
 }
 function caseItem(item){
  const c=displayProject(item);
@@ -1586,7 +1633,7 @@ Kind regards
   if(['anBar','anStatus','anReach','anBand','anLabel'].includes(a))q('#anLog')?.scrollIntoView?.({block:'start'});
   if(['anClear','anReset','anFirm','anReview'].includes(a))q('.analysis')?.scrollIntoView?.({block:'start'});
  }
- return {screen,handle,details,progressField,saveLabels,inputChange,leave,historyPanel,historyAction,valueFor};
+ return {rounds,screen,handle,details,progressField,saveLabels,inputChange,leave,historyPanel,historyAction,valueFor};
 })();
 async function exportPdf(job,kind,saveFirst,update){
  const material=job.draft;
@@ -1713,7 +1760,7 @@ async function action(a,id,update){
  if(a==='readings')return download(JSON.stringify((await api('readings')).readings),'Career_Desk_readings_'+today()+'.json','application/json');
  if(['previewHistory','applyHistory'].includes(a)&&view==='backup')return analysis.historyAction(a);
  if(a.startsWith('an')&&view==='analysis'&&!mode)return analysis.handle(a,id);
- if(['go','add','select','back','draft','edit','existing','later','shortlist','resume'].includes(a)){if(!allow())return;dirty=false}
+ if(['go','add','select','back','draft','edit','existing','later','shortlist','resume'].includes(a)){if(!allow())return;dirty=false;bulk=null}
  if(a==='refresh'){
    if(!dirty||confirm('Refresh Career Desk and discard unsaved changes?')){
      dirty=false;
@@ -1835,6 +1882,7 @@ async function action(a,id,update){
  }
  if(mode===''&&finderActive()&&q('#filters'))return searchAction(a,id);
  if(a.endsWith('Duplicates'))return duplicateAction(a,update);
+ if(a.startsWith('bulk'))return bulkAction(a);
  if(a.startsWith('local'))return portfolioAction(a,id);
  if(a.startsWith('chat'))return chatAction(a,id,update);
  if(a==='draft'){
@@ -1886,7 +1934,7 @@ root.addEventListener('click',async ev=>{
  ev.preventDefault();
  const glide=ui.glideFrom(b),act=b.dataset.act;
  const labels={scan:'Starting search…',preview:'Evaluating…',reevaluate:'Checking…',ocr:'Reading…',
-   extract:'Reading text…',post:'Saving…',scheduleSave:'Saving…',saveDraft:'Saving…',saveSkills:'Saving…',anDownload:'Preparing…',anWrite:'Writing…',
+   extract:'Reading text…',post:'Saving…',scheduleSave:'Saving…',saveDraft:'Saving…',saveSkills:'Saving…',bulkSave:'Saving…',bulkUndo:'Saving…',anDownload:'Preparing…',anWrite:'Writing…',
    chatLetter:'Writing…',chatStart:'Writing…',chatAts:'Writing…',checkDuplicates:'Comparing…'};
  const update=label=>ui.working(trigger,label);
  busy=true;
@@ -1904,6 +1952,8 @@ root.addEventListener('input',ev=>{
  const id=ev.target.id;
  if(id==='proofFile'){pendingProof=null;q('#proofPreview').innerHTML='';return}
  if(id==='portfolioPrompt'){local.text=ev.target.value;return}
+ if(ev.target.dataset.pick){bulk.off[ev.target.checked?'delete':'add'](ev.target.dataset.pick);bulkCount();return}
+ if(ev.target.dataset.bulk){bulk[ev.target.dataset.bulk]=ev.target.value;return}
  if(ev.target.dataset.duplicate){ticked[ev.target.checked?'add':'delete'](ev.target.dataset.duplicate);return}
  if(mode==='draft'&&id!=='focus'){clearTimeout(reviewTimer);reviewTimer=setTimeout(refreshDraft,320)}
  if(analysis.inputChange(ev.target))return;

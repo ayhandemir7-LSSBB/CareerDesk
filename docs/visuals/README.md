@@ -23,7 +23,7 @@ The illustrations grow with the scope of the product. The numbers below show the
 
 **How to read the ratios.** On the same 56 labelled jobs, 19 of 25 strong roles passed initially and 24 passed with the final blend (76% to 96%). Long shots marked strong fell from 7 to 3 of 31, a 57% relative reduction. For each pair, the ranking test asks whether the strong job scored above the long shot. The improvement from 81% to 98% is 17 percentage points. These jobs also informed tuning. Validation on fresh roles is still open.
 
-In a [separate comparison of 103 draft pairs](../application_drafts.md#built-around-the-must-haves), CV highlights covered 152 of 182 proven requirements instead of 96 (+58%). Letters with at least 75% shared phrasing fell from 64 to 19 (70% fewer). Neither comparison measures interview or hiring rates. [Full improvement table](../../README.md#what-improved-since-the-start)
+In a [separate comparison of 103 draft pairs](../application_drafts.md#built-around-the-must-haves) on 27 December, with four highlights in the CV, they covered 152 of 182 proven requirements instead of 96 (+58%). Letters with at least 75% shared phrasing fell from 64 to 19 (70% fewer). Neither comparison measures interview or hiring rates. [Full improvement table](../../README.md#what-improved-since-the-start)
 
 ## Application workflow
 
