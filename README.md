@@ -236,7 +236,7 @@ Cedar Works wants fewer repeat customer contacts, so the letter uses Sam's refun
 
 **Private portfolio chat** works without an API key. Ask for examples, review each passage and its source, then choose a highlight or insert it in the letter. You can lock individual highlights and undo the last change. Questions and matching run in the browser.
 
-Import a prepared master once under **Your data → Private CV and case studies**. New and rebuilt CVs use the 2027 two-page layout with three highlights, including when you choose AI drafting. Older drafts keep their saved text. [Setup, data boundaries and rollback](docs/application_drafts.md#the-assistant)
+Import a prepared master once under **Your data → Private CV and case studies**. New and rebuilt CVs use the 2027 two-page layout with three highlights, including when you choose AI drafting. Older drafts keep their saved text. When the three highlights leave out a must-have of the posting, **Better matches for this posting** can offer an example from your profile that answers it. One tap swaps it in, and Undo brings your text back. [Setup, data boundaries and rollback](docs/application_drafts.md#the-assistant)
 
 The separate OpenAI actions are optional.
 

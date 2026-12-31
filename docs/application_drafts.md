@@ -30,6 +30,19 @@ The draft keeps the names of the must-haves and their examples, so a later readi
 
 These numbers show that the text follows the posting more closely. They do not show that employers answer more often.
 
+### Better matches for an imported CV
+
+An imported 2027 CV starts with the same three highlights for every posting. Two things connect them with the must-haves:
+
+- **Must-haves of this posting** names the highlight that tells the example behind a must-have. The app compares the content, because the text of an imported highlight has no link to a project.
+- **Better matches for this posting**, below the highlights, offers up to three examples from your profile that answer a must-have your highlights do not. One tap puts an example in the place of the highlight that this posting needs least, and **Undo** brings your text back. If a swap costs another answer, the box says so.
+
+The examples are the ones that the app chooses for this posting without an imported CV. The box uses the stored reading, so it needs no AI and sends nothing. There is no box without a reading, or once you have applied. A locked highlight stays, and so does the only highlight with a protected figure.
+
+On the same 103 roles, the three fixed highlights tell the example behind 161 of 262 must-haves. The app offers 41 examples on 37 of these roles. With all of them, it is 217 of 262.
+
+A new draft carries no note about changed wording. The note, and the question before a PDF, only come after an edit.
+
 ## The assistant
 
 ### Private portfolio chat
