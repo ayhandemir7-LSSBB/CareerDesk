@@ -119,7 +119,7 @@ async function lists(){
  await click('go','active');await click('go','all');assert.match(button('select','b').textContent,/Äpfel <img src=x>Project Manager <b>x<\/b>/);assert.equal(d.querySelector('.list :is(img,strong *)'),null);
 }
 
-// Follow-ups: one change for several roles, with the rules of the single edit, one save and Undo.
+// Follow-ups and Applications: one change for several roles, with the rules of the single edit, one save and Undo.
 async function several(){
  const role=(id,company,stage,date,next,more)=>({id,company,title:'Process Manager',stage,date,next,note:'',location:'Berlin',url:'',source:'Manual',description:'We look for a kind person.',fit:'',win:'',...more});
  const jobs=[role('a','Birch','applied','2025-03-01','',{note:'Called once.'}),role('b','Cedar','interview','2025-02-05','2025-02-20',{furthest:4}),
@@ -138,8 +138,8 @@ async function several(){
  const boxes=()=>[...d.querySelectorAll('[data-pick]')].map(x=>x.dataset.pick+(x.checked?'':'-')).join(' '), label=()=>button('bulkSave').textContent, gone=act=>assert.equal(d.querySelector('[data-act='+act+']'),null,act);
  const only=(...ids)=>['a','b','c','d'].filter(id=>!ids.includes(id)).forEach(tick), message=()=>el('#notice').textContent;
 
- // The button is only in Follow-ups. Then every row is a tick box, and all of them are ticked.
- await load();for(const list of ['saved','active','all']){await click('go',list);gone('bulkStart')}
+ // The button is only in Follow-ups and Applications. In Follow-ups every row is a tick box, and all of them are ticked.
+ await load();await click('go','saved');gone('bulkStart');await click('go','active');for(const list of ['closed','all']){await click('go',list);gone('bulkStart')}
  await click('go','follow');assert.equal([...d.querySelectorAll('.row')].map(x=>x.dataset.id).join(' '),'b c a d');
  await click('bulkStart');assert.equal(boxes(),'b c a d');assert.equal(label(),'Save for 4 roles');gone('select');gone('more');gone('bulkStart');assert.equal(d.querySelector('.list img'),null);
  // Nothing chosen or nothing ticked: no save, and the page says what is missing.
@@ -174,6 +174,21 @@ async function several(){
   await load();await click('bulkStart');only(id);assert.equal(label(),'Save for 1 role');set('stage',stage);set('next','2099-03-01');await click('bulkSave');assert.deepEqual(facts(),single,id+' '+stage);
  }
  assert.equal(saved('c').stage,'new');
+ // Applications: nothing is ticked at first, also not what a filter hid at the start.
+ await load();await click('go','active');choose('stage','interview');await click('bulkStart');assert.equal(boxes(),'b-');await click('clearFilters');
+ assert.equal(boxes(),'e- d- a- b-');assert.equal(label(),'Save for 0 roles');assert.equal(button('bulkAll').textContent,'Tick all');
+ set('next','2099-05-01');await click('bulkSave');assert.match(message(),/Tick at least one role first/);assert.equal(saves.length,0);
+ // The ticks stay while the list is searched. Tick all and Untick all mean the rows in view.
+ const search=word=>{el('#search').value=word;fire(el('#search'))};
+ search('birch');tick('a');search('cedar');assert.equal(boxes(),'b-');assert.equal(label(),'Save for 1 role');assert.equal(button('bulkAll').textContent,'Tick all');await click('bulkAll');assert.equal(label(),'Save for 2 roles');
+ assert.equal(button('bulkAll').textContent,'Untick all');await click('bulkAll');assert.equal(label(),'Save for 1 role');tick('b');
+ // One save, also for the ticked role that the search hides. The changed roles stay in the list, and Undo works here too.
+ await click('bulkSave');assert.equal(saves.length,1);for(const id of ['a','b'])assert.equal(saved(id).next,'2099-05-01');for(const id of ['c','d','e','f'])assert.deepEqual(saved(id),first(id));
+ await click('clearFilters');assert.equal([...d.querySelectorAll('.row')].map(x=>x.dataset.id).join(' '),'e d a b');assert.match(el('.axRange').textContent,/^2 roles changed\.Undo$/);
+ await click('bulkUndo');assert.deepEqual(saves[1],jobs);gone('bulkUndo');
+ // Tick all in the whole list, then a stage that belongs to the Archive.
+ await click('bulkStart');await click('bulkAll');assert.equal(label(),'Save for 4 roles');tick('e');set('stage','rejected');await click('bulkSave');
+ assert.equal([...d.querySelectorAll('.row')].map(x=>x.dataset.id).join(' '),'e');assert.equal(button('go','closed').querySelector('small').textContent,'4');
  // Nothing is due: no button.
  jobs.splice(0,4);await load();gone('bulkStart');assert.match(el('.empty').textContent,/up to date/);
 }

@@ -28,7 +28,7 @@ const val=id=>q('#'+id).value.trim();
 let ratings={}, state, view='today',collection='github',origin='', selected='', term='', filter={}, hits=[],busy=false, dirty=false, edit=null, draft=null,mode='',tab='cv';
 // For the assistant. This stays in the browser tab and is never saved.
 let ai=false, paused='', limits={}, chat=null, found=null, ticked=new Set();
-let bulk=null, changed=null; // Follow-ups: the open change for several roles, and the roles as they were before the last one
+let bulk=null, changed=null; // The open change for several roles, and the roles as they were before the last one
 const active=()=>state.jobs.find(j=>j.id===selected);
 async function api(action,values={}){
  const res=await server.command({action,...values});
@@ -244,7 +244,7 @@ function guide(){
  step(2,'Decide whether to apply','Choose a saved role. Check the original requirements and any language or location gaps. Shortlist a good fit or dismiss it. The match is a keyword guide. Check duplicates marks roles that you applied to before.',btn('go','See saved roles','quiet','saved'))+
  step(3,'Prepare your documents','Open the role and choose Prepare application. '+(ai?'Choose evidence with private chat or use the optional OpenAI tools. Check the facts, then download each PDF.':'Review your evidence, edit the CV and letter, then download each PDF.'),btn('go','Find a saved draft','quiet','drafts')+btn('go','Explore projects','quiet','stories'))+
  step(4,'Record what happened','Apply on the employer’s site yourself. Set the role to Applied and save the date. Record replies or interviews in Applications. Only your private job summary can be emailed. Employers are never contacted.',btn('go','Track applications','quiet','active')+btn('go','Review your application log','quiet','analysis'))+
- step(5,'Check back','Follow-ups lists applications after seven days or on the date you choose. Check your inbox, then update the stage or schedule another review. Change several gives many roles the same date, stage or note.',btn('go','See follow-ups','quiet','follow'))+'</section>';
+ step(5,'Check back','Follow-ups lists applications after seven days or on the date you choose. Check your inbox, then update the stage or schedule another review. Change several, also in Applications, gives many roles the same date, stage or note.',btn('go','See follow-ups','quiet','follow'))+'</section>';
 }
 function render(){
  frame();
@@ -272,8 +272,8 @@ function tracker(){
  const roleTabs=tabs.length?'<div class="tabs"'+glide('roles','Role lists')+'>'+tabs.map(k=>choice('go',title[k]+' <small>'+count(k)+'</small>',k,view===k)).join('')+'</div>':'';
  const selects='<label>Sort by<select id="sortBy">'+opts(sorts,order[parent])+'</select></label>'+
    Object.keys(filters).map(k=>'<label>Filter by '+k+'<select data-filter="'+k+'"></select></label>').join('');
- q('#canvas').innerHTML='<header><div><h1>'+title[parent]+'</h1><p>'+hints[parent]+'</p></div><div class="actions">'+(here('saved')?btn('checkDuplicates',icon('all')+'Check duplicates','outline'):'')+(view==='follow'&&listed.size&&!bulk?btn('bulkStart',icon('edit')+'Change several','outline'):'')+btn('add',icon('add')+'Add posting','outline')+'</div></header>'+roleTabs+
- (found&&here('saved')?Assistant.duplicates(found,ticked,state.jobs,{e,btn,when,stages}):'')+(view==='follow'?bulkPanel():'')+
+ q('#canvas').innerHTML='<header><div><h1>'+title[parent]+'</h1><p>'+hints[parent]+'</p></div><div class="actions">'+(here('saved')?btn('checkDuplicates',icon('all')+'Check duplicates','outline'):'')+(bulkList()&&listed.size&&!bulk?btn('bulkStart',icon('edit')+'Change several','outline'):'')+btn('add',icon('add')+'Add posting','outline')+'</div></header>'+roleTabs+
+ (found&&here('saved')?Assistant.duplicates(found,ticked,state.jobs,{e,btn,when,stages}):'')+(bulkList()?bulkPanel():'')+
  '<div class="trackerKey">Scores out of 100 · ≈ means a provisional score based on limited posting details.</div><section class="list"><div class="tools"><input type="search" id="search" aria-label="Search jobs" placeholder="Search company, job title or notes" value="'+e(term)+'">'+selects+'</div><div id="shown" role="status"></div><div id="rows"></div></section>'+
  (bulk?'<div class="actions draftActions">'+btn('bulkSave','Save','primary')+btn('bulkAll','Untick all','outline')+btn('bulkCancel','Cancel','quiet')+'</div>':'');
  ui.reveal(q('.tabs .chosen'));drawList();
@@ -354,25 +354,28 @@ function drawList(){
   '<div class="empty"><h3>'+(view==='follow'?'You’re up to date':view==='drafts'?'No saved drafts yet':view==='shortlisted'?'No shortlisted roles yet':'No roles here yet')+'</h3><p>'+(view==='follow'?'Scheduled reviews will appear here.':view==='drafts'?'Open a saved role and choose Prepare application.':view==='shortlisted'?'Open a saved role and choose Shortlist.':'Scan your employer boards or add a posting.')+'</p>'+btn('go',here('saved')&&view!=='saved'?'View saved roles':'Find jobs','outline',here('saved')&&view!=='saved'?'saved':'find')+'</div>');
  if(bulk)bulkCount();
 }
-// Follow-ups: one change for several roles. Every role in the list is ticked until you untick it. An empty field changes nothing.
+// One change for several roles. An empty field changes nothing.
+// Follow-ups: every role is ticked at first, so only the rows in view change.
+// Applications: nothing is ticked at first. You tick the roles yourself, and your ticks stay while you search.
+const bulkList=()=>['follow','active'].includes(view);
 const roleCount=n=>n+' role'+(n===1?'':'s');
-const bulkRows=()=>rows().filter(j=>!bulk.off.has(j.id));
+const picks=list=>list.filter(j=>!bulk.off.has(j.id));
+const bulkRows=()=>picks(view==='follow'?rows():[...listed.keys()]);
 function bulkCount(){
- const n=bulkRows().length;
- q('[data-act="bulkSave"]').textContent='Save for '+roleCount(n);
- q('[data-act="bulkAll"]').textContent=n?'Untick all':'Tick all';
+ q('[data-act="bulkSave"]').textContent='Save for '+roleCount(bulkRows().length);
+ q('[data-act="bulkAll"]').textContent=picks(rows()).length?'Untick all':'Tick all';
 }
 function bulkPanel(){
  // Undo is there until something else is saved.
  if(!bulk)return changed?.revision===state.revision?'<div class="axRange" role="status"><span>'+roleCount(changed.jobs.length)+' changed.</span>'+btn('bulkUndo','Undo','outline')+'</div>':'';
  const choose=(key,label,choices)=>'<label>'+label+'<select data-bulk="'+key+'"><option value="">Keep as it is</option>'+opts(choices,bulk[key])+'</select></label>';
- return '<section><h3>Change several roles</h3><p class="hint">Every role in the list is ticked. Untick the ones that stay as they are. An empty field changes nothing.</p><div class="fields">'+
+ return '<section><h3>Change several roles</h3><p class="hint">'+(view==='follow'?'Every role in the list is ticked. Untick the ones that stay as they are.':'Tick the roles that should change. Your ticks stay while you search or filter.')+' An empty field changes nothing.</p><div class="fields">'+
   '<label>Next review<input type="date" data-bulk="next" value="'+e(bulk.next)+'"></label>'+choose('stage','Stage',stages)+choose('furthest','Furthest stage reached',analysis.rounds)+'</div>'+
   '<label>Add to the notes<textarea data-bulk="note" rows="2">'+e(bulk.note)+'</textarea></label></section>';
 }
 async function bulkAction(a){
- if(a==='bulkStart'||a==='bulkCancel'){bulk=a==='bulkStart'?{off:new Set(),next:'',stage:'',furthest:'',note:''}:null;return render()}
- if(a==='bulkAll'){const some=bulkRows().length;rows().forEach(j=>bulk.off[some?'add':'delete'](j.id));return drawList()}
+ if(a==='bulkStart'||a==='bulkCancel'){bulk=a==='bulkStart'?{off:new Set(view==='follow'?[]:[...listed.keys()].map(j=>j.id)),next:'',stage:'',furthest:'',note:''}:null;return render()}
+ if(a==='bulkAll'){const some=picks(rows()).length;rows().forEach(j=>bulk.off[some?'add':'delete'](j.id));return drawList()}
  if(a==='bulkUndo'){
   const before=new Map(changed.jobs.map(j=>[j.id,j]));
   await save({...state,jobs:state.jobs.map(j=>before.get(j.id)||j)});
