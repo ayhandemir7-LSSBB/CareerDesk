@@ -147,6 +147,10 @@ class TestCareerDesk(unittest.TestCase):
                 self.assertEqual(response.headers["content-type"], "image/png")
                 self.assertEqual(response.content[16:24], size.to_bytes(4, "big") * 2)
         check_icons()
+        signed_out = client.get("/").text
+        self.assertIn("Your next move,", signed_out)
+        self.assertIn("viewBox", signed_out)
+        self.assertIn("#spree .headline", signed_out)
         icon = client.get("/favicon.ico")
         self.assertEqual(icon.status_code, 200)
         self.assertEqual(icon.headers["content-type"], "image/png")

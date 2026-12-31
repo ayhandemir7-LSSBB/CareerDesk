@@ -25,6 +25,8 @@ frontend/github/oido/**
 frontend/github/plus/**
 !frontend/github/plus/cover.webp
 !frontend/style.css
+!frontend/login.css
+!frontend/spree.svg
 !frontend/compass.png
 !frontend/favicon.png
 !frontend/apple-touch-icon.png
