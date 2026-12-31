@@ -185,9 +185,37 @@ function findings(){
  A.equal(four.match(/You ask for|You also ask for|The third point is/g).length,3);A.match(four,/^.*Three points in your posting match work I have already done\.$/m);A.match(four,/Your posting also names (?:SQL reports|quality assurance)\. I meet this point as well\./);
  const half=D.draft(job,p,'',extras,[need('Knowledge base design','unclear'),need('Lean Six Sigma programmes','unclear',lines[1])]).letter;
  A.equal(half.match(/The closest work I can show is this\./g).length,1);A.ok(!half.includes('points in your posting'));
+ fixedHighlights(p,extras,needs,draft);
  // Without a project the CV line itself is the example.
  A.ok(D.draft(job,p,'',[],needs).letter.includes('You ask for knowledge base design for service teams. I designed a customer service knowledge base with twelve team leads'));
  D.personalise(profile);
+}
+// An imported CV has the same three highlights for every posting. The app links them to the must-haves by their content
+// and offers better examples of the profile. Without such a CV nothing changes.
+function fixedHighlights(p,extras,needs,standard){
+ const wanted='Knowledge base design for service teams', lean='Lean or Six Sigma methods';
+ const cv={head:['Sample Applicant','Master headline'],intro:p.intro,sections:p.sections.map(x=>[...x]),bullets:[
+  'Process work | Lean Six Sigma: Led the Lean Six Sigma programme that brought continuous improvement to four warehouses.',
+  'Analysis: Used SQL and analytics to analyse customer experience survey scores.',
+  'Quality: Introduced quality assurance on a manufacturing line and reduced rework.']};
+ const start=cv=>{T.setLibrary(T.portfolio(p,[],{},extras,{cv,studies:[]}));return D.draft(job,p,'',extras,needs,cv)};
+ const fixed=start(cv), read=d=>T.review(job,p,d,extras,[],cv), offers=(...locks)=>T.better(job,p,fixed,extras,new Set(locks));
+ A.deepEqual(fixed.bullets,cv.bullets);
+ // Highlight 1 tells the example of a must-have. An untouched draft is no edit, a real edit is one.
+ A.deepEqual(read(fixed).refs.map(x=>x.answering),[[lean],[],[]]);A.equal(read(fixed).edited,false);A.ok(read(fixed).refs.every(x=>x.verified));
+ for(const edit of [d=>{d.tag+=' x'},d=>{d.intro+=' x'},d=>{d.letter+=' x'},d=>{d.bullets[1]+=' x'},d=>{d.tailoring.sections[0][1]+=' x'}]){const d=structuredClone(fixed);edit(d);A.ok(read(d).edited)}
+ // The offer takes the place of the highlight that this posting needs least. It says which answer would go.
+ A.deepEqual(offers(),[{id:'base',at:2,needs:[wanted],lost:[],text:wanted+': Designed a knowledge base with the team leads for customer service in two markets.'}]);
+ A.equal(offers(2)[0].at,1);A.deepEqual(offers(1,2).map(x=>[x.at,x.lost]),[[0,[lean]]]);A.deepEqual(offers(0,1,2),[]);
+ const [x]=offers(), swapped=structuredClone(fixed);swapped.bullets[x.at]=x.text;swapped.tailoring.refs[x.at]=x.id;
+ const after=read(swapped);
+ A.deepEqual(after.refs[2].answering,[wanted]);A.ok(!after.edited&&after.refs.every(r=>r.verified));A.deepEqual([after.unknown,D.validate(swapped),T.better(job,p,swapped,extras)],[[],[],[]]);
+ // No offer without the AI reading or without an imported CV.
+ A.deepEqual(T.better(job,p,D.draft(job,p,'',extras,[],cv),extras),[]);A.deepEqual(T.better(job,p,standard,extras),[]);
+ // The protected figure stays in the CV: its only highlight is never replaced.
+ const guarded={...cv,sections:cv.sections.filter(r=>!r[1].includes('$2M')),bullets:[...cv.bullets.slice(0,2),cv.bullets[2]+' It closed a $2M control gap.']};
+ A.equal(T.better(job,p,start(guarded),extras)[0].at,1);
+ T.setLibrary([]);
 }
 if(require.main===module)run();
 module.exports={profile,pack,job,other};

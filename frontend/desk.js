@@ -747,7 +747,7 @@ async function proofAction(action){
 // The must-haves of the AI reading. The highlights and the letter are built around them. Empty without a reading.
 const asked=j=>scoreData(j).reading?scoreData(j).requirements:[];
 function draftingReport(){
- const j=active(), r=Tailoring.review(j,state.profile,draft,state.evidence,state.jobs), read=asked(j).length>0;
+ const j=active(), r=Tailoring.review(j,state.profile,draft,state.evidence,state.jobs,knowledge?.cv), read=asked(j).length>0;
  const later=!Object.values(ratings).some(x=>x.reading)||submitted(j)||r.needs.length||draft.tailoring?.version!==2?'':read?
   'These drafts were written before the AI read the posting. Choose Change evidence focus and Rebuild drafts to use its findings.':
   'There is no AI reading of this posting yet. Once it is there, rebuild the drafts to use its findings.';
@@ -897,6 +897,18 @@ function portfolioPanel(){
   (cards?'<p>Review the figures and context. Older case studies can differ from the current CV. Use in letter inserts the excerpt before the closing paragraph.</p>'+cards+
     (matches.length>=draft.bullets.length-locks.size&&locks.size<draft.bullets.length?btn('localAll','Apply top matches to unlocked highlights','outline'):''):'')+'</div>';
 }
+// The examples that fit this posting better than the highlights of the imported CV. No AI, nothing is sent.
+const betterMatches=()=>submitted(active())?[]:Tailoring.better(active(),state.profile,draft,state.evidence,local.locks);
+function betterPanel(){
+ const rows=betterMatches(), swapped=local.before&&local.swapped;
+ if(!rows.length&&!swapped)return '';
+ return '<div id="better"><h3>Better matches for this posting</h3>'+
+  (swapped?'<div class="actions"><span>Highlight '+swapped+' is replaced.</span>'+btn('localUndo','Undo','outline')+'</div>':'')+
+  (rows.length?'<p class="hint">Your highlights do not answer these must-haves yet. The examples come from your profile. No AI, nothing is sent.</p>':'')+
+  rows.map(x=>'<div class="chatMessage assistant"><b>'+e(x.needs.join(' · '))+'</b><p>'+e(x.text)+'</p>'+
+   (x.lost.length?'<p class="hint">Highlight '+(x.at+1)+' answers: '+e(x.lost.join(' · '))+'. That would no longer show.</p>':'')+
+   '<div class="actions">'+btn('localBetter','Use instead of highlight '+(x.at+1),'outline',x.at+' '+x.id)+'</div></div>').join('')+'</div>';
+}
 function portfolioAction(a,id){
  capture();
  if(a==='localLock'){
@@ -914,6 +926,13 @@ function portfolioAction(a,id){
   if(!local.before)return;
   if(JSON.stringify(draft)!==local.after&&!confirm('Also undo manual changes since this local edit?'))return;
   draft=local.before;local.before=null;dirty=true;
+ }else if(a==='localBetter'){
+  const x=betterMatches().find(m=>m.at+' '+m.id===id);
+  if(!x)return materials(); // an edit changed the list, so the page shows the new one
+  const next=structuredClone(draft);
+  next.bullets[x.at]=x.text;next.tailoring.refs[x.at]=x.id;
+  local.before=draft;local.after=JSON.stringify(next);local.swapped=x.at+1;draft=next;dirty=true;
+  materials();q('#better [data-act="localUndo"]').focus({preventScroll:true});return;
  }else{
   const [k,i]=id.split('-').map(Number), item=local.matches[k];
   const next=structuredClone(draft), t=next.tailoring;
@@ -936,7 +955,7 @@ function portfolioAction(a,id){
    t.ai=false;tab='cv';
   }
   t.privateEdit=true;
-  local.before=draft;local.after=JSON.stringify(next);draft=next;dirty=true;
+  local.before=draft;local.after=JSON.stringify(next);local.swapped=0;draft=next;dirty=true;
  }
  materials();
 }
@@ -955,7 +974,7 @@ function materials(){
  q('#canvas').innerHTML='<div class="editor">'+goBack('Back to role')+'<h1>Application drafts</h1><p>'+e(j.company)+' · '+e(j.title)+'</p><section id="draftReview">'+draftingReport()+'</section><section class="draftPanel"><details class="regenerate"><summary>Change evidence focus · ' +e(draft.focus)+'</summary><p>Rebuilding replaces both drafts. Save any edits you want to keep first.</p><div class="inline"><label>Evidence focus<select id="focus">'+opts(focus,draft.tailoring?.chosen?draft.focus:'')+'</select></label>'+btn('regenerate','Rebuild drafts')+'</div></details><div class="tabs"'+glide('drafts','Application documents')+'>'+Object.entries(tabs).map(([id,t])=>choice('tab',t,id,id===tab)).join('')+'</div>'+
  portfolioPanel()+
  (knowledge&&!draft.tailoring?.layout?'':draft.tailoring?.privateEdit||local.locks.size?'<p>OpenAI editing is paused while private excerpts or locks are in use. Undo, unlock or rebuild to resume.</p>':ai?Assistant.panel(chat,draft,tab,{e,btn}):paused?'<p class="hint">'+e(paused)+'</p>':'')+
- (tab==='cv'?input('tag','Headline',draft.tag)+input('intro','Executive summary',draft.intro,'',4)+draft.bullets.map((t,i)=>input('b'+i,'Highlight '+(i+1),t,'',3)+source(i)).join('')+'<details><summary>Review remaining CV sections</summary>'+Desk.pages(j,state.profile,draft).cv.slice(6+draft.bullets.length).map(r=>r.kind==='page'?'<hr>':'<p class="'+(r.kind==='section'?'eyebrow':'')+'">'+e(r.text)+'</p>').join('')+'</details>':input(tab,tabs[tab],draft[tab],'',tab==='letter'?18:10))+
+ (tab==='cv'?input('tag','Headline',draft.tag)+input('intro','Executive summary',draft.intro,'',4)+draft.bullets.map((t,i)=>input('b'+i,'Highlight '+(i+1),t,'',3)+source(i)).join('')+betterPanel()+'<details><summary>Review remaining CV sections</summary>'+Desk.pages(j,state.profile,draft).cv.slice(6+draft.bullets.length).map(r=>r.kind==='page'?'<hr>':'<p class="'+(r.kind==='section'?'eyebrow':'')+'">'+e(r.text)+'</p>').join('')+'</details>':input(tab,tabs[tab],draft[tab],'',tab==='letter'?18:10))+
  '<p>'+'Check the facts before downloading. After you apply, return to the role and set its stage to Applied.</p><div class="actions draftActions">'+btn('saveDraft','Save drafts','outline')+btn('pdf','Download '+(tab==='cv'?'CV':'letter')+' PDF','primary')+'</div></section><details><summary>Original posting</summary><p class="posting">'+e(j.description)+'</p></details></div>';
 }
 function openJob(j){
@@ -1572,7 +1591,7 @@ Kind regards
 async function exportPdf(job,kind,saveFirst,update){
  const material=job.draft;
  if(!saveFirst)await indexPortfolio();
- const audit=Tailoring.review(job,state.profile,material,state.evidence);
+ const audit=Tailoring.review(job,state.profile,material,state.evidence,[],knowledge?.cv);
  if(material.tailoring&&audit.unknown.length)throw Error('Check unsupported figures before export: '+audit.unknown.join(', '));
  if(audit.stale&&!confirm('This posting changed after drafting. Export the saved wording anyway?'))return;
  // Text from the assistant always differs from the first draft. It downloads directly when it traces to the evidence.

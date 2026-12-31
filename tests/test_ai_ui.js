@@ -98,6 +98,48 @@ async function localChat(){
   w.close();
  }
 }
+// The box under the fixed highlights of an imported CV: better examples for this posting, one tap, undo. No AI, nothing is sent.
+async function betterHighlights(){
+ const line='Designed a customer service knowledge base for the service teams to reduce repeat contacts.', wanted='Knowledge base for service teams';
+ const owner={...skilled,sections:[['bullet',line],...skilled.sections]};
+ const need=(label,status,proof='')=>({kind:'reading',label,quote:label,status,proof});
+ const reading={match:80,fit:75,win:30,recorded:[],checks:[],evidence:[],reading:{at:'2026-12-20 08:10',rules:70,ai:80},requirements:[need(wanted,'met',line),need('Six Sigma','missing')]};
+ const bullets=['Survey analysis: Used SQL and analytics to analyse customer experience survey scores.',
+  'Quality on the line: Introduced quality assurance on a manufacturing line and reduced rework.','Process work: Led a Lean Six Sigma programme for continuous improvement.'];
+ const knowledge={cv:{head:['Sample Applicant','Current master','City','Site'],intro:summary,sections:owner.sections,bullets},studies:[]};
+ const start=(ratings,jobs=[saved,applied])=>open(false,[],evidence,{},{load:()=>({state:{version:1,profile:owner,evidence,jobs:structuredClone(jobs),trash:[],revision:0,boards:''},knowledge,ratings,ai:false,limits:{}})});
+ const page=await start({a1:reading,z9:reading}), {w,d,q,click,type,sent}=page, text=()=>q('#better').textContent, report=()=>q('#draftReview').textContent;
+ await editor(page);const count=sent.length, field=n=>q('#b'+(n-1)).value, place=()=>Number(text().match(/Use instead of highlight (\d)/)[1]);
+ const n=place();
+ // An untouched draft has no note about edits. The box names the must-have and the highlight that would go.
+ A.doesNotMatch(report(),/wording differs/);A.match(report(),new RegExp(wanted+'LetterSix'));
+ A.match(text(),/^Better matches for this posting.*No AI, nothing is sent\..*Knowledge base for service teams/);A.equal(field(n),bullets[n-1]);
+ await click('localBetter');
+ A.match(field(n),/^Knowledge base for service teams: Designed a customer service knowledge base/);A.match(report(),new RegExp(wanted+'Highlight '+n+' · Letter'));
+ A.doesNotMatch(report(),/wording differs|unlinked/);A.match(text(),new RegExp('Highlight '+n+' is replaced'));A.equal(d.activeElement.dataset.act,'localUndo');
+ d.querySelector('#better [data-act="localUndo"]').click();await wait();
+ A.equal(field(n),bullets[n-1]);A.equal(place(),n);
+ // A locked highlight stays, the offer moves on.
+ await click('localLock',String(n-1));A.notEqual(place(),n);await click('localLock',String(n-1));A.equal(place(),n);
+ // An edit made this highlight useful, so the button is out of date: the tap replaces nothing and shows the new choice.
+ const broad='Broad work: Used SQL for customer service, customer experience and knowledge management.';
+ type('b'+(n-1),broad);await click('localBetter');A.equal(field(n),broad);A.notEqual(place(),n);bullets.forEach((t,i)=>i===n-1||A.equal(field(i+1),t));
+ type('b'+(n-1),bullets[n-1]);await click('tab','cv');A.equal(place(),n);
+ // The answer was typed in the meantime: the tap replaces nothing and the box goes.
+ type('b'+(n-1),'Service content: Designed one customer service knowledge base, so repeat contacts fell.');await click('localBetter');
+ A.equal(d.querySelector('#better'),null);A.match(report(),/wording differs/);type('b'+(n-1),bullets[n-1]);await click('tab','cv');
+ // Saved: the wording and its source, without the mark for private texts. No request besides the save.
+ await click('localBetter');A.equal(sent.length,count);await click('saveDraft');
+ const draft=page.board().jobs[0].draft;
+ A.deepEqual([draft.bullets[n-1],draft.tailoring.refs[n-1],draft.tailoring.privateEdit],[field(n),'a',undefined]);A.deepEqual(sent.slice(count).map(x=>x.action),['save']);
+ // Opened again: no offer and no old message. The PDF needs no question, as nothing was edited by hand.
+ await click('back');await click('draft');A.equal(d.querySelector('#better'),null);
+ await click('pdf');A.ok(sent.some(x=>x.action==='pdf'));A.deepEqual(w.asked,[]);
+ // An application that was sent stays as it is.
+ q('nav [data-id="follow"]').click();await wait();await click('select','z9');await click('draft');q('#b0');A.equal(d.querySelector('#better'),null);w.close();
+ // Without the AI reading there is no offer.
+ const plain=await start({});await editor(plain);A.equal(plain.d.querySelector('#better'),null);A.doesNotMatch(plain.q('#draftReview').textContent,/wording differs/);plain.w.close();
+}
 function portfolioCoverage(){
  const builds=Array.from({length:9},(_,i)=>({id:'B'+i,name:'Build '+i,process:'I built a small application called Build'+i+' for service teams.'}));
  const cases=Array.from({length:58},(_,i)=>({id:'C'+i,name:'Case '+i,process:'I delivered the improvement programme known as Case'+i+'.'}));
@@ -311,6 +353,6 @@ function checks(){
  A.ok(!S.complete({total:0,possible:[],gaps:[]})&&!S.complete({total:2,possible:['SAP'],gaps:[]})); // without known terms only the model can help
  A.deepEqual(says('Cedar','I have not worked with it. I use evidence.'),[]);
 }
-(async()=>{checks();portfolioCoverage();await withoutKey();await retiredField();await localChat();await chat();await format();await internalNames();await atsMatch();await duplicates();await switchAndLimit();await reading();
- console.log("Assistant passed. No key, the switch, the monthly limit, one card, separate PDFs, corrections, undo, own edits, invented facts, employer's name, internal names, ATS match, errors, duplicates and drafts from the AI reading.");
+(async()=>{checks();portfolioCoverage();await withoutKey();await retiredField();await localChat();await betterHighlights();await chat();await format();await internalNames();await atsMatch();await duplicates();await switchAndLimit();await reading();
+ console.log("Assistant passed. No key, the switch, the monthly limit, one card, separate PDFs, corrections, undo, own edits, invented facts, employer's name, internal names, ATS match, errors, duplicates, drafts from the AI reading and better highlights.");
 })().catch(err=>{console.error(err);process.exit(1)});
