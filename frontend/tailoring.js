@@ -181,10 +181,10 @@ const Tailoring = (() => {
   // The draft keeps the list, so a later reading never changes a saved draft.
   const told=x=>[x.claim,x.story,x.detail].join(' ');
   const longWords=s=>new Set(norm(s).split(' ').filter(w=>w.length>4||/\d/.test(w)));
+  const retells=(line,x)=>{const words=longWords(line), own=longWords(told(x)), n=[...words].filter(w=>own.has(w)).length;return n>4&&n>=.35*Math.min(words.size,own.size)};
   function twins(p,line,evidence){
-    const at=p.sections.findIndex(([kind,text])=>kind==='bullet'&&sentence(clean(text))===sentence(clean(line))), words=longWords(line);
-    const same=x=>{const own=longWords(told(x)), n=[...words].filter(w=>own.has(w)).length;return n>4&&n>=.35*Math.min(words.size,own.size)};
-    const found=at<0?[]:evidence.filter(x=>x.section===at||x.id==='experience-'+at||same(x)), projects=found.filter(x=>x.kind==='Project');
+    const at=p.sections.findIndex(([kind,text])=>kind==='bullet'&&sentence(clean(text))===sentence(clean(line)));
+    const found=at<0?[]:evidence.filter(x=>x.section===at||x.id==='experience-'+at||retells(line,x)), projects=found.filter(x=>x.kind==='Project');
     return projects.length?projects:found; // a project tells the story better than the CV line itself
   }
   const answers=(needs,p,evidence)=>needs.filter(n=>n.status!=='unread')
@@ -557,22 +557,57 @@ const Tailoring = (() => {
     const control=money.find(v=>v.replace('MM','M')===r.control?.replace('MM','M')&&facts.includes(v));
     return {...r,money,total,control};
   }
-  function review(j,p,d,extra=[],history=[]) {
+  // The draft that the app would write for this posting without an imported CV.
+  function fresh(j,p,d,extra){
+    const lead=p.themes.find(t=>t.name===d.focus);
+    return d.tailoring&&lead?create(j,p,extra,{...lead,point:d.tailoring.point},d.tailoring.chosen,d.tailoring.needs):null;
+  }
+  // Its highlights in the style of the imported CV: a label, then a sentence with a capital letter.
+  const offered=(d,original)=>original&&d.tailoring.layout?original.bullets.map((t,k)=>({id:original.tailoring.refs[k],
+    text:t.replace(/^([^:]{2,80}: )(\p{Ll})/u,(_,label,c)=>label+c.toUpperCase())})).filter(x=>/^[^:]{2,80}: /.test(x.text)):[];
+  // The must-haves that a highlight answers. A text of the imported CV or of the private chat has no link to an example
+  // of the profile. There the examples that tell the same story decide.
+  function meets(needs,text,id,evidence){
+    if(!id)return [];
+    const ids=id.split('+'), short=s=>s.replace(/MM\b/g,'M');
+    const own=ids.some(k=>evidence.some(x=>x.id===k))?ids:evidence.filter(x=>retells(text,x)||sameExample({claim:short(x.claim)},{claim:short(text)})).map(x=>x.id);
+    return needs.filter(n=>n.status!=='missing'&&own.some(k=>n.ids.includes(k)));
+  }
+  // An imported CV has the same highlights for every posting. An example is better if it answers must-haves that they do
+  // not answer. It takes the place of the highlight that this posting needs least. Locked highlights stay.
+  function better(j,p,d,extra=[],locks=new Set()){
+    const needs=d.tailoring?.needs||[], offers=needs.length?offered(d,fresh(j,p,d,extra)):[];
+    if(!offers.length)return [];
+    const evidence=sources(p,extra), topics=analyse(j).items.filter(t=>t.kind!=='optional'), control=documentRules(p.rules,d).control;
+    const value=rows=>[...new Set(rows.flat())].reduce((n,x)=>n+(x.status==='met'?2:1),0);
+    const now=d.bullets.map((t,i)=>meets(needs,t,d.tailoring.refs[i],evidence)), without=i=>now.filter((_,n)=>n!==i);
+    const fits=i=>topics.filter(t=>t.re.test(norm(d.bullets[i]))).length;
+    // The PDF needs the protected figure, so its only source stays.
+    const free=i=>!locks.has(i)&&(!control||[...d.bullets.filter((_,n)=>n!==i),...d.tailoring.sections.map(x=>x[1])].join(' ').includes(control));
+    const at=d.bullets.map((_,i)=>i).filter(free).sort((a,b)=>value(without(b))-value(without(a))||fits(a)-fits(b)||b-a)[0];
+    if(at===undefined)return [];
+    const rest=without(at).flat(), names=rows=>rows.map(n=>n.label);
+    return offers.map(x=>({...x,at,needs:meets(needs,x.text,x.id,evidence)})).filter(x=>value([rest,x.needs])>value(now))
+      .map(x=>({...x,needs:names(x.needs.filter(n=>!now.flat().includes(n))),lost:names(now[at].filter(n=>!rest.includes(n)&&!x.needs.includes(n)))}));
+  }
+  function review(j,p,d,extra=[],history=[],cv=null) {
     const front=[d.intro,...d.bullets].join(' ');
     const sections=d.tailoring?.sections||p.sections;
     const full=[d.tag,front,...sections.map(x=>x[1])].join(' ');
-    const evidence=[...sources(p,extra),...references(d)];
+    const profile=sources(p,extra), evidence=[...profile,...references(d)];
     const analysis=analyse(j);
     const current=coverage(j,full);
     // Compare manual edits with the current evidence, never a self-asserted approval flag.
-    const lead=p.themes.find(t=>t.name===d.focus);
-    const original=d.tailoring&&lead?create(j,p,extra,{...lead,point:d.tailoring.point},d.tailoring.chosen,d.tailoring.needs):null;
-    const edited=!!original&&(d.intro!==original.intro||d.tag!==original.tag||d.letter!==original.letter||JSON.stringify(d.bullets)!==JSON.stringify(original.bullets)||JSON.stringify(sections)!==JSON.stringify(original.tailoring.sections));
+    const original=fresh(j,p,d,extra), offers=offered(d,original);
+    // A draft from an imported CV starts with the texts of that CV. An example that the app offered is no edit either.
+    const start=original&&d.tailoring.layout&&cv?{...original,tag:cv.head[1],intro:cv.intro,tailoring:{sections:cv.sections},
+      bullets:d.bullets.map((t,i)=>offers.some(x=>x.text===t)?t:cv.bullets[i])}:original;
+    const edited=!!start&&(d.intro!==start.intro||d.tag!==start.tag||d.letter!==start.letter||JSON.stringify(d.bullets)!==JSON.stringify(start.bullets)||JSON.stringify(sections)!==JSON.stringify(start.tailoring.sections));
     const refs=d.bullets.map((claim,i)=>{
       const ref=sourceOf(d.tailoring?.refs?.[i],evidence)||evidence.find(x=>x.claim===claim);
-      const generated=!!original&&original.tailoring.refs[i]===ref?.id&&original.bullets[i]===claim;
+      const generated=!!original&&original.tailoring.refs[i]===ref?.id&&original.bullets[i]===claim||offers.some(x=>x.id===ref?.id&&x.text===claim);
       const verified=!!ref&&(ref.claim===claim||generated||!!d.tailoring?.ai&&linked(claim,ref));
-      const answering=(d.tailoring?.needs||[]).filter(n=>n.status!=='missing'&&ref?.id.split('+').some(id=>n.ids.includes(id))).map(n=>n.label);
+      const answering=meets(d.tailoring?.needs||[],claim,ref?.id,profile).map(n=>n.label);
       const matching=[...answering,...analysis.items.filter(t=>t.re.test(norm(claim))).map(t=>t.name)];
       return {id:ref?.id,name:ref?.name||'Manual text',verified,matching,answering};
     });
@@ -684,6 +719,6 @@ const Tailoring = (() => {
     }
     return result;
   }
-  return {voice,sameExample,portfolio,suggest,setLibrary,references,documentRules,create,analyse,answers,review,coverage,similarity,body,sources,pack,signature,display,roleName,norm,sourceText,sourceOf,missing,linked,skillRows,closest};
+  return {voice,sameExample,portfolio,suggest,better,setLibrary,references,documentRules,create,analyse,answers,review,coverage,similarity,body,sources,pack,signature,display,roleName,norm,sourceText,sourceOf,missing,linked,skillRows,closest};
 })();
 if(typeof module!=='undefined')module.exports=Tailoring;
