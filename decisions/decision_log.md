@@ -116,3 +116,4 @@ Nothing goes live without a yes from Ayhan. With a pull request he also approves
 | 31 Dec 2026 | #51 | Merge and deploy, after his review | Board, decision log, README and GDPR file in one pull request. Documents only. |
 | 31 Dec 2026 | #52 | Merge and deploy, after his review | His three highlights stay, the app offers better ones for each posting. Nothing else may change. |
 | 31 Dec 2026 | #53 | Merge and deploy, after his review | He had to set review dates and stages one by one. One button for all, with a date or a stage that he chooses. README and GDPR file follow in the same step. |
+| 31 Dec 2026 | #54 | Merge and deploy, after his review | Follow-ups is empty until a review is due, so the button also goes into Applications, with no role ticked at first. |
