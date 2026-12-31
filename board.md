@@ -23,6 +23,7 @@ Ayhan approved each pull request from #14 on in the chat. #1 to #13 were merged 
 
 | Merged | Pull request | Card | Decisions | Approved by Ayhan |
 | --- | --- | --- | --- | --- |
+| 31 Dec 2026 | [#49](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/49) | Spree Panorama on the desktop and mobile sign-in page (LOGIN-01) | D58 | 31 Dec, merge and deploy |
 | 31 Dec 2026 | [#48](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/48) | [Private portfolio chat, three-highlight CV and letter-only drafting](docs/application_drafts.md#the-assistant) (DRAFT-02) | D57 | 31 Dec, merge, publish and deploy |
 | 30 Dec 2026 | #47 | [Senior service, process and applied AI discovery](docs/daily_search.md#additional-sources) and HTML cleanup (CX-01) | D56 | 30 Dec, merge and deploy after final checks |
 | 30 Dec 2026 | #46 | Reduce memory during searches and between sessions (MEM-01 implementation) | D55 | 30 Dec, merge and deploy after final checks |

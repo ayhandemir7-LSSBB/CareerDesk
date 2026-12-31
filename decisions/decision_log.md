@@ -65,6 +65,7 @@ D1 to D12 were collected on 23 December 2026 from the commit messages, pull requ
 | D55 | 30 Dec 2026 | MEM-01 (#46). Keep four source workers and all sources. Bound pending work, cache buffers and session retention. [Measurements and trade-offs](../docs/memory_reliability.md). |
 | D56 | 30 Dec 2026 | CX-01 (#47). Extend [discovery](../docs/daily_search.md#senior-service-and-applied-ai-roles) across 14 employers and three boards. Keep prior matches, scoring and the Director stretch rule. Check scope for new CX and process roles and allow applied AI across relevant professional levels. Release HTML descendants when each page closes. Keep batching and concurrency unchanged. |
 | D57 | 31 Dec 2026 | DRAFT-02 (#48). Retire outreach and preserve historical drafts. Use the private 2027 master with three highlights. Keep portfolio chat in the browser. Limit letter-only AI to three to five relevant examples. Keep search and scoring independent. [Data flow and rollback](../docs/application_drafts.md#the-assistant) |
+| D58 | 31 Dec 2026 | LOGIN-01 (#49). Use the Spree Panorama illustration beside the sign-in form on wide screens and above it on phones. Keep the existing Gradio controls and authentication. Bundle the artwork and styles with the app. |
 
 ## Approvals
 
@@ -105,3 +106,4 @@ Nothing goes live without a yes from Ayhan. With a pull request he also approves
 | 30 Dec 2026 | #46 | Merge and deploy after final checks | P0 and P1 only. Keep the existing instance and all search sources. Verify seven consecutive production searches before closing the incident. |
 | 30 Dec 2026 | #47 | Merge and deploy after final review | Approve the 17-source expansion and immediate HTML cleanup. [Offline comparisons](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/47) preserved all 207 results across seven refreshes. Production memory validation remains open under MEM-01. |
 | 31 Dec 2026 | #48 | Merge, publish and deploy | Approve browser-based portfolio chat, the private 2027 master with three highlights, letter-only generation and removal of outreach. Keep the private import outside GitHub. |
+| 31 Dec 2026 | #49 | Merge and deploy | Ayhan approved option 1, Spree Panorama, after reviewing the sign-in preview. |
