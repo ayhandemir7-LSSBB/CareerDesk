@@ -15,6 +15,7 @@ app.py (server, login) | backend (search, screening, scoring, PDFs, email, assis
 3. Make the smallest change that meets the card. Run the checks.
 4. Report what changed and any risk. Ayhan reviews and merges.
 5. After his yes, move the card to Done in board.md with the date of his approval. Add decisions and the approval to decisions/decision_log.md.
+6. Say in the report whether a deploy is needed. It is not if this prints nothing: `git diff --name-only <live commit> origin/main -- app.py site_icons.py backend frontend requirements.txt Dockerfile .dockerignore render.yaml`
 
 ## Checks
 - `python -m unittest discover -s tests -t .`
