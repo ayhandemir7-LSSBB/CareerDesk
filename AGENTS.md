@@ -1,7 +1,7 @@
 # AGENTS.md: Career Desk
 
 ## Project
-Ayhan's private job search workspace. One user, one board, live on Render. It finds roles, scores them, drafts applications and tracks interviews. Start with README.md.
+Ayhan's private job search workspace. One user, one board, live on Render. It finds roles, scores them, drafts applications and tracks interviews. Read only the README.md section that your card changes. Its quick index shows where it is.
 
 ## Stack
 Python 3.11, Gradio 6, plain JavaScript (no build step), Docker on Render (Frankfurt). Optional assistant: OpenAI GPT-6 Luna through backend/ai.py. Without OPENAI_API_KEY, with the switch off or at the monthly limit the app runs on its written rules. Every request to a model goes through _ask() in backend/ai.py, so that backend/budget.py counts it.
@@ -10,7 +10,7 @@ Python 3.11, Gradio 6, plain JavaScript (no build step), Docker on Render (Frank
 app.py (server, login) | backend (search, screening, scoring, PDFs, email, assistant) | frontend (screens, drafting, gallery) | tests | data (fictional demo board, prepared answers of the demo) | screenshots | demo (public demo page, video) | docs (guides) | strategy | compliance | decisions | brand
 
 ## Card flow
-1. Ayhan names the card. Read its row in board.md first.
+1. Ayhan names the card. Read its row in board.md first (`grep <card ID> board.md`).
 2. Work on a branch, never on main.
 3. Make the smallest change that meets the card. Run the checks.
 4. Report what changed and any risk. Ayhan reviews and merges.
