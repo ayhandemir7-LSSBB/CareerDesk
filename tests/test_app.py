@@ -34,6 +34,8 @@ class TestCareerDesk(unittest.TestCase):
             os.environ["DESK_DATA"] = str(app.DATA)
             self.assertTrue(app.access()("test","a-placeholder-credential"))
 
+    # This test counts tries. The slow hash of the real sign-in is in test_login and test_cloud_fail_closed.
+    @patch.object(app, "_digest", lambda password, salt: password.encode() + salt)
     def test_limit(self):
         time = [0]
         login = app.limited_auth("tester","fake-only-for-tests",lambda:time[0])
