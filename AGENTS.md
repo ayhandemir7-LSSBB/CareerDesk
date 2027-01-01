@@ -6,6 +6,8 @@ Ayhan's private job search workspace. One user, one board, live on Render. It fi
 ## Stack
 Python 3.11, Gradio 6, plain JavaScript (no build step), Docker on Render (Frankfurt). Optional assistant: OpenAI GPT-6 Luna through backend/ai.py. Without OPENAI_API_KEY, with the switch off or at the monthly limit the app runs on its written rules. Every request to a model goes through _ask() in backend/ai.py, so that backend/budget.py counts it.
 
+Set up in seconds: `uv venv --python 3.11 && uv pip install -r requirements.txt && npm install --no-save --no-package-lock jsdom@31`, then `source .venv/bin/activate`. No uv? `pip install uv`.
+
 ## Repo map
 app.py (server, login) | backend (search, screening, scoring, PDFs, email, assistant) | frontend (screens, drafting, gallery) | tests | data (fictional demo board, prepared answers of the demo) | screenshots | demo (public demo page, video) | docs (guides) | strategy | compliance | decisions | brand
 
