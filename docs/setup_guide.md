@@ -160,20 +160,14 @@ The sentences are two templates in [desk.js](../frontend/desk.js), search for `G
 
 ## Run the checks
 
-From the repository root with the Python environment active, run `python -m unittest discover -s tests -t .`. One PDF regression requires private fixtures. The following interface checks use fictional data and need Node.js 22 or later with `jsdom` available.
+From the repository root with the Python environment active. The interface checks use fictional data and need Node.js 22 or later with `jsdom` available. One PDF regression requires private fixtures and is skipped without them.
 
 ```sh
-node tests/test_github_ui.js
-node tests/test_interactions.js
-node tests/test_scoring_ui.js
-node tests/test_search_ui.js
-node tests/test_tailoring.js
-node tests/test_tailoring_ui.js
-node tests/test_ai_ui.js
-node tests/test_caseworker_ui.js
-node tests/test_demo_ui.js
-TEST_OLD_DRAFT=1 node tests/test_tailoring_ui.js
+python tests/run.py                   # everything, side by side
+python tests/run.py scoring reading   # only the files with these words in their name
 ```
+
+A single file still runs on its own, for example `python -m unittest tests.test_scoring` or `node tests/test_search_ui.js`.
 
 `tests/test_demo.py` also needs Node.js. It fails when the [prepared answers of the demo](../demo/README.md#change-it) are out of date.
 
