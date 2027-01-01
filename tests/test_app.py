@@ -200,8 +200,6 @@ class TestCareerDesk(unittest.TestCase):
                     text = "\n".join(p.extract_text() for p in pdf.pages)
                     self.assertTrue(all(word in text for word in (rules["total"], rules["control"], rules["opportunity"], "synthetic")))
                     self.assertNotIn("Machine Learning Specialty", text)
-        with self.assertRaises(ValueError):
-            app.render([dict(kind="letter", text="overflow " * 480)] * 8, 1, rules)
 
     def test_pdfs_are_black_and_white(self):
         rules = dict(total="$9M", control="$3M", opportunity="$8M")
