@@ -72,6 +72,7 @@ D1 to D12 were collected on 23 December 2026 from the commit messages, pull requ
 | D62 | 31 Dec 2026 | LIST-03 (#54). Applications gets the same change for several roles, because Follow-ups is empty until a review is due. The fields, the single save, the rules and Undo are the same. One thing differs: no role is ticked at first, so one wrong tap cannot change every open application. The user ticks the roles by hand, so the ticks stay while the list is searched or filtered, and every ticked role changes. Archive, All roles and Saved roles do not get the button. |
 | D63 | 1 Jan 2027 | COMPUTE-01 (#55, #57, #58, #59). Use less compute for the work on this repository, and leave the app as it is. GitHub tests each commit once, because 73 of 193 runs repeated a tested commit. The tests install their packages with uv. Agents name merges that need no deploy, because 6 of 66 deploys shipped the same app, and they read only the README section they need. |
 | D64 | 1 Jan 2027 | TOOLS-01 (#60, #61, #62, #63). Agents wait less, and the app stays as it is. `python tests/run.py` runs every check side by side, or only the part that changed, and stops a check that hangs. GitHub uses the same command and installs the PDF font only when it is missing. After a merge, agents compare main with the tested commit instead of waiting for the same checks again. |
+| D65 | 1 Jan 2027 | TESTS-01 (#64). No Python test goes as a whole, because 169 of 203 are proven good. Seven parts that could not fail or repeated another test are cut. The same 1,838 deliberate errors are noticed before and after. The demo tests no longer wait for a pretended server, and one CPU stays free on GitHub. `tests/test.js` and `tests/test_ui.js` stay until Ayhan decides. |
 
 ## Approvals
 
@@ -122,3 +123,4 @@ Nothing goes live without a yes from Ayhan. With a pull request he also approves
 | 1 Jan 2027 | #55, #57, #58, #59 | Merge, without a deploy | Four small changes to tests and agent rules, from an audit of the compute history. |
 | 1 Jan 2027 | #56 | Declined and closed | A memory setting for the live server. Not wanted, no follow-up. |
 | 1 Jan 2027 | #60, #61, #62, #63 | Merge, without a deploy | Four changes to checks and agent rules, from an audit of waiting times. |
+| 1 Jan 2027 | #64 | Merge, without a deploy | He asked for a test purge. Most tests turned out to be good, so only useless parts went. |
