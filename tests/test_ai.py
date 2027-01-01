@@ -90,7 +90,6 @@ class TestAssistant(unittest.TestCase):
         self.assertEqual(result["highlights"], [{"text": "Faster returns: cut the wait, two days", "sources": ["returns"]}])
         self.assertTrue(result["letter"].endswith("It works, well-tested.\n\nSincerely,\nSam Taylor"))
         self.assertEqual((result["headline"], result["summary"], result["skills"]), ("Lead \u00b7 Returns", "", ["Analysis: SQL, Excel"]))
-        self.assertNotIn("outreach", result)
 
     def test_create_cannot_leave_a_document_out(self):
         def fields(**changes):
@@ -132,10 +131,10 @@ class TestAssistant(unittest.TestCase):
                     ai.chat(bad, NAME)
             post.assert_not_called()
 
-    def test_docker_gets_every_new_file(self):
+    def test_docker_gets_the_files_that_are_not_python(self):
         root = Path(app.__file__).parent
         allowed = (root / ".dockerignore").read_text().splitlines()
-        for name in ("backend/ai.py", "backend/budget.py", "backend/reading.py", "backend/assistant_prompt.md", "frontend/assistant.js"):
+        for name in ("backend/assistant_prompt.md", "frontend/assistant.js"):
             self.assertIn("!" + name, allowed)
             self.assertTrue((root / name).is_file())
 

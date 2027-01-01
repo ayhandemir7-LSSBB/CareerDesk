@@ -2,7 +2,7 @@
 
 Status: To do > In progress > Review > Approved > Done. Only Ayhan sets Approved and Done.
 
-**1 January 2027:** every pull request up to #63 is merged, except #56, which Ayhan declined. The live app has the version of #54, because the later ones change only tests and agent rules. Everyone can try the [demo](README.md#try-the-demo). Three sprints now improve the search and the scores, one card at a time. Each card ends with a report and Ayhan's yes. The three assessments cover private use and a proposed paid handover. Follow-up actions remain open.
+**1 January 2027:** every pull request up to #64 is merged, except #56, which Ayhan declined. The live app has the version of #54, because the later ones change only tests and agent rules. Everyone can try the [demo](README.md#try-the-demo). Three sprints now improve the search and the scores, one card at a time. Each card ends with a report and Ayhan's yes. The three assessments cover private use and a proposed paid handover. Follow-up actions remain open.
 
 [Visual guide](docs/visuals/README.md) · [Proposed roadmap](strategy/product_roadmap.md) · [Decision log](decisions/decision_log.md)
 
@@ -23,6 +23,7 @@ Ayhan approved each pull request from #14 on in the chat. #1 to #13 were merged 
 
 | Merged | Pull request | Card | Decisions | Approved by Ayhan |
 | --- | --- | --- | --- | --- |
+| 1 Jan 2027 | [#64](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/64) | Test purge: seven useless parts of tests are gone, and the tests no longer wait for a pretended server (TESTS-01) | D65 | 1 Jan, merge without a deploy |
 | 1 Jan 2027 | [#63](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/63) | One fast setup line for new agent sessions (TOOLS-01) | D64 | 1 Jan, merge without a deploy |
 | 1 Jan 2027 | [#62](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/62) | No second wait for the same checks and no fixed sleeps (TOOLS-01) | D64 | 1 Jan, merge without a deploy |
 | 1 Jan 2027 | [#61](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/61) | GitHub installs the PDF font only when it is missing (TOOLS-01) | D64 | 1 Jan, merge without a deploy |

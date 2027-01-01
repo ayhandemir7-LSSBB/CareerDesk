@@ -42,7 +42,8 @@ if "test_tailoring_ui" in screens:
 if not jobs:
     sys.exit("No check has this word in its name.")
 
-with ThreadPoolExecutor(max_workers=max(2, os.cpu_count() or 2)) as pool:
+# One CPU stays free. On GitHub's machines that was faster than using all of them, and faster than more Python groups.
+with ThreadPoolExecutor(max_workers=max(2, (os.cpu_count() or 2) - 1)) as pool:
     results = list(pool.map(lambda job: run(job[0], job[1], **job[2]), jobs))
 screens_run = sum(job[1][0] == "node" for job in jobs)
 print(f"{sum(count for _, count in results)} Python tests and {screens_run} interface checks. "

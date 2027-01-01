@@ -143,9 +143,6 @@ class IndexTests(unittest.TestCase):
             with patch.object(d, "employer", return_value=[]) as employer:
                 list(d.feed(name))
                 employer.assert_called_once_with(name, *sources.EMPLOYERS[name])
-        rules = Path(".dockerignore").read_text().splitlines()
-        for module in ("targeting", "career_sources"):
-            self.assertIn(f"!backend/{module}.py", rules)
 
     def test_public_board_lists(self):
         markup = ('<a class="rd-flw-row" href="/jobs/senior-cx">'
