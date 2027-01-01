@@ -177,7 +177,7 @@ TEST_OLD_DRAFT=1 node tests/test_tailoring_ui.js
 
 `tests/test_demo.py` also needs Node.js. It fails when the [prepared answers of the demo](../demo/README.md#change-it) are out of date.
 
-GitHub runs all of these checks at every push and pull request through [the workflow](../.github/workflows/tests.yml).
+GitHub runs all of these checks for every pull request and every merge to main through [the workflow](../.github/workflows/tests.yml).
 
 ### Golden set
 
