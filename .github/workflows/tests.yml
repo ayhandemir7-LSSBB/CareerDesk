@@ -25,7 +25,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-liberation
+      # GitHub's machines already have the font for the PDFs. Install it only if that changes.
+      - run: ls /usr/share/fonts/truetype/liberation* || (sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-liberation)
       - run: pip install uv && uv pip install --system -r requirements.txt
       - name: Scores, search and records
         run: python -m unittest discover -s tests -t .
