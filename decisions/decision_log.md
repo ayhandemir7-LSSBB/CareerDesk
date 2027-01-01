@@ -18,7 +18,7 @@ D1 to D12 were collected on 23 December 2026 from the commit messages, pull requ
 | D8 | 23 Dec 2026 | Fit compares what a posting requires with what the profile proves. One missing must-have keeps a role out of the recommendations. (#10) |
 | D9 | 23 Dec 2026 | Berlin, the working language and a full posting are entry conditions. They no longer earn points. (#10) |
 | D10 | 23 Dec 2026 | Win appears as low, medium or high until ten interviews are recorded. (#10) |
-| D11 | 23 Dec 2026 | GitHub runs all tests on every push and pull request. (#10) |
+| D11 | 23 Dec 2026 | GitHub runs all tests on every push and pull request. (#10) Since D63 on every pull request and every merge to main. |
 | D12 | 23 Dec 2026 | The folder structure and file names follow the Spreekorb repository. (#14) |
 | D13 | 24 Dec 2026 | An optional language model (OpenAI GPT-6 Luna) writes and changes the CV and letter in one chat. The written rules stay the default. Without a key nothing changes. (#16) |
 | D14 | 24 Dec 2026 | The model only suggests. Code checks figures, tools and names against the evidence, and a person keeps, saves and sends. (#16) |
@@ -70,6 +70,7 @@ D1 to D12 were collected on 23 December 2026 from the commit messages, pull requ
 | D60 | 31 Dec 2026 | DRAFT-03 (#52). The three highlights of the imported CV stay as the start. Below them the app offers examples that answer a must-have they do not, and one tap swaps one in. The app never swaps by itself. It uses the stored reading and the examples of the profile, so there is no new request. A fixed highlight answers a must-have if it tells the same example, by the rule that already connects a CV line with a project. The note about changed wording comes only after an edit. Drafts without an imported CV, the scores and the search stay as they are. |
 | D61 | 31 Dec 2026 | LIST-02 (#53). Follow-ups gets one change for several roles, because setting each review date by hand took too long. Every role in view is ticked at first, and an empty field changes nothing. The rules of the single edit apply to each role: the tracking log, the furthest stage and today's date when a saved role becomes Applied. In this step the furthest stage only goes up, and a note is added to the old one. All roles go into one save, so either all change or none. Undo brings them back until something else is saved. |
 | D62 | 31 Dec 2026 | LIST-03 (#54). Applications gets the same change for several roles, because Follow-ups is empty until a review is due. The fields, the single save, the rules and Undo are the same. One thing differs: no role is ticked at first, so one wrong tap cannot change every open application. The user ticks the roles by hand, so the ticks stay while the list is searched or filtered, and every ticked role changes. Archive, All roles and Saved roles do not get the button. |
+| D63 | 1 Jan 2027 | COMPUTE-01 (#55, #57, #58, #59). Use less compute for the work on this repository, and leave the app as it is. GitHub tests each commit once, because 73 of 193 runs repeated a tested commit. The tests install their packages with uv. Agents name merges that need no deploy, because 6 of 66 deploys shipped the same app, and they read only the README section they need. |
 
 ## Approvals
 
@@ -117,3 +118,5 @@ Nothing goes live without a yes from Ayhan. With a pull request he also approves
 | 31 Dec 2026 | #52 | Merge and deploy, after his review | His three highlights stay, the app offers better ones for each posting. Nothing else may change. |
 | 31 Dec 2026 | #53 | Merge and deploy, after his review | He had to set review dates and stages one by one. One button for all, with a date or a stage that he chooses. README and GDPR file follow in the same step. |
 | 31 Dec 2026 | #54 | Merge and deploy, after his review | Follow-ups is empty until a review is due, so the button also goes into Applications, with no role ticked at first. |
+| 1 Jan 2027 | #55, #57, #58, #59 | Merge, without a deploy | Four small changes to tests and agent rules, from an audit of the compute history. |
+| 1 Jan 2027 | #56 | Declined and closed | A memory setting for the live server. Not wanted, no follow-up. |
