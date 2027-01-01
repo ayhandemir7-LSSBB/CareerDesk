@@ -32,8 +32,10 @@ python = ["tests." + file.stem for file in chosen if file.suffix == ".py"]
 screens = [file.stem for file in chosen if file.suffix == ".js" and file.stem != "test_ui"]  # test_ui needs private data
 
 jobs = []
-# The demo is the slowest part, so it runs next to the other Python tests.
-for group in ([m for m in python if m == "tests.test_demo"], [m for m in python if m != "tests.test_demo"]):
+# Loading the app takes each Python process seconds, so there are few groups: the demo, and the rest in two halves if CPUs are free.
+CPUS = os.cpu_count() or 2
+halves, rest = (2 if CPUS >= 4 else 1), [m for m in python if m != "tests.test_demo"]
+for group in ([m for m in python if m == "tests.test_demo"], *(rest[part::halves] for part in range(halves))):
     if group:
         jobs.append((", ".join(m[11:] for m in group), [sys.executable, "-m", "unittest", *group], {}))
 jobs += [(name, ["node", f"tests/{name}.js"], {}) for name in screens]
@@ -42,7 +44,7 @@ if "test_tailoring_ui" in screens:
 if not jobs:
     sys.exit("No check has this word in its name.")
 
-with ThreadPoolExecutor(max_workers=max(2, os.cpu_count() or 2)) as pool:
+with ThreadPoolExecutor(max_workers=max(2, CPUS)) as pool:
     results = list(pool.map(lambda job: run(job[0], job[1], **job[2]), jobs))
 screens_run = sum(job[1][0] == "node" for job in jobs)
 print(f"{sum(count for _, count in results)} Python tests and {screens_run} interface checks. "
