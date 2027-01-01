@@ -18,10 +18,10 @@ app.py (server, login) | backend (search, screening, scoring, PDFs, email, assis
 4. Report what changed and any risk. Ayhan reviews and merges.
 5. After his yes, move the card to Done in board.md with the date of his approval. Add decisions and the approval to decisions/decision_log.md.
 6. Say in the report whether a deploy is needed. It is not if this prints nothing: `git diff --name-only <live commit> origin/main -- app.py site_icons.py backend frontend requirements.txt Dockerfile .dockerignore render.yaml`
+7. Never wait twice or for a fixed time. After a merge, `git diff --quiet <tested commit> origin/main` shows whether main is what the checks already passed. If it is, report right away. While a check or deploy runs, ask for its status every 10 seconds instead of one long sleep.
 
 ## Checks
-- `python -m unittest discover -s tests -t .`
-- The interface checks in docs/setup_guide.md, section "Run the checks".
+- While you work, run only the part you change, for example `python tests/run.py scoring`. Before the push, run everything once: `python tests/run.py`.
 - A new file the app needs at runtime must be added to .dockerignore and tested. PRs 2 and 8 fixed files that were missing in the Docker build.
 - The demo page opens the real files from frontend/, and the real app prepares its answers. After a change of the rules, the drafts or the demo texts, run `python demo/make_answers.py`. A new action in app.py also needs an answer in demo/answers.js.
 - After a scoring change, recalculate the table in README section 3 and update docs/daily_search.md and the screenshots.

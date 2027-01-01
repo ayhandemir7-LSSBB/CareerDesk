@@ -51,7 +51,8 @@ async function visit(phone){
  await click('[data-act=keep]');q('[data-act=scan]').click();
  await until(()=>/Search results/.test(text('.reportHeading')),'The search');
  await go('saved');A.match(text('nav [data-id=saved] small'),/6/);
- await click('main [data-act=add]');await click('[data-act=fetch]');A.equal(q('#company').value,'Alder Works');A.match(text('#postingPreview'),/Match72Fit88/);
+ await click('main [data-act=add]');await click('[data-act=fetch]');A.equal(q('#company').value,'Alder Works');
+ await until(()=>/Match/.test(text('#postingPreview')),'The scores');A.match(text('#postingPreview'),/Match72Fit88/);
  await click('[data-act=post]');await go('saved');A.match(text('nav [data-id=saved] small'),/7/);
  await click('[data-act=checkDuplicates]');await click('[data-act=tickDuplicates]');await click('[data-act=trashDuplicates]');
  await go('saved');A.match(text('nav [data-id=saved] small'),/6/);
