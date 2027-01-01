@@ -16,6 +16,7 @@ app.py (server, login) | backend (search, screening, scoring, PDFs, email, assis
 4. Report what changed and any risk. Ayhan reviews and merges.
 5. After his yes, move the card to Done in board.md with the date of his approval. Add decisions and the approval to decisions/decision_log.md.
 6. Say in the report whether a deploy is needed. It is not if this prints nothing: `git diff --name-only <live commit> origin/main -- app.py site_icons.py backend frontend requirements.txt Dockerfile .dockerignore render.yaml`
+7. Never wait twice or for a fixed time. After a merge, `git diff --quiet <tested commit> origin/main` shows whether main is what the checks already passed. If it is, report right away. While a check or deploy runs, ask for its status every 10 seconds instead of one long sleep.
 
 ## Checks
 - `python -m unittest discover -s tests -t .`
