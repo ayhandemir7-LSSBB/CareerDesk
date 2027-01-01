@@ -6,6 +6,7 @@ private/
 __pycache__/
 .gradio/
 .venv/
+node_modules/
 .DS_Store
 *.log
 
