@@ -73,6 +73,7 @@ D1 to D12 were collected on 23 December 2026 from the commit messages, pull requ
 | D63 | 1 Jan 2027 | COMPUTE-01 (#55, #57, #58, #59). Use less compute for the work on this repository, and leave the app as it is. GitHub tests each commit once, because 73 of 193 runs repeated a tested commit. The tests install their packages with uv. Agents name merges that need no deploy, because 6 of 66 deploys shipped the same app, and they read only the README section they need. |
 | D64 | 1 Jan 2027 | TOOLS-01 (#60, #61, #62, #63). Agents wait less, and the app stays as it is. `python tests/run.py` runs every check side by side, or only the part that changed, and stops a check that hangs. GitHub uses the same command and installs the PDF font only when it is missing. After a merge, agents compare main with the tested commit instead of waiting for the same checks again. |
 | D65 | 1 Jan 2027 | TESTS-01 (#64). No Python test goes as a whole, because 169 of 203 are proven good. Seven parts that could not fail or repeated another test are cut. The same 1,838 deliberate errors are noticed before and after. The demo tests no longer wait for a pretended server, and one CPU stays free on GitHub. `tests/test.js` and `tests/test_ui.js` stay until Ayhan decides. |
+| D66 | 2 Jan 2027 | MEM-01 (#56). The server gets only two memory pools. It ran out of memory again on 2 January, in the second search after a restart, because search workers and page requests each kept a pool of their own, mostly empty. In a test copy the second search then needed 357 instead of 545 MiB and found the same number of jobs. The small server stays, and no source is given up. The test of 1 January had shown only 26 MiB less, because it had no page views and no HTTPS. [Test, limits and rollback](../docs/memory_reliability.md#second-incident-2-january-2027) |
 
 ## Approvals
 
@@ -124,3 +125,4 @@ Nothing goes live without a yes from Ayhan. With a pull request he also approves
 | 1 Jan 2027 | #56 | Declined and closed | A memory setting for the live server. Not wanted, no follow-up. |
 | 1 Jan 2027 | #60, #61, #62, #63 | Merge, without a deploy | Four changes to checks and agent rules, from an audit of waiting times. |
 | 1 Jan 2027 | #64 | Merge, without a deploy | He asked for a test purge. Most tests turned out to be good, so only useless parts went. |
+| 2 Jan 2027 | #56 | Reopen, run the checks, merge and deploy | He had declined it on 1 January. A second memory crash and a more realistic test changed the picture. |

@@ -2,7 +2,7 @@
 
 Status: To do > In progress > Review > Approved > Done. Only Ayhan sets Approved and Done.
 
-**1 January 2027:** every pull request up to #64 is merged, except #56, which Ayhan declined. The live app has the version of #54, because the later ones change only tests and agent rules. Everyone can try the [demo](README.md#try-the-demo). Three sprints now improve the search and the scores, one card at a time. Each card ends with a report and Ayhan's yes. The three assessments cover private use and a proposed paid handover. Follow-up actions remain open.
+**2 January 2027:** every pull request up to #64 is merged. #56, declined on 1 January, is merged after a second memory crash. It is the only one after #54 that changes the live app, the others change only tests and agent rules. Everyone can try the [demo](README.md#try-the-demo). Three sprints now improve the search and the scores, one card at a time. Each card ends with a report and Ayhan's yes. The three assessments cover private use and a proposed paid handover. Follow-up actions remain open.
 
 [Visual guide](docs/visuals/README.md) · [Proposed roadmap](strategy/product_roadmap.md) · [Decision log](decisions/decision_log.md)
 
@@ -10,7 +10,7 @@ Status: To do > In progress > Review > Approved > Done. Only Ayhan sets Approved
 
 | ID | Card | Where | Status | Next step |
 | --- | --- | --- | --- | --- |
-| MEM-01 validation | Verify daily searches after #46 | [Measurements and rollback](docs/memory_reliability.md) | In progress | Check seven consecutive mornings before closing the incident. |
+| MEM-01 validation | Verify daily searches after #56 | [Both incidents and rollback](docs/memory_reliability.md#second-incident-2-january-2027) | In progress | The check after #46 failed on 2 January. Check seven consecutive mornings again from 3 January. The first real test is the second morning without a deploy. |
 | EVAL-02 | Test the new Fit on new roles | [docs/daily_search.md](docs/daily_search.md#the-ai-reading) | In progress | Golden set with the new readings first, then the roles that Ayhan saves or dismisses. Keep, adjust or go back on 17 January. |
 | AI-03 | Test the assistant with real applications | [docs/application_drafts.md](docs/application_drafts.md#the-assistant) | To do | Write five applications, note minutes, comments and wrong facts, then keep it, limit it or remove the key |
 | ROI-02 | Validate one-time delivery economics | [ROI scenarios](strategy/roi_risk_assessment.md) | To do | Check seller hours, update obligations, buyer costs and minutes saved in a controlled pilot before offering a price. |
@@ -23,6 +23,7 @@ Ayhan approved each pull request from #14 on in the chat. #1 to #13 were merged 
 
 | Merged | Pull request | Card | Decisions | Approved by Ayhan |
 | --- | --- | --- | --- | --- |
+| 2 Jan 2027 | [#56](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/56) | [Two memory pools](docs/memory_reliability.md#second-incident-2-january-2027), so the server uses freed memory again (MEM-01) | D66 | 2 Jan, merge and deploy |
 | 1 Jan 2027 | [#64](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/64) | Test purge: seven useless parts of tests are gone, and the tests no longer wait for a pretended server (TESTS-01) | D65 | 1 Jan, merge without a deploy |
 | 1 Jan 2027 | [#63](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/63) | One fast setup line for new agent sessions (TOOLS-01) | D64 | 1 Jan, merge without a deploy |
 | 1 Jan 2027 | [#62](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/62) | No second wait for the same checks and no fixed sleeps (TOOLS-01) | D64 | 1 Jan, merge without a deploy |
