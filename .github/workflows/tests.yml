@@ -2,10 +2,16 @@ name: Tests
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
   contents: read
+
+# A newer push to the same pull request stops the older run. Runs on main always finish.
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
 
 jobs:
   tests:
@@ -16,18 +22,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-          cache: pip
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-liberation
-      - run: pip install -r requirements.txt
-      - name: Scores, search and records
-        run: python -m unittest discover -s tests -t .
-      - run: npm install --no-save --no-package-lock jsdom@31
-      - name: Interface
+      # GitHub's machines already have the font for the PDFs. Install it only if that changes.
+      - run: ls /usr/share/fonts/truetype/liberation* || (sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-liberation)
+      - name: Install the packages, both at the same time
         run: |
-          for test in github_ui interactions scoring_ui search_ui tailoring tailoring_ui ai_ui caseworker_ui demo_ui; do
-            node "tests/test_$test.js"
-          done
-          TEST_OLD_DRAFT=1 node tests/test_tailoring_ui.js
+          npm install --no-save --no-package-lock jsdom@31 &
+          pip install uv && uv pip install --system -r requirements.txt
+          wait $!
+      - name: All checks
+        run: python tests/run.py

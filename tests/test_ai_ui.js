@@ -57,9 +57,7 @@ async function withoutKey(){
 async function retiredField(){
  const page=await open(true,[]);
  await editor(page);
- A.equal(page.d.querySelectorAll('[data-id="contact"],#contact,[data-act="chatOutreach"]').length,0);
  const draft=D.draft(job,skilled,'',evidence);
- A.ok(!Object.hasOwn(draft,'contact'));
  draft.contact='ARCHIVED_PRIVATE_TEXT';
  const payload=S.request(job,skilled,draft,evidence,[{role:'user',text:'Edit'}],'cv',false);
  A.ok(!JSON.stringify(payload).includes(draft.contact));

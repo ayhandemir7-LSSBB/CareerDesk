@@ -25,7 +25,9 @@ FILES = json.loads(make_answers.FILES.read_text(encoding="utf-8"))
 STANDARD = PREPARED["search"]["prefs"]["filters"]
 NOT_COMPARED = {"ai", "rank", "last", "hosted", "running", "mail", "prefs"}  # rank only orders equal scores
 # Asks the demo one question after the other. Ten seconds pass between two questions, so a search is finished.
+# The demo waits before each answer like a real server. Nobody watches here, so that wait is skipped.
 ASK = """
+globalThis.setTimeout = work => setImmediate(work);
 const demo = require('./demo/answers.js')(JSON.parse(require('fs').readFileSync('data/demo_answers.json')));
 let now = 1e12;
 Date.now = () => now += 1e4;

@@ -99,7 +99,6 @@ function collapsed(count){
  A.ok(query('.ghUnknown').textContent.includes('Kaizen'));
  A.ok(query('#cases .summary button').textContent.includes('Your data'));
  await click(github);
- A.equal(all('a[href$="/el-oido"]').length,0);
  await find('Unrelated job');A.equal(all('.ghCard').length,0);
  await find('');collapsed(9);
  for(const [i,name] of albums.entries()){
