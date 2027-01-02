@@ -2,6 +2,8 @@
 
 30 December 2026 · [Approved for release in #46](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/46) · Baseline [b0b2fdb](https://github.com/ayhandemir7-LSSBB/CareerDesk/commit/b0b2fdbefb8547695705a4662438e406ddca70b5)
 
+Second incident: [2 January 2027](#second-incident-2-january-2027), fixed with [#56](https://github.com/ayhandemir7-LSSBB/CareerDesk/pull/56).
+
 ## Define and measure
 
 Keep the existing 512 MiB / 0.5 CPU service, 08:00 Europe/Berlin schedule and every source. For identical inputs require identical job counts, records, scores and saved data. Targets are at most 250 MiB idle and 400 MiB peak, leaving 262 and 112 MiB free respectively. No extra infrastructure or paid calls.
@@ -53,8 +55,32 @@ The authenticated Gradio test client exercised 72 session IDs, signed-out denial
 
 The standard suite passed 182 tests and skipped one private PDF check. That check passed separately on both revisions with the local fixture. All ten interface commands in the setup guide passed. Both local suites emitted asyncio event-loop warnings. GitHub checks are tracked on the PR. See [lifecycle tests](../tests/test_memory.py).
 
+## Second incident, 2 January 2027
+
+Render reported another out-of-memory restart at 08:00:40 Berlin time, within a minute of the start of the daily search. Memory stood at 393 MiB before. The app was back after 18 seconds, searched again and the email arrived at 08:10:38.
+
+**Pattern.** Of 16 mornings since 18 December, 13 followed a fresh deploy and passed. The other three were the second 08:00 search of the same process: 465 MiB on 19 December, out of memory on 30 December and on 2 January. So a morning right after a deploy proves little.
+
+**Cause.** Linux (glibc) gives threads separate memory pools, up to eight per processor core. Search workers and page requests leave their pools mostly empty but reserved, and nothing clears them until the next restart. #46 made the search smaller. It did not change this.
+
+**Test.** The live version 03dc00c, started with `python app.py` on Linux with Python 3.11 and half a CPU, with HTTPS, page views like a browser, imports and drafts between the mornings. About 19,600 invented jobs from the 166 sources, in the formats of the real feeds. Size of the process in MiB, one run for each version:
+
+| Version | First search | After a day of use | Second search |
+| --- | ---: | ---: | ---: |
+| Live version, 25 pools | 402 | 505 | 545 |
+| Before #46, 28 pools | 421 | 524 | 561 |
+| With #56, two pools | 293 | 338 | 357 |
+
+At the second search about 345 of the 545 MiB were empty. With and without #56 three searches found the same number of jobs and took the same time (122 to 125 seconds). With the real limit of 512 MiB the live version was stopped on the second day. With #56 it passed five mornings and never went above 352 MiB.
+
+**Change.** `MALLOC_ARENA_MAX=2` in the Dockerfile. No source, score, schedule or application code changed. Threads may now wait for each other when they ask for memory at the same moment.
+
+**Limits.** Invented data and one run for each version. The copy is heavier than the live server, which stood at 346 MiB after the first search. It used glibc 2.39, the Docker image has an older version. The pools of the live server cannot be seen. The comparison of 30 December and the first test of #56 on 1 January (306 to 280 MiB) had no page views and no HTTPS, so both showed too little.
+
 ## Control and rollback
 
-Release approved on 30 December after a second identical three-search replay. The first eligible morning is the day after deployment. At release, verify the live SHA, login, board counts, search status and a PDF download. For seven consecutive 08:00 searches record the date, idle and peak memory, post-search memory, CPU, completion and email times, selected and failed sources, checked jobs, duplicates, score gaps, AI requests and tokens, and restarts. Use Render metrics and logs, the existing reports and the digest. Record missing observations as unknown. Compare like-for-like inputs for parity. A sampled peak may miss a short spike. Restart the validation window after a failure.
+Release approved on 30 December after a second identical three-search replay. The first eligible morning is the day after deployment. At release, verify the live SHA, login, board counts, search status and a PDF download. For seven consecutive 08:00 searches record the date, idle and peak memory, post-search memory, CPU, completion and email times, selected and failed sources, checked jobs, duplicates, score gaps, AI requests and tokens, and restarts. Use Render metrics and logs, the existing reports and the digest. Record missing observations as unknown. Compare like-for-like inputs for parity. A sampled peak may miss a short spike. Restart the validation window after a failure. It failed on 2 January and starts again on 3 January with #56. The first real test is the second morning without a deploy.
 
 Stop rollout on missing sources, changed results for identical inputs, missing records, authentication failure, unexpected paid calls or another OOM. Restore the previous live deployment at b0b2fdb, then revert the merge through a reviewed PR. Keep the disk, cache, reading history, secrets and schedule intact. The previous reader accepts the new arrays. Verify the restored SHA, authentication, report and board counts before resuming validation.
+
+For #56, remove the setting from the Dockerfile and deploy. After the failure of 2 January b0b2fdb was not restored, because it needs more memory in the same test.

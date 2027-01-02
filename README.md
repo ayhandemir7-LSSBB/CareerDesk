@@ -121,6 +121,7 @@ The [proposed Q1 2027 roadmap](strategy/product_roadmap.md) starts with testing 
 | 28 December | [Four visuals](docs/visuals/README.md), the quick index and a [proposed roadmap](strategy/product_roadmap.md). Stepstone is searched for five words per working day instead of three. |
 | 30 December | The server ran out of memory during the search at 08:00 and restarted by itself. The search now works in smaller steps and needs less memory ([incident and tests](docs/memory_reliability.md)). 14 more employers, three more job boards and [new search rules](docs/daily_search.md#senior-service-and-applied-ai-roles) for senior service, process and applied AI roles. |
 | 31 December | [Private portfolio chat](#private-portfolio-chat-and-optional-ai-drafting) in the browser, without AI. A private 2027 CV with three highlights. Below them, better matches for each posting, with one tap to swap one in. The cover letter can be written on its own. The outreach message is gone. **Follow-ups** and **Applications** can change the review date, stage and notes of many roles at once. A new sign-in page with a Berlin panorama, which also fits a phone. |
+| 2 January | The server ran out of memory again, in the second search after a restart. It now has only two memory pools, so it uses freed memory again ([cause and test](docs/memory_reliability.md#second-incident-2-january-2027)). |
 
 The [board](board.md) lists every pull request with its approval, and the [decision log](decisions/decision_log.md) gives the reasons.
 
